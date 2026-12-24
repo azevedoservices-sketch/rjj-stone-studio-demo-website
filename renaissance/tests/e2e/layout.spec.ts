@@ -8,7 +8,7 @@ const problems = (page: Page) => page.evaluate(() => {
   const out: string[] = [];
   if (document.documentElement.scrollWidth > innerWidth) out.push(`page is ${document.documentElement.scrollWidth}px wide`);
   const visible = (el: Element) => !el.closest("[aria-hidden=true], dialog:not([open])");
-  for (const el of document.querySelectorAll<HTMLElement>("h1, h2, h3, .btn, .button, .btn-text, .link, .library-title, .footer-mark, .sky-time")) {
+  for (const el of document.querySelectorAll<HTMLElement>("h1, h2, h3, .btn, .button, .btn-text, .link, .library-title, .steps a, .arrive-title, .look-for-unit, .menu-links a, .footer-mark, .sky-time")) {
     if (!visible(el)) continue;
     const range = document.createRange();
     range.selectNodeContents(el);

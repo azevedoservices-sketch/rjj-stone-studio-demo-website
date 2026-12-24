@@ -49,6 +49,7 @@ export const pt = {
   events: { title: "Eventos", none: "Nenhum evento aberto no momento.", notice: "Aviso", back: "Todos os eventos" },
   about: { title: "Sobre nós" },
   contact: { title: "Contato", lead: "Ligue, escreva nas redes ou venha no domingo.", hours: "Cultos aos domingos", social: "Redes sociais" },
+  steps: { title: "Como você quer participar?", visit: "Quero visitar", watch: "Quero assistir", know: "Quero conhecer a igreja", belong: "Quero fazer parte", pray: "Preciso de oração", talk: "Quero falar com alguém" },
   invite: { title: "Domingo pode ser um recomeço.", at: "{day}, {time}" },
   privacy: { title: "Privacidade", draft: "Rascunho. Precisa da revisão e aprovação da igreja antes de qualquer formulário ser aberto.", body: [
     ["Visitar o site", "Você não precisa se cadastrar. O site não usa publicidade nem ferramentas de análise. As escolhas na página Primeira Visita ficam só na sua tela."],

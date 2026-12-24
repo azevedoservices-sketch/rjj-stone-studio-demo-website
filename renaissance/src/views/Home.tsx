@@ -10,7 +10,7 @@ import { fill, formatDate, formatTime, relativeDay } from "@/lib/format";
 import { invitePath } from "@/lib/links";
 import { href } from "@/lib/routes";
 import { nextGathering, type Gathering } from "@/lib/schedule";
-import { Community, PastorWelcome } from "./sections";
+import { Community, NextSteps, PastorWelcome, Upcoming } from "./sections";
 
 /** Sunday, as two skies. Each half opens that service. */
 function Sunday({ site, gatherings }: { site: Site; gatherings: Gathering[] }) {
@@ -76,6 +76,8 @@ export function Home({ site, now }: { site: Site; now: Date }) {
         ) : null}
 
         <Community site={site} />
+        <NextSteps site={site} />
+        <Upcoming site={site} />
 
         {site.forms.prayer.visible ? (
           <section className="prayer" aria-labelledby="t-oracao">

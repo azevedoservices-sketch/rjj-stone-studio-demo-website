@@ -33,9 +33,14 @@ export const generateMetadata = async (): Promise<Metadata> => ({
 export const viewport: Viewport = { themeColor: "#0b0b0b" };
 
 /* Runs before first paint. Motion plays only where it is welcome: never with
-   reduced motion or data saving, which get the still composition. */
+   reduced motion or data saving, which get the still composition. Someone who
+   comes back to the home page by a link in the same visit gets it too: they saw
+   the light open once and want the information. Reloading plays it again. */
 const beforePaint = `(()=>{try{
 if(navigator.connection&&navigator.connection.saveData)return;
+const home=/^\\/(pt|en|es)\\/?$/.test(location.pathname),kind=performance.getEntriesByType("navigation")[0]?.type;
+if(home)addEventListener("pagehide",()=>{try{sessionStorage.setItem("viu-abertura","1")}catch{}});
+if(home&&kind==="navigate"&&sessionStorage.getItem("viu-abertura"))return;
 if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.motion="";
 }catch{}})()`;
 

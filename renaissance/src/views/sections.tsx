@@ -1,6 +1,7 @@
 import { Flag } from "@/components/Flag";
 import type { Site } from "@/lib/facts";
-import { href } from "@/lib/routes";
+import { formatInstant } from "@/lib/format";
+import { href, type RouteKey } from "@/lib/routes";
 
 /** The pastor, in his own words. Nothing here is written for him. */
 export function PastorWelcome({ site }: { site: Site }) {
@@ -60,6 +61,49 @@ export function Community({ site, page }: { site: Site; page?: boolean }) {
         {page ? null : site.preview || site.ministries.length ? <a className="btn" href={href(site.lang, "community")}>{t.nav.community}</a> : null}
         <a className="btn-text" href={site.instagram}>{t.community.instagram}</a>
       </p>
+    </section>
+  );
+}
+
+/** What is coming up. Only the next three; expired ones are already gone. */
+export function Upcoming({ site }: { site: Site }) {
+  const { t, lang, events } = site;
+  if (events.length === 0) return null;
+  return (
+    <section className="upcoming" aria-labelledby="t-eventos">
+      <div className="wrap">
+        <h2 id="t-eventos">{t.events.title}</h2>
+        <ul className="events">
+          {events.slice(0, 3).map((e) => (
+            <li key={e.slug}><a href={href(lang, "events", e.slug)}>
+              <time dateTime={e.startsAt}>{formatInstant(e.startsAt, lang)}</time><h3>{e.title}</h3>{e.kind === "aviso" ? <span>{t.events.notice}</span> : null}{e.place ? <span>{e.place}</span> : null}<Flag show={e.unconfirmed} />
+            </a></li>
+          ))}
+        </ul>
+        {events.length > 3 ? <a className="btn-text" href={href(lang, "events")}>{t.events.back}</a> : null}
+      </div>
+    </section>
+  );
+}
+
+/** Every choice leads to a page that exists today. The others stay out. */
+export function NextSteps({ site }: { site: Site }) {
+  const { t, lang } = site;
+  const know: RouteKey | null = site.about.value ? "about" : site.community.length ? "community" : null;
+  const steps: [string, RouteKey | null][] = [
+    [t.steps.visit, "visit"],
+    [t.steps.watch, site.messages.length ? "messages" : null],
+    [t.steps.know, know],
+    [t.steps.belong, site.forms.connect.visible ? "connect" : null],
+    [t.steps.pray, site.forms.prayer.visible ? "prayer" : null],
+    [t.steps.talk, site.contact.value ? "contact" : null],
+  ];
+  return (
+    <section className="steps" aria-labelledby="t-participar">
+      <div className="wrap">
+        <h2 id="t-participar">{t.steps.title}</h2>
+        <ul>{steps.map(([label, to]) => (to ? <li key={label}><a href={href(lang, to)}>{label}</a></li> : null))}</ul>
+      </div>
     </section>
   );
 }

@@ -19,9 +19,9 @@ export function HomeMotion() {
           defaults: { ease: "none" },
           scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom bottom", scrub: 0.4 },
         });
-        tl.to(".hero-moon", { xPercent: 34, yPercent: -38, duration: 0.5, ease: "power1.in" }, 0)
+        tl.to(".hero-moon", { xPercent: 108, yPercent: -96, duration: 0.56, ease: "power1.in" }, 0)
           .to(".hero-corona", { opacity: 0, duration: 0.3 }, 0.1)
-          .to(".hero-moon", { opacity: 0, duration: 0.18 }, 0.36)
+          .to(".hero-moon", { opacity: 0, duration: 0.05 }, 0.51)
           .to(".hero-copy", { yPercent: -18, autoAlpha: 0, duration: 0.3 }, 0.16)
           .to(".hero-scrim", { opacity: 0, duration: 0.3 }, 0.3)
           .to(".hero-pastor", { filter: "brightness(1.35) saturate(0.95)", duration: 0.4 }, 0.15)

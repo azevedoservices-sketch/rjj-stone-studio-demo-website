@@ -1,6 +1,6 @@
 import { pt } from "@/i18n/pt";
 import type { Site } from "@/lib/facts";
-import { fill } from "@/lib/format";
+import { fill, formatTime } from "@/lib/format";
 import { href, LOCALE, type RouteKey } from "@/lib/routes";
 import { Flag } from "./Flag";
 import { Menu } from "./Menu";
@@ -43,7 +43,7 @@ function Languages({ site, here }: { site: Site; here: Here }) {
 }
 
 export function Header({ site, here, over }: { site: Site; here: Here; over?: boolean }) {
-  const { t, lang } = site;
+  const { t, lang, schedule } = site;
   const link = (key: RouteKey, extra = "") => <a key={key} className={extra} href={href(lang, key)} aria-current={here.key === key && !here.item ? "page" : undefined}>{t.nav[key]}</a>;
   const pages = openPages(site);
   return (
@@ -60,6 +60,11 @@ export function Header({ site, here, over }: { site: Site; here: Here; over?: bo
           <nav aria-label={t.menu} className="menu-links">
             {(["home", ...pages] as RouteKey[]).filter((k) => k !== "privacy").map((k) => link(k))}
           </nav>
+          <div className="menu-facts">
+            {schedule.services.length ? <p><strong>{t.contact.hours}</strong><br />{schedule.services.map((s) => formatTime(s.start, lang)).join(" · ")}</p> : null}
+            {schedule.venue ? <p>{schedule.venue.street}{schedule.venue.unit ? <>, {schedule.venue.unit}</> : null}<br /><a href={`${href(lang, "visit")}#como-chegar`}>{t.sunday.directions}</a></p> : null}
+            {site.contact.value ? <p><a href={site.contact.value.href}>{fill(t.call, site.contact.value)}</a></p> : null}
+          </div>
           <Languages site={site} here={here} />
         </Menu>
       </div>

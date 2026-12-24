@@ -188,6 +188,29 @@ test("motion: the eclipse opens with the scroll, one sentence at a time, without
   expect(await page.evaluate(() => (window as unknown as { cls: number }).cls)).toBeLessThan(0.05);
 });
 
+test("coming back to the home page in the same visit is short; reloading opens the light again", async ({ page }) => {
+  await page.goto("/pt");
+  const extra = () => page.evaluate(() => document.querySelector(".hero")!.clientHeight - document.querySelector(".hero-stage")!.clientHeight);
+  expect(await extra()).toBeGreaterThan(100);
+  await page.locator(".hero .btn").first().click();
+  await page.waitForURL("**/pt/primeira-visita*");
+  await page.locator(".brand").click();
+  await page.waitForURL(/\/pt$/);
+  expect(await extra()).toBe(0);
+  for (const p of await page.locator(".belong p").all()) await expect(p).toBeVisible();
+  await page.reload();
+  expect(await extra()).toBeGreaterThan(100);
+});
+
+test("how to take part: only choices that lead somewhere", async ({ page }) => {
+  await page.goto("/pt");
+  const links = await page.locator(".steps a").evaluateAll((a) => a.map((x) => [x.textContent, x.getAttribute("href")]));
+  expect(links).toEqual([["Quero visitar", "/pt/primeira-visita"], ["Quero assistir", "/pt/mensagens"], ["Quero conhecer a igreja", "/pt/comunidade"], ["Quero falar com alguém", "/pt/contato"]]);
+  for (const [, to] of links) expect((await page.request.get(to!)).status()).toBe(200);
+  await openPreview(page);
+  await expect(page.locator(".steps a")).toHaveCount(6);
+});
+
 test("reduced motion: still, short and complete", async ({ browser, baseURL }, info) => {
   const page = await browser.newPage({ viewport: info.project.use.viewport!, reducedMotion: "reduce" });
   await page.goto(`${baseURL}/pt`);
@@ -205,7 +228,7 @@ test("without JavaScript the whole visit still works", async ({ browser, baseURL
   for (const p of await page.locator(".belong p").all()) await expect(p).toBeVisible();
   await page.locator(".hero-actions .btn").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sua primeira visita");
-  await expect(page.getByText("Suite 130").first()).toBeVisible();
+  await expect(page.locator("main").getByText("Suite 130").first()).toBeVisible();
   await page.goto(`${baseURL}/pt/mensagens`);
   await expect(page.locator(".library-list li")).toHaveCount(5);
   await page.close();

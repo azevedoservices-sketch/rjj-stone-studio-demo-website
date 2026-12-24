@@ -50,6 +50,7 @@ export const es: Dictionary = {
   events: { title: "Eventos", none: "No hay eventos abiertos en este momento.", notice: "Aviso", back: "Todos los eventos" },
   about: { title: "Nosotros" },
   contact: { title: "Contacto", lead: "Llama, escribe en las redes o ven el domingo.", hours: "Cultos los domingos", social: "Redes sociales" },
+  steps: { title: "¿Cómo quieres participar?", visit: "Quiero visitar", watch: "Quiero ver un mensaje", know: "Quiero conocer la iglesia", belong: "Quiero ser parte", pray: "Necesito oración", talk: "Quiero hablar con alguien" },
   invite: { title: "El domingo puede ser un nuevo comienzo.", at: "{day}, {time}" },
   privacy: { title: "Privacidad", draft: "Borrador. La iglesia debe revisarlo y aprobarlo antes de abrir cualquier formulario.", body: [
     ["Visitar el sitio", "No necesitas registrarte. El sitio no usa publicidad ni herramientas de análisis. Tus opciones en Primera Visita quedan solo en tu pantalla."],
