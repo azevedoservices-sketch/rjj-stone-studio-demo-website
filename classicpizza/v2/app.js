@@ -3,8 +3,8 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),usd=n=>"$"+n.toFixed(2);
 const M=/*MENU*/[];
 // Topping prices, small and large, as measured on the restaurant's online ordering on December 24, 2026.
-// step: what the 1st, 2nd, 3rd and every later topping adds. Two half toppings count as one. Olive oil & garlic counts as two toppings.
-const PRICE={step:[[1,1,1,1.49],[1.5,1,1,2.49]],chicken:[1,1],sauce:[1,1.99],cheese:[1,1.99]};
+// step: what the 1st, 2nd, 3rd and every later topping adds. Two half toppings count as one. Grilled chicken counts as two, and so does olive oil & garlic.
+const PRICE={step:[[1,1,1,1.49],[1.5,1,1,2.49]],sauce:[1,1.99],cheese:[1,1.99]};
 const T={en:{
 n1:"Build a pizza",n2:"Menu",n3:"How it’s made",n4:"Locations",bag:"Bag",h1:"Pull up a slice.",hp:"Greek-style pizza, made from scratch in Marlborough since 1995. Now on Main Street in Milford, too.",c1:"Start an order",c2:"Build your own",
 grab:"Pull the slice. Press Enter or use the arrow keys.",hint:"Drag the slice",proof:"4.5 out of 5 on Tripadvisor",nOpen:"Open",nClosed:"Closed",until:"until {0}",opens:"Opens {0}",fh:"Start with a favorite.",up:"Goes well with that",ghost:"Since 1995",won:"That one’s yours.",where:"Order type",loc:"Location",modeL:"Pickup or delivery",pickup:"Pickup",delivery:"Delivery",
@@ -17,7 +17,7 @@ brh:"Tem sabor de casa.",brp:"Catupiry on the pizza, pastel from the fryer and a
 dh:"Order direct. Pay less.",dp:"Same kitchen, same food. Delivery apps can charge more for each dish, so come straight to us.",app:"Delivery app",us:"Ordering direct",two:"Both dishes",save:"Same two dishes, {0} less.",photos:"Photos of the restaurant",reviews:"Customer reviews",hrs:"Hours, both locations",dfine:"Marlborough menu prices for the same dishes, checked December 23, 2026. Delivery fees, tax and tip not included.",
 sh:"Good food for good people.",sp:"That has been the mission since 1995. We welcome everyone in as family and make each dish when you order it.",
 moh:"Mouse cake. Not a typo.",mop:"It really does come with a little chocolate mouse on top. Ask anyone who thought we meant mousse.",
-th:"From dough to door.",tp:"See how your pizza gets made. This is the one you just built.",tnext:"Next step",trun:"Make my pizza",tre:"Watch again",tf:"Already ordered online?",tfl:"See it under My Orders.",
+th:"From dough to door.",tp:"Build it above, then watch it get made.",tnext:"Next step",trun:"Make my pizza",tre:"Watch again",tf:"Already ordered online?",tfl:"See it under My Orders.",
 st:[["The ticket comes in.","The {0} kitchen reads it and reaches for the dough."],["On the pan.","Sauced, topped and ready for the heat."],["In the oven.","Cheese bubbles and the crust turns golden."],["Sliced and boxed.","One last look, then the lid goes on."]],
 dDone:["Out the door.","Next stop, your table. Clear some space."],pDone:["Ready for pickup.","Hot and waiting at {0}."],
 footLive:"© {0} Classic Pizza Restaurant. Menu checked December 23, 2026; prices may change. Website by DigiTech Advanced AI Solutions.",al:"Food allergy? Please tell us before you order.",nCall:"Call first",holi:"Holiday hours may be different",holiNext:"Holiday hours next. Please call",opensOn:"Opens {0} at {1}",tomo:"tomorrow",shut:"closed",week:"Holiday hours, {0}",
@@ -36,7 +36,7 @@ brh:"Tem sabor de casa.",brp:"Catupiry na pizza, pastel saindo da fritadeira e G
 dh:"Peça direto. Pague menos.",dp:"A mesma cozinha, a mesma comida. Os aplicativos podem cobrar mais por cada prato, então peça direto com a gente.",app:"Aplicativo de entrega",us:"Pedindo direto",two:"Os dois pratos",save:"Os mesmos dois pratos, {0} a menos.",photos:"Fotos do restaurante",reviews:"Avaliações de clientes",hrs:"Horário das duas lojas",dfine:"Preços de Marlborough para os mesmos pratos, verificados em 23 de dezembro de 2026. Taxa de entrega, impostos e gorjeta não incluídos.",
 sh:"Comida boa para gente boa.",sp:"Essa é a missão desde 1995. Recebemos todo mundo como família e preparamos cada prato na hora do pedido.",
 moh:"Mouse cake. Não é erro.",mop:"O bolo vem mesmo com um ratinho de chocolate em cima. Pergunte a quem achou que era mousse.",
-th:"Da massa até a mesa.",tp:"Veja como sua pizza é feita. É a que você acabou de montar.",tnext:"Próxima etapa",trun:"Fazer minha pizza",tre:"Ver de novo",tf:"Já pediu pela internet?",tfl:"Veja em My Orders.",
+th:"Da massa até a mesa.",tp:"Monte a sua lá em cima e veja como ela é feita.",tnext:"Próxima etapa",trun:"Fazer minha pizza",tre:"Ver de novo",tf:"Já pediu pela internet?",tfl:"Veja em My Orders.",
 st:[["Chega a comanda.","A cozinha de {0} lê o pedido e já pega a massa."],["Na forma.","Com molho, ingredientes e pronta para o forno."],["No forno.","O queijo borbulha e a borda fica dourada."],["Cortada e na caixa.","Uma última olhada e fechamos a tampa."]],
 dDone:["Saiu para entrega.","Próxima parada: sua mesa. Abra espaço."],pDone:["Pronta para retirar.","Quentinha, esperando em {0}."],
 footLive:"© {0} Classic Pizza Restaurant. Cardápio verificado em 23 de dezembro de 2026; os preços podem mudar. Site feito pela DigiTech Advanced AI Solutions.",al:"Tem alergia alimentar? Avise antes de fazer o pedido.",nCall:"Ligue antes",holi:"O horário pode mudar no feriado",holiNext:"Horário de feriado a seguir. Ligue antes",opensOn:"Abre {0} às {1}",tomo:"amanhã",shut:"fechado",week:"Horário de feriado, {0}",
@@ -132,9 +132,10 @@ function choose(i){const m=M[i],p=pr(m);if(!p)return toast(t("off",LOC[S.loc].n)
 /* ---------- bag ---------- */
 const same=(a,b)=>JSON.stringify({...a,q:0})==JSON.stringify({...b,q:0});
 function put(x){const e=S.bag.find(y=>same(x,y));e?e.q=Math.min(e.q+1,50):S.bag.push({...x,q:1});save();drawBag()}
-const cost=o=>{const z=o.size,T=Object.values(o.tops),h=T.filter(x=>x!="a").length,P=PRICE.step[z];let c=pr(M[find("Pizza","Cheese")])[z][1];
- for(let i=0,n=T.length-h+Math.ceil(h/2)+(o.sauce=="garlic"?2:0);i<n;i++)c+=P[Math.min(i,3)];
- if(o.tops.chicken)c+=PRICE.chicken[z];if(["alfredo","pesto","bbq"].includes(o.sauce))c+=PRICE.sauce[z];if(o.cheese=="extra")c+=PRICE.cheese[z];return Math.round(c*100)/100};
+const cost=o=>{const z=o.size,P=PRICE.step[z];let c=pr(M[find("Pizza","Cheese")])[z][1],h=o.sauce=="garlic"?4:0;
+ for(const[k,s]of Object.entries(o.tops))h+=(s=="a"?2:1)*(k=="chicken"?2:1);
+ for(let i=0;i<Math.ceil(h/2);i++)c+=P[Math.min(i,3)];
+ if(["alfredo","pesto","bbq"].includes(o.sauce))c+=PRICE.sauce[z];if(o.cheese=="extra")c+=PRICE.cheese[z];return Math.round(c*100)/100};
 const full=([c,g,n])=>{const w=g=="Slice"?(S.lang=="pt"?"fatia":"slice"):c=="Pizza"&&g=="Pizza"?"pizza":c=="Calzone"&&!/calzone/i.test(n)?"calzone":"";return!w?n:S.lang=="pt"?w[0].toUpperCase()+w.slice(1)+" "+n:n+" "+w};
 function info(x){if(x.b)return{n:t("byo"),d:describe(x.b),p:cost(x.b)};
  const m=M.find(m=>m[0]==x.i[0]&&m[1]==x.i[1]&&m[2]==x.i[2]),p=m&&pr(m),s=p&&p.find(y=>y[0]==x.z);return{n:full(x.i),d:[zn(x.z),x.note].filter(Boolean).join(" · "),p:s?s[1]:null}}
@@ -268,15 +269,19 @@ if(!still.matches){const Q=[];const add=(el,sec,f)=>{Q.push({el,sec,f,p:null,on:
  $$("[data-y]").forEach(e=>{const d=+e.dataset.y,z=+(e.dataset.z||0);add(e,e.closest(".sec"),p=>e.style.transform=`translate3d(0,${((p-.5)*d*2).toFixed(1)}px,0)`+(z?` scale(${(1+z*p).toFixed(4)})`:""))});
  $$("[data-r]").forEach(e=>add(e,e.closest(".sec"),p=>e.style.transform=`rotate(${((p-.5)*e.dataset.r).toFixed(2)}deg)`));
  $$("[data-on]").forEach(e=>add(e,e.closest(".sec"),p=>e.style.opacity=(.45+.55*Math.min(1,Math.max(0,(p-.12)/.3))).toFixed(3)));
- $$("[data-fall]").forEach((e,i)=>{const v=+e.dataset.fall;add(e,$("#build"),(p,d)=>{const q=Math.max(-.2,Math.min(1,d/innerHeight));e.style.transform=`translate3d(0,${(q*v*300).toFixed(1)}px,0) rotate(${(q*(i%2?-1:1)*220*v+i*40).toFixed(1)}deg)`})});
+ // each topping lands just above the words under it, and is only seen once it is fully on the counter
+ let land=[];const floor=()=>{const o=$("#fall").getBoundingClientRect(),L=[];for(const e of [$("#build h2"),$("#build .lead")]){const r=document.createRange();r.selectNodeContents(e);L.push(...r.getClientRects())}
+  const T=$("#build .line").getBoundingClientRect().top-o.top;land=F.map(([,x,,,z],i)=>{const c=o.left+o.width*x/100;return Math.min(T-z*.94-i%3*9,...L.filter(l=>l.right>c-z/2-8&&l.left<c+z/2+8).map(l=>l.top-o.top-z-6))});kick2()};
+ $$("[data-fall]").forEach((e,i)=>{const v=+e.dataset.fall,y0=F[i][2],z=F[i][4];add(e,$("#build"),(p,d)=>{const q=Math.max(-.2,Math.min(1,d/innerHeight)),y=Math.min(y0+q*v*300,land[i]??1e4);e.style.transform=`translate3d(0,${(y-y0).toFixed(1)}px,0) rotate(${(q*(i%2?-1:1)*220*v+i*40).toFixed(1)}deg)`;e.style.opacity=Math.max(0,Math.min(1,(y-4)/(z*.3))).toFixed(2)})});
+ const ro=new ResizeObserver(floor);ro.observe($("#build h2"));ro.observe($("#build .lead"));document.fonts?.ready.then(floor);new MutationObserver(floor).observe($("#build h2"),{childList:true,characterData:true,subtree:true});
  $$(".fav img,.story img").forEach(e=>add(e,e.closest(".sec"),p=>e.style.transform=`translate3d(0,${((p-.5)*-12).toFixed(2)}%,0)`));
  add($("#mouse"),$("#mouse"),p=>mouse((p-.2)/.5));
  const vis=new Set,io=new IntersectionObserver(L=>{L.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target));kick2()},{rootMargin:"160px 0px"});new Set(Q.map(q=>q.sec)).forEach(e=>io.observe(e));
  let raf=0;const tick=()=>{raf=0;const H=innerHeight,G=new Map;let go=0;for(const q of Q){if(!vis.has(q.sec))continue;let g=G.get(q.sec);if(!g){const b=q.sec.getBoundingClientRect();G.set(q.sec,g=[(H-b.top)/(H+b.height),H-b.top])}
    if(q.p==null){q.p=g[0];q.d=g[1]}const dp=g[0]-q.p,dd=g[1]-q.d;q.p+=dp*.16;q.d+=dd*.16;if(Math.abs(dd)>.4)go=1;else{q.p=g[0];q.d=g[1]}q.f(q.p,q.d)}if(go)kick2()};
  kick2=()=>{raf||=requestAnimationFrame(tick)};addEventListener("scroll",kick2,{passive:true});addEventListener("resize",kick2);kick2();
- const rv=new IntersectionObserver(L=>L.forEach(e=>{if(e.isIntersecting){e.target.classList.remove("wait");rv.unobserve(e.target)}}),{rootMargin:"0px 0px -7% 0px"});
- $$(".fav li,.story figure,.quotes blockquote,.board,.slip,.place").forEach((e,i)=>{e.classList.add("rise");if(e.getBoundingClientRect().top>innerHeight){e.classList.add("wait");e.style.transitionDelay=i%4*80+"ms";rv.observe(e)}})}}
+ const rv=new IntersectionObserver(L=>L.forEach(e=>{if(e.isIntersecting)for(const s of e.target.parentElement?.children||[])if(s.classList.contains("wait")){s.classList.remove("wait");rv.unobserve(s)}}),{rootMargin:"0px 0px 9% 0px"});
+ $$(".fav li,.story figure,.quotes blockquote,.board,.slip,.place").forEach((e,i)=>{e.classList.add("rise");if(e.getBoundingClientRect().top>innerHeight){e.classList.add("wait");e.style.transitionDelay=i%4*50+"ms";rv.observe(e)}})}}
 
 /* ---------- the cheese pull ---------- */
 {const cv=$("#cv"),x=cv.getContext("2d"),hero=$("#hero"),grab=$("#grab"),hint=$("#hint");

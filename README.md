@@ -53,6 +53,8 @@ node v2/tests/lock_v2.js 390x844,1440x900            # film to page hand-off
 node v2/tests/v2test.js order,price,menu,lang,sizes  # bag, prices, menu, English and Portuguese, screen sizes
 node v2/tests/small.js                               # small pizza: weak signal, lost signal, failed pictures
 node v2/tests/hours.js                               # Open sign on normal days and holidays
+node v2/tests/tidy.js                                # every screenful on 16 screens: overlaps, cut words, see-through photos
+node v2/tests/monkey.js                              # random taps in a locked-down frame
 node v2/tests/launch.js                              # v2/launch served with its security rules
 ```
 
