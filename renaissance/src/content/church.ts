@@ -82,9 +82,17 @@ export const church: Church = {
   community: [
     unconfirmed("Permissão das pessoas que aparecem na foto da congregação", photo("/reservado/congregacao.webp", 1130, 490, "Pessoas sorrindo, sentadas, durante um culto na Renaissance Church", "People smiling in their seats during a service at Renaissance Church", "Personas sonriendo, sentadas, durante un culto en Renaissance Church", "60% 40%")),
     confirmed(photo("ceia.webp", 480, 640, "Pregador ao microfone, de braço estendido, durante a Ceia do Senhor na Renaissance Church", "Speaker at the microphone with an outstretched arm during the Lord's Supper at Renaissance Church", "Predicador al micrófono, con el brazo extendido, durante la Cena del Señor en Renaissance Church", "55% 25%")),
-    confirmed(preaching("movidos-por-fe.webp", 616, 720, "60% 12%")),
     unconfirmed("Permissão da pessoa na foto do encontro de mulheres", photo("/reservado/mulheres.webp", 430, 640, "Mulher falando ao microfone no palco da Renaissance Church", "Woman speaking into a microphone on the stage at Renaissance Church", "Mujer hablando al micrófono en el escenario de Renaissance Church", "50% 25%")),
-    confirmed(preaching("palco.webp", 1280, 720, "50% 30%")),
+  ],
+  // The church's own Instagram posts. They show people, so each one waits for permission.
+  collage: [
+    unconfirmed("Permissão de quem aparece no post: celebracao", photo("/reservado/post-celebracao.webp", 348, 628, "Cartaz Celebração da Família, com uma mulher ao microfone", "Family Celebration poster with a woman at the microphone", "Cartel Celebración de la Familia, con una mujer al micrófono")),
+    unconfirmed("Permissão de quem aparece no post: gente", photo("/reservado/post-gente.webp", 1280, 500, "Pessoas da igreja sentadas, ouvindo e sorrindo", "People of the church in their seats, listening and smiling", "Personas de la iglesia sentadas, escuchando y sonriendo")),
+    unconfirmed("Permissão de quem aparece no post: mulheres", photo("/reservado/post-mulheres.webp", 430, 640, "Mulher falando ao microfone no encontro Renaissance Women", "Woman at the microphone at a Renaissance Women gathering", "Mujer al micrófono en el encuentro Renaissance Women")),
+    unconfirmed("Permissão de quem aparece no post: poster", photo("/reservado/post-poster.webp", 348, 628, "Cartaz Celebração da Família, domingo, 10am e 6pm", "Family Celebration poster, Sunday, 10am and 6pm", "Cartel Celebración de la Familia, domingo, 10am y 6pm")),
+    unconfirmed("Permissão de quem aparece no post: colagem", photo("/reservado/post-colagem.webp", 480, 640, "Colagem com mulheres falando e ouvindo na Renaissance", "Collage of women speaking and listening at Renaissance", "Collage de mujeres hablando y escuchando en Renaissance")),
+    unconfirmed("Permissão de quem aparece no post: domingo", photo("/reservado/post-domingo.webp", 348, 628, "Cartaz Domingo na Renaissance, com uma mulher em pé", "Sunday at Renaissance poster with a woman standing", "Cartel Domingo en Renaissance, con una mujer de pie")),
+    unconfirmed("Permissão de quem aparece no post: missao", photo("/reservado/post-missao.webp", 348, 628, "Cartaz Mission Sunday, domingo, 10am", "Mission Sunday poster, Sunday, 10am", "Cartel Mission Sunday, domingo, 10am")),
   ],
   ministries: [],
   events: [],

@@ -171,35 +171,44 @@ test("planner reorders by keyboard, sends nothing and stores nothing", async ({ 
   expect([sent, await stored()]).toEqual([[], before]);
 });
 
-test("motion: the eclipse opens with the scroll, one sentence at a time, without moving the layout", async ({ page }) => {
+test("motion: the browser moves everything, no script follows the scroll, and the layout stays put", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { cls: number; scrollers: string[] };
+    w.cls = 0; w.scrollers = [];
+    new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number }[]) w.cls += e.value; }).observe({ type: "layout-shift", buffered: true });
+    const add = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (this: EventTarget, type: string, ...rest: unknown[]) {
+      // React registers one idle, bound handler per event on the page itself. Anything else would be ours.
+      if (/^(scroll|wheel|touchmove)$/.test(type) && (this === window || this === document) && !String(rest[0]).includes("[native code]")) w.scrollers.push(type);
+      return (add as (...a: unknown[]) => void).call(this, type, ...rest);
+    } as typeof add;
+  });
   await page.goto("/pt");
-  await expect(page.locator("html")).toHaveAttribute("data-motion", "");
-  await page.evaluate(() => { (window as unknown as { cls: number }).cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number }[]) (window as unknown as { cls: number }).cls += e.value; }).observe({ type: "layout-shift", buffered: true }); });
-  const sun = () => page.locator(".hero-sun").evaluate((e) => e.getBoundingClientRect().width);
-  await scrollToShare(page, 0.02);
-  const start = await sun();
-  const height = await page.evaluate(() => document.querySelector(".hero")!.clientHeight / innerHeight);
-  await scrollToShare(page, (height - 1) * 0.95);
-  await expect.poll(sun, { timeout: 8000 }).toBeGreaterThan(start * 3);
-  await expect.poll(() => page.locator(".hero-pastor").evaluate((e) => Number(getComputedStyle(e).opacity))).toBeLessThan(0.05);
-  const top = await page.evaluate(() => (document.querySelector(".belong") as HTMLElement).offsetTop / innerHeight);
-  await scrollToShare(page, top + 0.01);
-  await expect.poll(() => page.locator(".belong p").evaluateAll((p) => p.filter((e) => Number(getComputedStyle(e).opacity) > 0.5).length)).toBe(1);
-  expect(await page.evaluate(() => (window as unknown as { cls: number }).cls)).toBeLessThan(0.05);
+  await page.waitForTimeout(1500);
+  const first = () => page.locator(".letters svg:visible").first().evaluate((e) => e.getBoundingClientRect().left);
+  const start = await first();
+  await scrollToShare(page, 0.5);
+  await expect.poll(first).toBeLessThan(start - 20);
+  const unsafe = await page.evaluate(() => document.getAnimations().flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k))).filter((k) => !/^(offset|computedOffset|easing|composite|transform|translate|opacity)$/.test(k)));
+  expect(unsafe).toEqual([]);
+  await scrollToShare(page, 3);
+  expect(await page.evaluate(() => { const w = window as unknown as { cls: number; scrollers: string[] }; return { still: w.cls < 0.05, scrollers: w.scrollers }; })).toEqual({ still: true, scrollers: [] });
 });
 
-test("coming back to the home page in the same visit is short; reloading opens the light again", async ({ page }) => {
+test("home page: five words, real covers that open a message, and photos only with permission", async ({ page }) => {
   await page.goto("/pt");
-  const extra = () => page.evaluate(() => document.querySelector(".hero")!.clientHeight - document.querySelector(".hero-stage")!.clientHeight);
-  expect(await extra()).toBeGreaterThan(100);
-  await page.locator(".hero .btn").first().click();
-  await page.waitForURL("**/pt/primeira-visita*");
-  await page.locator(".brand").click();
-  await page.waitForURL(/\/pt$/);
-  expect(await extra()).toBe(0);
-  for (const p of await page.locator(".belong p").all()) await expect(p).toBeVisible();
-  await page.reload();
-  expect(await extra()).toBeGreaterThan(100);
+  await expect(page.locator(".verb")).toHaveCount(5);
+  await expect(page.locator(".post")).toHaveCount(0);
+  await expect(page.locator(".rail li")).toHaveCount(5);
+  const row = page.locator(".rail");
+  await page.getByRole("button", { name: "Próximo" }).click();
+  await expect.poll(() => row.evaluate((e) => e.scrollLeft)).toBeGreaterThan(100);
+  await page.locator(".rail a").first().click();
+  await expect(page).toHaveURL("/pt/mensagens/movidos-por-fe");
+  await openPreview(page);
+  await page.goto("/pt");
+  await expect(page.locator(".post")).toHaveCount(7);
+  await expect(page.locator(".post .flag")).toHaveCount(7);
 });
 
 test("how to take part: only choices that lead somewhere", async ({ page }) => {
@@ -216,8 +225,8 @@ test("reduced motion: still, short and complete", async ({ browser, baseURL }, i
   await page.goto(`${baseURL}/pt`);
   await scrollToShare(page, 0.3);
   await page.waitForTimeout(400);
-  expect(await page.evaluate(() => ({ motion: "motion" in document.documentElement.dataset, running: document.getAnimations().length, extra: document.querySelector(".hero")!.clientHeight - document.querySelector(".hero-stage")!.clientHeight }))).toEqual({ motion: false, running: 0, extra: 0 });
-  for (const p of await page.locator(".belong p").all()) await expect(p).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await expect(page.getByRole("heading", { name: "uma família" })).toBeVisible();
   await page.close();
 });
 
@@ -225,7 +234,7 @@ test("without JavaScript the whole visit still works", async ({ browser, baseURL
   const page = await browser.newPage({ javaScriptEnabled: false });
   await page.goto(`${baseURL}/pt`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Um Lugar de Recomeços");
-  for (const p of await page.locator(".belong p").all()) await expect(p).toBeVisible();
+  await expect(page.locator(".verb")).toHaveCount(5);
   await page.locator(".hero-actions .btn").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sua primeira visita");
   await expect(page.locator("main").getByText("Suite 130").first()).toBeVisible();

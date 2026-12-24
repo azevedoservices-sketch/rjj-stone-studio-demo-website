@@ -1,31 +1,55 @@
 import { Flag } from "@/components/Flag";
 import { CancelledNotice, GatheringSummary } from "@/components/Gathering";
 import { Hero } from "@/components/Hero";
-import { HomeMotion } from "@/components/HomeMotion";
-import { Player } from "@/components/Player";
+import { Countdown } from "@/components/Countdown";
+import { Rail } from "@/components/Rail";
 import { Footer, Header, MobileBar, PreviewBar } from "@/components/Shell";
+import { MESSAGES, SUNDAY, Tick, Wall, Word } from "@/components/Stage";
 import { StructuredData } from "@/components/StructuredData";
+import { cover } from "@/content/covers";
 import type { Site } from "@/lib/facts";
 import { fill, formatDate, formatTime, relativeDay } from "@/lib/format";
 import { invitePath } from "@/lib/links";
 import { href } from "@/lib/routes";
-import { nextGathering, type Gathering } from "@/lib/schedule";
-import { Community, NextSteps, PastorWelcome, Upcoming } from "./sections";
+import { nextGathering } from "@/lib/schedule";
+import { NextSteps, PastorWelcome, People, Upcoming } from "./sections";
 
-/** Sunday, as two skies. Each half opens that service. */
-function Sunday({ site, gatherings }: { site: Site; gatherings: Gathering[] }) {
-  const { t, lang } = site;
+const VERBS = ["amar", "conectar", "discipular", "servir", "adorar"];
+/** Five words. Each one slides over the last, with the browser's own scrolling. */
+function Verbs({ site }: { site: Site }) {
   return (
-    <div className="sunday-skies">
-      {gatherings.map((g) => (
-        <a key={g.id} href={invitePath(g.id, lang)} className={`sky ${Number(g.time.slice(0, 2)) < 15 ? "sky-morning" : "sky-evening"}`}>
-          <i className="sky-sun" data-drift="22" aria-hidden="true" />
-          <span className="sky-time">{formatTime(g.time, lang)}</span>
-          <span className="sky-day">{formatDate(g.date, lang)}</span>
-          <span className="sky-go">{t.plan}</span>
-        </a>
+    <section className="verbs" aria-label={site.t.verbs.join(", ")}>
+      {VERBS.map((v, i) => (
+        <div key={v} className={`verb verb-${v}`} style={{ "--n": i } as React.CSSProperties}>
+          <Word name={v} />
+          {site.lang === "pt" ? null : <p aria-hidden="true">{site.t.verbs[i]}</p>}
+        </div>
       ))}
-    </div>
+    </section>
+  );
+}
+
+function Watch({ site }: { site: Site }) {
+  const { t, lang, messages } = site;
+  if (messages.length === 0) return null;
+  return (
+    <section className="watch" id="assistir" aria-labelledby="t-assistir">
+      <h2 id="t-assistir" className="sr">{t.library.title}</h2>
+      <div className="wrap"><Word name={MESSAGES[lang]} className="watch-word" /></div>
+      <p className="wrap watch-lead">{t.watch.title}</p>
+      <Rail label={t.library.title} prev={t.journey.prev} next={t.journey.next}>
+        {messages.slice(0, 8).map((m) => {
+          const art = cover(m.slug);
+          return (
+            <li key={m.slug} lang="pt-BR"><a href={href(lang, "messages", m.slug)}>
+              {art ? <img src={art} alt="" width={670} height={670} loading="lazy" /> : <span className="cover" aria-hidden="true">{m.title}</span>}
+              <h3>{m.title}</h3><p>{m.speaker}{m.duration ? `, ${m.duration}` : ""}</p><Flag show={m.unconfirmed} />
+            </a></li>
+          );
+        })}
+      </Rail>
+      <p className="wrap"><a className="btn btn-light" href={href(lang, "messages")}>{t.watch.all}</a></p>
+    </section>
   );
 }
 
@@ -33,24 +57,31 @@ export function Home({ site, now }: { site: Site; now: Date }) {
   const { t, lang } = site;
   const { gathering, alsoThatDay, cancelled } = nextGathering(site.schedule, now);
   const { venue } = site.schedule;
-  const m = site.message;
   const both = gathering && venue && !gathering.venueChanged && alsoThatDay.length === 1 ? [gathering, ...alsoThatDay] : null;
   return (
     <>
       <PreviewBar site={site} />
-      <Header site={site} here={{ key: "home" }} over />
+      <div className="header-anchor"><Header site={site} here={{ key: "home" }} over /></div>
       <main id="conteudo">
-        <Hero site={site} gathering={gathering} now={now} />
-
-        <section className="belong" aria-label={t.sunday.first}>
-          <div className="belong-stage wrap">{t.belonging.map((line) => <p key={line}>{line}</p>)}</div>
-        </section>
+        <div className="opening">
+          <Hero site={site} gathering={gathering} now={now} />
+          <People site={site} />
+        </div>
+        <Verbs site={site} />
 
         <section className="sunday" aria-labelledby="t-domingo">
-          <div className="wrap sunday-head">
-            <h2 id="t-domingo">{t.sunday.title}</h2>
+          <h2 id="t-domingo" className="sr">{t.sunday.title}</h2>
+          <div className="sunday-poster wrap">
+            <Word name={SUNDAY[lang]} className="sunday-word" />
+            <span className="script sunday-script" aria-hidden="true">{t.sunday.script}</span>
+            {both ? <p className="sunday-hours">{both.map((g) => <a key={g.id} href={invitePath(g.id, lang)} aria-label={`${formatTime(g.time, lang)}, ${formatDate(g.date, lang)}`}>{formatTime(g.time, lang)}</a>)}</p> : null}
+          </div>
+          <div className="wrap sunday-body">
             <div>
-              {venue && both ? <p className="sunday-where">{venue.street}{venue.unit ? <><br /><strong>{venue.unit}</strong></> : null}<br />{venue.city}</p> : null}
+              {venue && both ? <address>{venue.street}<br />{venue.unit ? <>{venue.unit}, </> : null}{venue.city}</address> : <GatheringSummary site={site} gathering={gathering} also={alsoThatDay} now={now} />}
+              {gathering?.phase === "upcoming" ? <Countdown startsAt={gathering.startsAt} now={now.getTime()} units={t.units} /> : null}
+            </div>
+            <div>
               <p>{t.sunday.noSignup}</p>
               {gathering?.holiday ? <p className="sunday-holiday">{t.holiday}</p> : null}
               <CancelledNotice site={site} gatherings={cancelled} />
@@ -60,22 +91,11 @@ export function Home({ site, now }: { site: Site; now: Date }) {
               </p>
             </div>
           </div>
-          {both ? <Sunday site={site} gatherings={both} /> : <div className="wrap"><GatheringSummary site={site} gathering={gathering} also={alsoThatDay} now={now} /></div>}
         </section>
 
+        <Watch site={site} />
         <PastorWelcome site={site} />
 
-        {m ? (
-          <section className="cinema" id="assistir" aria-labelledby="t-assistir">
-            <Player videoId={m.videoId} title={m.title} poster={m.photo.src} focus={m.photo.focus} labels={t.watch}>
-              <h2 id="t-assistir">{t.watch.title}</h2>
-              <p className="cinema-title" lang="pt-BR"><strong>{m.title}</strong><br />{m.speaker}{m.duration ? `, ${m.duration}` : ""}</p>
-            </Player>
-            <p className="wrap cinema-all"><a className="btn-text" href={href(lang, "messages")}>{t.watch.all}</a></p>
-          </section>
-        ) : null}
-
-        <Community site={site} />
         <NextSteps site={site} />
         <Upcoming site={site} />
 
@@ -90,22 +110,20 @@ export function Home({ site, now }: { site: Site; now: Date }) {
           </section>
         ) : null}
 
-        <section className="dawn" aria-labelledby="t-convite">
-          <i className="dawn-sun" data-drift="14" aria-hidden="true" />
-          <div className="wrap">
-            <h2 id="t-convite">{t.invite.title}</h2>
+        <section className="out" aria-labelledby="t-convite">
+          <Wall />
+          <div className="ring">
+            <h2 id="t-convite" className="script">{t.invite.title}</h2>
             {gathering ? <p>{fill(t.invite.at, { day: relativeDay(gathering.date, now, lang) ?? formatDate(gathering.date, lang), time: formatTime(gathering.time, lang) })}{gathering.holiday ? <><br /><small>{t.holiday}</small></> : null}</p> : null}
-            <p className="actions">
-              <a className="btn" href={href(lang, "visit")}>{t.plan}</a>
-              {site.forms.connect.visible ? <a className="btn-text" href={href(lang, "connect")}>{t.nav.connect}</a> : null}
-            </p>
+            <a className="btn btn-light" href={href(lang, "visit")}>{t.plan}</a>
+            {site.forms.connect.visible ? <a className="btn-text" href={href(lang, "connect")}>{t.nav.connect}</a> : null}
           </div>
+          <Tick />
         </section>
       </main>
       <Footer site={site} here={{ key: "home" }} />
       <MobileBar site={site} />
       <StructuredData site={site} />
-      <HomeMotion />
     </>
   );
 }

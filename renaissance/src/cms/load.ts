@@ -58,6 +58,7 @@ export async function fromCms(payload: BasePayload, now = new Date()): Promise<C
   const w = f("mensagemPastor");
   const signature = w.assinatura && photoApproved(w.assinatura) ? picture(w.assinatura) : null;
 
+  const moments = (home: boolean) => momentos.filter((m) => Boolean(m.inicio) === home).flatMap((m) => { const photo = picture(m.foto, m.foco); return photo ? [fact(approved(m.publicacao, m.foto), photo, "Permissão de quem aparece na foto")] : []; });
   return {
     ...file,
     address: fact(f("endereco").confirmado, f("endereco").rua ? { street: f("endereco").rua, unit: f("endereco").unidade || undefined, city: f("endereco").cidade || file.city } : null, "Endereço"),
@@ -81,7 +82,8 @@ export async function fromCms(payload: BasePayload, now = new Date()): Promise<C
     },
     journey: passos.map((p) => { const photo = picture(p.foto); return { id: p.slug, title: words(p.titulo) ?? "", need: p.falta || "Texto e foto", text: fact(p.confirmado, words(p.texto), `Primeiro domingo: ${p.titulo?.pt}`), photo: photo ? fact(photoApproved(p.foto), photo, `Permissão da foto: ${p.titulo?.pt}`) : undefined }; }),
     questions: perguntas.map((q) => ({ id: q.slug, question: words(q.pergunta) ?? "", topics: (q.temas ?? []) as Topic[], answer: fact(q.confirmada, words(q.resposta), `Resposta: ${q.pergunta?.pt}`) })),
-    community: momentos.flatMap((m) => { const photo = picture(m.foto, m.foco); return photo ? [fact(approved(m.publicacao, m.foto), photo, "Permissão de quem aparece na foto")] : []; }),
+    community: moments(false),
+    collage: moments(true),
     ministries: ministerios.map((m) => fact(approved(m.publicacao, m.foto), { id: String(m.id), kind: m.tipo, title: words(m.titulo) ?? "", text: words(m.texto) ?? "", photo: picture(m.foto) ?? undefined } as Ministry, `Ministério: ${m.titulo?.pt}`)),
     events: eventos.map((e) => fact(approved(e.publicacao, e.foto), { slug: e.slug, kind: e.tipo, title: words(e.titulo) ?? "", text: words(e.texto) ?? "", startsAt: e.inicio, endsAt: e.fim, place: e.local || undefined, photo: picture(e.foto) ?? undefined } as EventItem, `Evento: ${e.titulo?.pt}`)),
     about: fact(f("sobre").confirmado, f("sobre").texto?.pt ? { paragraphs: lines(f("sobre").texto) } : null, "Texto sobre a igreja"),

@@ -1,0 +1,156 @@
+/* Everything that moves here moves by position, size or opacity only, and the
+   browser moves it on the graphics card. No script runs while someone scrolls. */
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.script { font-family: var(--serif); font-style: italic; font-weight: 400; font-stretch: 100%; letter-spacing: -0.03em; word-spacing: 0; line-height: 0.9; text-transform: none; }
+.word { display: block; width: 100%; }
+
+/* ---------- The wall: a still picture that drifts under a grid of lights ---------- */
+.wall { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #2a1c6b; }
+.wall-agua { background: #2fb3bd; }
+.wall i { position: absolute; inset: -7%; background: url(/telao-violeta.webp) center / cover; }
+.wall-agua i { background-image: url(/telao-agua.webp); }
+.wall::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, #0a081400 34%, #0a081480 76%) 0 0 / 5px 5px; }
+
+.tick { overflow: hidden; background: #0a0814; color: #f4ede3; white-space: nowrap; font-weight: 800; font-stretch: 112%; font-size: clamp(0.8rem, 0.72rem + 0.3vw, 1.05rem); line-height: 1; padding-block: 9px; text-transform: uppercase; }
+.tick span { display: inline-block; }
+
+/* ---------- 1. Recomeços ---------- */
+.opening { position: relative; }
+.hero { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: clip; isolation: isolate; display: grid; grid-template-rows: auto 1fr auto auto; color: #f4ede3; }
+.hero-title { position: relative; align-self: center; padding-inline: var(--gutter); margin-top: calc(var(--cap) + 20px); }
+.hero-script { position: absolute; z-index: 2; left: calc(var(--gutter) + 7vw); top: -0.62em; font-size: clamp(3.9rem, 11vw, 11.5rem); color: #ff4b58; white-space: nowrap; }
+.letters { display: flex; height: 40svh; }
+.letters svg { flex: 1 1 0; width: 0; height: 100%; overflow: visible; fill: #f4ede3; transform-origin: 50% 100%; }
+.letters-wide { display: none; }
+.hero-translation { margin-top: 26px; font-weight: 600; font-size: 1.125em; }
+.hero-foot { position: relative; z-index: 1; display: grid; gap: 12px; padding: 40px var(--gutter) calc(var(--bar) + 18px + env(safe-area-inset-bottom)); background: linear-gradient(#0a081400, #0a0814e6 34%); }
+.hero-sub { max-width: 26ch; font-weight: 600; line-height: 1.35; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+.hero-next { font-size: 1rem; line-height: 1.35; }
+.hero-next :is(strong, small) { display: block; }
+.hero-next small { font-size: 0.9375rem; color: #e6defa; }
+@media (min-width: 600px) { .letters-wide { display: flex; height: auto; aspect-ratio: 2.5; max-height: 52svh; } .letters-tall { display: none; } }
+@media (min-width: 900px) {
+  .letters-wide { height: 50svh; aspect-ratio: auto; }
+  .hero-title { margin-top: calc(var(--cap) * 0.85); }
+  .hero-foot { grid-template-columns: 1fr auto 1fr; align-items: center; gap: 32px; padding-bottom: 24px; }
+  .hero-next { text-align: right; }
+}
+@media (max-width: 899px) { .hero > .tick-back { display: none; } }
+@media (max-width: 899px) and (max-height: 720px) { .letters { height: 32svh; } .hero-foot { gap: 6px; padding-top: 26px; } }
+
+/* ---------- 2. Somos igreja, somos família ---------- */
+.people { position: relative; height: 150svh; isolation: isolate; }
+.people[data-posts] { overflow: clip; }
+.people:not([data-posts="0"]) { height: 210svh; }
+.people:is([data-posts="5"], [data-posts="6"], [data-posts="7"]) { height: 270svh; }
+.people-stage { position: sticky; top: 0; z-index: -1; height: 100svh; overflow: clip; isolation: isolate; }
+.people-rows { position: absolute; inset: -4svh 0; display: flex; flex-direction: column; justify-content: space-between; font-weight: 800; font-size: clamp(4.4rem, 17.4svh, 12.5rem); line-height: 0.84; letter-spacing: -0.055em; white-space: nowrap; color: #1b0f4d; }
+.people-rows div { width: max-content; translate: -8% 0; }
+.people-rows div:nth-child(even) { color: #5b21c9; translate: -24% 0; }
+.people-title { position: sticky; z-index: 2; top: 0; display: grid; place-content: center; height: 100svh; margin-top: -100svh; padding: var(--gutter); text-align: center; pointer-events: none; }
+.people-title h2 { padding: 0.12em 0.32em 0.28em; background: #0a0814; color: #f4ede3; font-size: clamp(3.4rem, 9.2vw, 9.5rem); }
+.people-title h2:lang(es) { font-size: clamp(2.6rem, 7.6vw, 8rem); }
+.post { position: absolute; z-index: 1; box-shadow: 0 18px 40px #0a08144d; }
+.post img { display: block; width: 100%; height: auto; }
+.post .flag { margin: 0; }
+.post:nth-of-type(1) { left: 5%; top: 62svh; width: 40%; rotate: -4deg; }
+.post:nth-of-type(2) { right: -4%; top: 88svh; width: 78%; rotate: 2deg; }
+.post:nth-of-type(3) { left: 6%; top: 124svh; width: 46%; rotate: 3deg; }
+.post:nth-of-type(4) { right: 5%; top: 156svh; width: 38%; rotate: 4deg; }
+.post:nth-of-type(5) { left: 4%; top: 186svh; width: 50%; rotate: -4deg; }
+.post:nth-of-type(6) { right: 7%; top: 208svh; width: 40%; rotate: -2deg; }
+.post:nth-of-type(7) { left: 12%; top: 236svh; width: 34%; rotate: 3deg; }
+@media (min-width: 900px) {
+  .post:nth-of-type(1) { left: 74%; top: 46svh; width: 18%; rotate: 4deg; }
+  .post:nth-of-type(2) { right: auto; left: 3%; top: 76svh; width: 42%; rotate: -2deg; }
+  .post:nth-of-type(3) { left: 71%; top: 116svh; width: 23%; }
+  .post:nth-of-type(4) { right: auto; left: 9%; top: 146svh; width: 16%; rotate: -4deg; }
+  .post:nth-of-type(5) { left: 62%; top: 186svh; width: 26%; rotate: -5deg; }
+  .post:nth-of-type(6) { right: auto; left: 30%; top: 204svh; width: 16%; rotate: -2deg; }
+  .post:nth-of-type(7) { left: 85%; top: 214svh; width: 13%; }
+}
+
+/* ---------- 3. Five words, stacked like posters ---------- */
+.verbs { --strip: 5svh; --tall: 44svh; position: relative; z-index: 1; background: #0a0814; }
+.verb { position: sticky; top: calc(var(--n) * var(--strip)); height: calc(var(--tall) + (4 - var(--n)) * var(--strip) + 28px); padding: 14px var(--gutter); }
+.verb .word { height: calc(var(--tall) + (4 - var(--n)) * var(--strip)); }
+.verb p { position: absolute; right: var(--gutter); bottom: 6px; padding: 2px 10px; background: #0a0814; color: #f4ede3; font-weight: 700; }
+.verb-amar { background: #ff2f3f; } .verb-conectar { background: #4fd3d8; } .verb-discipular { background: #5b21c9; } .verb-servir { background: #f4ede3; } .verb-adorar { background: #1189d2; }
+@media (min-width: 900px) { .verbs { --strip: 6svh; --tall: 58svh; } }
+
+/* ---------- 4. Sunday ---------- */
+.sunday { position: relative; z-index: 1; overflow: clip; background: #f4ede3; color: #0a0814; padding-top: clamp(56px, 8vw, 130px); }
+.sunday-poster { position: relative; }
+.sunday-word { height: 62svh; }
+.sunday-script { position: absolute; inset: 34% 0 auto; text-align: center; font-size: clamp(4rem, 16vw, 17rem); color: #ff2f3f; line-height: 0.8; white-space: nowrap; }
+.sunday-hours { position: absolute; inset: auto 0 9%; display: flex; justify-content: center; gap: clamp(8px, 1.4vw, 22px); }
+.sunday-hours a { display: inline-flex; align-items: center; min-height: 48px; padding: 0.08em 0.22em 0.12em; background: #0a0814; color: #f4ede3; font-weight: 800; font-size: clamp(3rem, 8.5vw, 8.5rem); line-height: 1; letter-spacing: -0.06em; white-space: nowrap; text-decoration: none; transition: background-color 180ms; }
+.sunday-hours a:is(:lang(en), :lang(es)) { font-size: clamp(1.75rem, 5vw, 5rem); letter-spacing: -0.04em; }
+.sunday-hours a:hover { background: #5b21c9; }
+.sunday-body { display: grid; gap: 28px 24px; padding-block: clamp(32px, 4vw, 64px) clamp(64px, 8vw, 130px); }
+.sunday address { font-style: normal; font-weight: 800; font-size: clamp(1.6rem, 3.4vw, 3.4rem); line-height: 1.04; letter-spacing: -0.04em; }
+.sunday-holiday { margin-top: 10px; font-weight: 700; color: #5b21c9; }
+.sunday .countdown { margin-top: 24px; }
+@media (min-width: 900px) { .sunday-word { height: 78svh; } .sunday-body { grid-template-columns: 7fr 5fr; align-items: end; } }
+.countdown { display: flex; gap: 18px; font-variant-numeric: tabular-nums; }
+.countdown span { display: grid; }
+.countdown b { font-size: 2rem; line-height: 1; letter-spacing: -0.04em; }
+.countdown small { font-size: 0.875rem; }
+
+/* ---------- 5. Messages ---------- */
+.watch { background: #0a0814; color: #f4ede3; padding-block: clamp(64px, 8vw, 130px); }
+.watch-word { height: 24svh; min-height: 130px; }
+.watch-lead { margin-top: 24px; font-size: 1.25em; }
+.watch-lead + .rail-buttons { margin-block: 12px 20px; }
+.rail-buttons { display: flex; gap: 8px; }
+.rail-buttons button { width: 56px; height: 56px; border: 1px solid #f4ede388; background: none; font-size: 1.4rem; font-weight: 600; cursor: pointer; transition: background-color 180ms, color 180ms; }
+.rail-buttons button:hover { background: #f4ede3; color: #0a0814; }
+.rail { display: flex; gap: clamp(14px, 1.6vw, 26px); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--edge); padding: 0 var(--edge) 22px; margin-bottom: 24px; scrollbar-color: #5b21c9 transparent; }
+.rail li { flex: 0 0 min(74vw, 430px); scroll-snap-align: start; }
+.rail a { display: block; text-decoration: none; }
+.rail img, .cover { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: #000; }
+.cover { display: grid; place-content: center; padding: 10%; background: #5b21c9; font-size: 2.75rem; font-weight: 800; font-stretch: 75%; line-height: 0.92; letter-spacing: -0.03em; text-transform: uppercase; }
+.rail h3 { margin-top: 16px; font-size: clamp(1.4rem, 2vw, 2rem); line-height: 1.08; letter-spacing: -0.035em; font-weight: 800; }
+.rail p { color: #cfc7e6; }
+.rail a:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+
+/* ---------- 6. The invitation ---------- */
+.out { display: flow-root; position: relative; isolation: isolate; overflow: clip; color: #f4ede3; }
+.ring { display: grid; place-content: center; justify-items: center; gap: 18px; width: min(92vw, 82svh); min-height: min(92vw, 82svh); margin: 9svh auto; padding: 8%; text-align: center; border: clamp(5px, 0.6vw, 9px) solid #f4ede3; border-radius: 50%; }
+.ring h2 { font-size: clamp(2.7rem, min(7vw, 9svh), 6.5rem); max-width: 9ch; }
+.ring p { max-width: 26ch; line-height: 1.35; }
+
+/* ---------- Motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .wall i { animation: wall-drift 46s ease-in-out infinite alternate; }
+  /* Rows of letters already move over this one; a second movement would cost frames and not be seen. */
+  .wall-agua i { animation: none; }
+  @keyframes wall-drift { from { transform: translate3d(-3.5%, -3%, 0); } to { transform: translate3d(3.5%, 3%, 0); } }
+  .tick span { animation: tick-run 80s linear infinite; }
+  .tick-back span { animation-direction: reverse; }
+  @keyframes tick-run { to { transform: translate3d(-50%, 0, 0); } }
+  .letters svg { animation: letter-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--n) * 45ms) backwards; }
+  @keyframes letter-rise { from { transform: scaleY(0.35); } }
+  .hero-script { animation: script-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 180ms backwards; }
+  /* Never from invisible: that would hold back the first paint. */
+  @keyframes script-in { from { transform: translate3d(-36px, 0, 0); } }
+
+  /* Tied to scrolling by the browser itself. Where it cannot, the page is simply still. */
+  @supports (animation-timeline: view()) {
+    .letters svg { animation: letter-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--n) * 45ms) backwards, letter-part linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0 100svh; }
+    @keyframes letter-part { to { translate: calc(var(--from) * 9vw) 0; } }
+    .people-rows div { animation: row-left linear both; animation-timeline: scroll(root); animation-range: 0 380svh; }
+    .people-rows div:nth-child(even) { animation-name: row-right; }
+    @keyframes row-left { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-22%, 0, 0); } }
+    @keyframes row-right { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(20%, 0, 0); } }
+    .sunday-script { animation: script-pass linear both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
+    @keyframes script-pass { from { transform: translate3d(-16%, 0, 0); } }
+    .ring { animation: ring-grow linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+    @keyframes ring-grow { from { transform: scale(0.72); } }
+    .journey-line i { animation: line-fill linear both; animation-timeline: --steps; }
+    @keyframes line-fill { to { transform: scaleX(1); } }
+  }
+}
+@media print { .wall, .tick { display: none; } }

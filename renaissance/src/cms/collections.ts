@@ -126,7 +126,7 @@ const Passos: CollectionConfig = {
 };
 const Momentos: CollectionConfig = {
   slug: "momentos", defaultSort: "ordem", labels: { singular: "Foto da comunidade", plural: "Fotos da comunidade" }, access: content, hooks: track, admin: { group: "Conteúdo" },
-  fields: [{ ...photo(), required: true } as Field, text("foco", "Foco da foto"), order, publish],
+  fields: [{ ...photo(), required: true } as Field, text("foco", "Foco da foto"), { name: "inicio", type: "checkbox", label: "Mostrar na colagem da página inicial", defaultValue: false, admin: { description: "Ligado: a foto passa sobre o telão da página inicial (até 7). Desligado: fica na página Comunidade." } }, order, publish],
 };
 const Media: CollectionConfig = {
   slug: "media", labels: { singular: "Foto", plural: "Fotos" }, access: { ...content, read: photos }, hooks: track, admin: { group: "Conteúdo", defaultColumns: ["filename", "alt", "permissao"] },

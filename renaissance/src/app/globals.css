@@ -1,34 +1,31 @@
 @import "tailwindcss/theme" layer(theme);
 @import "tailwindcss/utilities" layer(utilities);
 @import "./scenes.css";
+@import "./stage.css";
 
 :root {
   --bar: 64px;
-  --obsidian: #0b0b0b;
-  --charcoal: #191919;
-  --ivory: #f7f5f0;
+  --obsidian: #0a0814;
+  --charcoal: #16112b;
+  --ivory: #f4ede3;
   --white: #fff;
-  /* #76736D from the brief, moved until each passes AA on its background. */
-  --muted: #5f5c56;
-  --muted-on-dark: #aaa69e;
-  --line: #d9d4c9;
-  --warm: #ffe2ba;
+  --muted: #574f68;
+  --muted-on-dark: #cfc7e6;
+  --line: #cfc4bd;
 
   --gutter: clamp(20px, 5vw, 80px);
   /* Where .wrap starts, for full-width panels that must line up with it. */
   --edge: calc(max(0px, (100vw - 1760px) / 2) + var(--gutter));
   --cap: 72px;
-  /* The horizon: one circle, 260vw wide, shared by every page. */
-  --horizon: 130vw;
-  --ember: #b8420f;
-  --night: #080706;
-  --serif: var(--font-serif), "Times New Roman", serif;
+  --ember: #5b21c9;
+  --night: #0a0814;
+  --serif: var(--font-script), "Times New Roman", serif;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 @media (min-width: 900px) { :root { --cap: 104px; --bar: 0px; } }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; background: var(--obsidian); }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; -webkit-text-size-adjust: 100%; background: var(--obsidian); }
 body {
   margin: 0;
   background: var(--ivory);
@@ -42,7 +39,8 @@ ul { list-style: none; }
 fieldset { border: 0; min-width: 0; }
 a { color: inherit; }
 button { font: inherit; color: inherit; }
-h1, h2 { font-weight: 800; font-stretch: 100%; letter-spacing: -0.05em; word-spacing: 0.09em; line-height: 0.95; text-wrap: balance; }
+/* The church's posters: tall, tight capitals. */
+h1, h2, .poster { font-weight: 800; font-stretch: 75%; letter-spacing: -0.02em; word-spacing: 0.06em; line-height: 0.94; text-transform: uppercase; text-wrap: balance; }
 h2 { font-size: clamp(2rem, 1.2rem + 3.6vw, 4.5rem); }
 h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 2px; }
@@ -53,7 +51,7 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin-top: 28px; }
 .button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 28px;
-  border: 0; border-radius: 28px; background: var(--obsidian); color: var(--ivory);
+  border: 0; border-radius: 0; background: var(--obsidian); color: var(--ivory);
   font-weight: 600; text-decoration: none; cursor: pointer; transition: background 200ms var(--ease);
 }
 .link {
@@ -61,7 +59,7 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.35em; transition: text-underline-offset 200ms var(--ease);
 }
 @media (hover: hover) {
-  .button:hover { background: #33312d; }
+  .button:hover { background: #5b21c9; }
   .link:hover, a:hover .link { text-underline-offset: 0.5em; }
 }
 
@@ -70,7 +68,7 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
 .preview-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 0 var(--gutter); background: #ffe7c7; color: #6b2f00; font-size: 0.8125rem; line-height: 1.3; align-items: center; }
 .preview-bar a { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* Header: always sits on the dark above the horizon. */
+/* Header: always sits on the violet wall. */
 .header { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; height: var(--cap); color: var(--ivory); }
 .header a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: none; }
 .main-nav { display: flex; gap: 32px; font-size: 1rem; }
@@ -78,6 +76,8 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
 .nav-strong { font-weight: 500; }
 .wide-only { display: none !important; }
 @media (min-width: 700px) { .wide-only { display: inline-flex !important; } }
+.wider-only { display: none !important; }
+@media (min-width: 1100px) { .wider-only { display: inline-flex !important; } }
 
 /* ---------- Home sections ---------- */
 .when-label { display: block; color: var(--muted); }
@@ -99,18 +99,18 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
 .rows a:hover, .rows button:hover { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
 /* ---------- Inner pages ---------- */
 .visit-intro { display: grid; gap: 56px 24px; }
-.cap { position: relative; height: calc(var(--cap) + 10vw); overflow: hidden; background: radial-gradient(90% 100% at 50% 100%, #3a1a0a, #080706 75%); }
-.cap-light { box-shadow: 0 -2px 0 #ffb163, 0 0 70px 18px #e8692466; position: absolute; left: 50%; top: var(--cap); width: calc(2 * var(--horizon)); aspect-ratio: 1; border-radius: 50%; translate: -50% 0; background: var(--ivory); }
+.cap { position: relative; isolation: isolate; overflow: clip; color: #f4ede3; }
+.cap .header { height: calc(var(--cap) + 24px); }
 .page-intro { padding-block: clamp(24px, 4vw, 64px) clamp(72px, 9vw, 144px); }
-.page-intro h1, .arrival h1 { font-size: min(clamp(2.625rem, 1.4rem + 5.4vw, 6rem), 13.6vw); max-width: 10ch; }
+.page-intro h1, .arrival h1 { font-size: min(clamp(3.25rem, 1.4rem + 5.6vw, 7.75rem), 15.2vw); max-width: 13ch; }
 
 .directions { display: grid; gap: 20px 24px; padding-block: 0 clamp(72px, 9vw, 144px); scroll-margin-top: 32px; }
 .directions-address { font-size: 1.25em; font-weight: 500; line-height: 1.35; }
 .copy-status:not(:empty) { display: block; padding-bottom: 14px; color: var(--muted); }
 
-.arrive { background: #a83a0c; color: #fff6ea; }
+.arrive { background: #5b21c9; color: #f4ede3; }
 .arrive-link { display: grid; gap: 12px; padding-block: 48px; text-decoration: none; }
-.arrive-title { font-size: min(clamp(3.75rem, 1.4rem + 14vw, 17rem), 17vw); font-weight: 800; letter-spacing: -0.065em; word-spacing: 0.06em; line-height: 0.9; }
+.arrive-title { font-size: min(clamp(4rem, 1.4rem + 17vw, 20rem), 21vw); font-weight: 800; font-stretch: 75%; letter-spacing: -0.02em; word-spacing: 0.06em; line-height: 0.88; text-transform: uppercase; }
 .arrive-link:hover .arrive-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
 .arrive-text { font-size: 1.125em; text-wrap: balance; max-width: 34ch; }
 
@@ -119,7 +119,6 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
 .planner legend { padding: 16px 0 12px; color: var(--muted); }
 .choice { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 0; cursor: pointer; line-height: 1.3; }
 .choice input { appearance: none; flex: none; width: 26px; height: 26px; margin: 0; border: 2px solid var(--obsidian); border-radius: 50%; transition: border-width 200ms var(--ease); }
-/* The same light and dark discs as the opening. */
 .choice input:checked { border-width: 9px; }
 .choice:has(:checked) { font-weight: 600; }
 .privacy { margin-top: 12px; font-size: 0.9375rem; color: var(--muted); }
@@ -171,7 +170,7 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
   .header { view-transition-name: header; }
-  ::view-transition-group(*) { animation-duration: 450ms; animation-timing-function: var(--ease); }
+  ::view-transition-group(*) { animation-duration: 320ms; animation-timing-function: var(--ease); }
   .choice, .answer { transition: opacity 200ms var(--ease); }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
@@ -179,10 +178,11 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
 /* ---------- Brand and mobile bar ---------- */
 .brand img { display: block; width: 56px; height: auto; border-radius: 50%; box-shadow: 0 0 0 1px #ffffff2e; }
 @media (min-width: 900px) { .brand img { width: 76px; } }
-.header-over { position: absolute; inset-inline: 0; z-index: 4; }
-.bar { position: fixed; inset: auto 0 0; z-index: 20; display: flex; background: #0b0b0b; color: #fbf4e9; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid #fbf4e924; }
+.header-anchor { position: relative; z-index: 4; }
+.header-over { position: absolute; inset: 34px 0 auto; z-index: 4; }
+.bar { position: fixed; inset: auto 0 0; z-index: 20; display: flex; background: #0a0814; color: #f4ede3; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid #f4ede333; }
 .bar a { flex: 1; display: grid; place-items: center; min-height: 63px; font-weight: 600; font-size: 1rem; text-decoration: none; }
-.bar a + a { border-left: 1px solid #fbf4e924; }
+.bar a + a { border-left: 1px solid #f4ede333; }
 @media (max-width: 899px) { .footer { padding-bottom: calc(var(--bar) + env(safe-area-inset-bottom)); } }
 @media (min-width: 900px) { .bar { display: none; } }
 .header .brand { padding: 0; }

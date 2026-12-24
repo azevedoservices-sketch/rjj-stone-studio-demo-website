@@ -299,6 +299,10 @@ export interface Momento {
   id: number;
   foto: number | Media;
   foco?: string | null;
+  /**
+   * Ligado: a foto passa sobre o telão da página inicial (até 7). Desligado: fica na página Comunidade.
+   */
+  inicio?: boolean | null;
   ordem?: number | null;
   publicacao?: {
     conferido?: boolean | null;
@@ -705,6 +709,7 @@ export interface MensagensSelect<T extends boolean = true> {
 export interface MomentosSelect<T extends boolean = true> {
   foto?: T;
   foco?: T;
+  inicio?: T;
   ordem?: T;
   publicacao?:
     | T

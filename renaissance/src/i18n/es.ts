@@ -2,7 +2,6 @@ import type { Dictionary } from "./pt";
 /** Borrador. Alguien de la iglesia debe leerlo antes de publicarlo. */
 export const es: Dictionary = {
   title: ["Un Lugar para", "Comenzar de Nuevo"],
-  titleWidth: [6.55, 9.4],
   sub: "Una iglesia brasileña en Marlborough, Massachusetts.",
   description: "Una iglesia brasileña en Marlborough, Massachusetts. Cultos los domingos.",
   plan: "Planea tu visita",
@@ -23,8 +22,10 @@ export const es: Dictionary = {
   started: "Culto de hoy",
   startedAt: "Comenzó hoy a las {time}",
   holiday: "Semana de fiestas: confirma con la iglesia antes de venir.",
-  belonging: ["Tal vez sea tu primera vez en una iglesia.", "Tal vez estés volviendo después de muchos años.", "Sea cual sea tu historia, queremos recibirte."],
-  sunday: { title: "Domingo en Renaissance", first: "¿Es tu primera vez aquí?", noSignup: "No necesitas registrarte para visitarnos.", also: "También a las {time}", directions: "Cómo llegar", address: "Dirección habitual" },
+  // From the church's own YouTube profile and stage wall.
+  family: ["una familia", "a la cual pertenecer"],
+  verbs: ["Amar", "Conectar", "Discipular", "Servir", "Adorar"],
+  sunday: { script: "en Renaissance", title: "Domingo en Renaissance", first: "¿Es tu primera vez aquí?", noSignup: "No necesitas registrarte para visitarnos.", also: "También a las {time}", directions: "Cómo llegar", address: "Dirección habitual" },
   welcome: { title: "Un mensaje para ti.", question: "Pastor, ¿qué le diría a alguien que entra solo a una iglesia por primera vez después de muchos años?", video: "Ver el mensaje del pastor", transcript: "Leer la transcripción" },
   watch: { title: "Un mensaje para tu momento.", play: "Ver ahora", external: "Abrir en YouTube", all: "Ver todos los mensajes", notice: "El video se carga desde YouTube solo cuando tocas ver.", failed: "Si el video no abre aquí, míralo en YouTube.", playing: "Video: {title}" },
   library: { title: "Mensajes", lead: "Un archivo de mensajes predicados en Renaissance, en portugués.", search: "Buscar por título, serie o predicador", all: "Todos", series: "Serie", speaker: "Predicador", topic: "Tema", none: "No se encontraron mensajes.", clear: "Borrar búsqueda", count: "{n} mensajes", one: "1 mensaje", related: "De la misma serie", other: "Otros mensajes", transcript: "Transcripción", back: "Todos los mensajes" },

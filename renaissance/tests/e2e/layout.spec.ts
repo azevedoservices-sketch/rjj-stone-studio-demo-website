@@ -7,13 +7,13 @@ test.use({ reducedMotion: "reduce" } as object);
 const problems = (page: Page) => page.evaluate(() => {
   const out: string[] = [];
   if (document.documentElement.scrollWidth > innerWidth) out.push(`page is ${document.documentElement.scrollWidth}px wide`);
-  const visible = (el: Element) => !el.closest("[aria-hidden=true], dialog:not([open])");
-  for (const el of document.querySelectorAll<HTMLElement>("h1, h2, h3, .btn, .button, .btn-text, .link, .library-title, .steps a, .arrive-title, .look-for-unit, .menu-links a, .footer-mark, .sky-time")) {
+  const visible = (el: Element) => !el.closest("[aria-hidden=true], dialog:not([open])") && !el.classList.contains("sr");
+  for (const el of document.querySelectorAll<HTMLElement>("h1, h2, h3, .btn, .button, .btn-text, .link, .library-title, .steps a, .arrive-title, .look-for-unit, .menu-links a, .footer-mark, .sunday-hours a, .rail h3")) {
     if (!visible(el)) continue;
     const range = document.createRange();
     range.selectNodeContents(el);
-    // The journey is a row that scrolls sideways on purpose.
-    if (!el.closest(".journey-track")) for (const r of range.getClientRects()) if (r.width && (r.right > innerWidth + 1 || r.left < -1)) out.push(`cut off: ${el.textContent}`);
+    // The journey and the messages are rows that scroll sideways on purpose.
+    if (!el.closest(".journey-track, .rail")) for (const r of range.getClientRects()) if (r.width && (r.right > innerWidth + 1 || r.left < -1)) out.push(`cut off: ${el.textContent}`);
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) for (const m of n.textContent!.matchAll(/\S+/g)) {
       range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);

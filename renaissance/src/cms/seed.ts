@@ -43,7 +43,7 @@ export async function seed(payload: BasePayload, account?: { email: string; pass
     await payload.create({ collection: "mensagens", overrideAccess: true, context: quiet, data: { titulo: m.title, slug: m.slug, ordem: (i + 1) * 10, pregador: m.speaker, serie: m.series, video: m.videoId, duracao: m.duration, foto: await upload(m.photo, true), foco: m.photo.focus, publicacao: approval(f) } });
   }
   // The photo and its permission stay separate: approving the page never grants a person's permission.
-  for (const [i, f] of church.community.entries()) if (f.confirmed || existsSync(path.join(process.cwd(), "private", "fotos", path.basename(f.value!.src)))) await payload.create({ collection: "momentos", overrideAccess: true, context: quiet, data: { foto: await upload(f.value!, f.confirmed), foco: f.value!.focus, ordem: (i + 1) * 10, publicacao: approval(f) } });
+  for (const [i, { f, inicio }] of [...church.community.map((f) => ({ f, inicio: false })), ...church.collage.map((f) => ({ f, inicio: true }))].entries()) if (f.confirmed || existsSync(path.join(process.cwd(), "private", "fotos", path.basename(f.value!.src)))) await payload.create({ collection: "momentos", overrideAccess: true, context: quiet, data: { inicio, foto: await upload(f.value!, f.confirmed), foco: f.value!.focus, ordem: (i + 1) * 10, publicacao: approval(f) } });
   for (const [i, q] of church.questions.entries()) {
     const doc = await payload.create({ collection: "perguntas", overrideAccess: true, context: quiet, locale: "pt", data: { pergunta: one(q.question, "pt")!, slug: q.id, ordem: (i + 1) * 10, temas: q.topics, confirmada: q.answer.confirmed } });
     await translate("perguntas", doc.id, { pergunta: q.question });

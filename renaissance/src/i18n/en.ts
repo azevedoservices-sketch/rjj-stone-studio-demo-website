@@ -2,7 +2,6 @@ import type { Dictionary } from "./pt";
 /** Draft. Someone at the church must read it before it is published. */
 export const en: Dictionary = {
   title: ["A Place for", "New Beginnings"],
-  titleWidth: [4.95, 7.6],
   sub: "A Brazilian church in Marlborough, Massachusetts.",
   description: "A Brazilian church in Marlborough, Massachusetts. Sunday services.",
   plan: "Plan your visit",
@@ -23,8 +22,10 @@ export const en: Dictionary = {
   started: "Today's service",
   startedAt: "Started today at {time}",
   holiday: "Holiday week: please check with the church before you come.",
-  belonging: ["Maybe this is your first time in a church.", "Maybe you're coming back after many years.", "Whatever your story is, we want to welcome you."],
-  sunday: { title: "Sunday at Renaissance", first: "First time here?", noSignup: "You don't need to register to visit.", also: "Also at {time}", directions: "Get directions", address: "Usual address" },
+  // From the church's own YouTube profile and stage wall.
+  family: ["a family", "to belong to"],
+  verbs: ["Love", "Connect", "Disciple", "Serve", "Worship"],
+  sunday: { script: "at Renaissance", title: "Sunday at Renaissance", first: "First time here?", noSignup: "You don't need to register to visit.", also: "Also at {time}", directions: "Get directions", address: "Usual address" },
   welcome: { title: "A message for you.", question: "Pastor, what would you say to someone walking into a church alone for the first time in many years?", video: "Watch the pastor's message", transcript: "Read the transcript" },
   watch: { title: "A message for where you are.", play: "Watch now", external: "Open on YouTube", all: "See all messages", notice: "The video loads from YouTube only when you press watch.", failed: "If the video doesn't open here, watch it on YouTube.", playing: "Video: {title}" },
   library: { title: "Messages", lead: "An archive of messages preached at Renaissance, in Portuguese.", search: "Search by title, series or speaker", all: "All", series: "Series", speaker: "Speaker", topic: "Topic", none: "No messages found.", clear: "Clear search", count: "{n} messages", one: "1 message", related: "From the same series", other: "Other messages", transcript: "Transcript", back: "All messages" },

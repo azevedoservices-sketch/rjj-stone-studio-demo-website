@@ -5,7 +5,7 @@ import { Shell } from "@/components/Shell";
 import type { Site } from "@/lib/facts";
 import { fill, formatInstant, formatTime } from "@/lib/format";
 import { href } from "@/lib/routes";
-import { Community } from "./sections";
+import { Community, People } from "./sections";
 
 export function PrayerPage({ site }: { site: Site }) {
   const { t, forms } = site;
@@ -60,6 +60,7 @@ export function CommunityPage({ site }: { site: Site }) {
   return (
     <Shell site={site} here={{ key: "community" }}>
       <Community site={site} page />
+      <People site={site} />
       {group("ministerio", t.community.ministries)}
       {group("grupo", t.community.groups)}
     </Shell>

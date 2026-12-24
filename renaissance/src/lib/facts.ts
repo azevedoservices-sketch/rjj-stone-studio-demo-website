@@ -55,6 +55,8 @@ export type Church = {
   journey: JourneyStep[];
   questions: { id: string; question: Text; topics: Topic[]; answer: Fact<Text> }[];
   community: Fact<Photo>[];
+  /** The church's own posts, over the wall on the home page. */
+  collage: Fact<Photo>[];
   ministries: Fact<Ministry>[];
   events: Fact<EventItem>[];
   about: Fact<{ paragraphs: Text[] }>;
@@ -152,6 +154,7 @@ export function resolveChurch(church: Church, audience: Audience, lang: Lang = "
     journey: journey.length >= 3 ? journey : [],
     questions,
     community: list(church.community, photo),
+    collage: list(church.collage, photo),
     ministries: list(church.ministries, (m) => ({ ...m, title: say(m.title, lang), text: say(m.text, lang), photo: m.photo && photo(m.photo) })),
     events,
     about: map(show(church.about), (a) => a.paragraphs.map((p) => say(p, lang))),

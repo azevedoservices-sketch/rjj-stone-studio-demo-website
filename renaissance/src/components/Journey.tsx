@@ -2,16 +2,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { Site } from "@/lib/facts";
 import { Flag } from "./Flag";
+import { Wall } from "./Stage";
 
 type Props = { steps: Site["journey"]; preview: boolean; labels: { next: string; prev: string; step: string; title: string } };
 
 /**
  * One morning, step by step. It is a normal scrolling row, so it works by
- * swiping, by keyboard and without JavaScript. The sun follows the scroll.
+ * swiping, by keyboard and without JavaScript. The browser itself fills the line.
  */
 export function Journey({ steps, preview, labels }: Props) {
   const track = useRef<HTMLOListElement>(null);
-  const root = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
   const last = steps.length - 1;
 
@@ -21,7 +21,6 @@ export function Journey({ steps, preview, labels }: Props) {
     const read = () => {
       frame = 0;
       const p = el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth);
-      root.current!.style.setProperty("--p", String(p));
       setAt(Math.round(p * last));
     };
     const on = () => { frame ||= requestAnimationFrame(read); };
@@ -37,8 +36,8 @@ export function Journey({ steps, preview, labels }: Props) {
   };
 
   return (
-    <div className="journey-stage" ref={root}>
-      <div className="journey-sky" aria-hidden="true"><i className="journey-arc" /><i className="journey-sun" /></div>
+    <div className="journey-stage">
+      <Wall />
       <ol className="journey-track" ref={track} tabIndex={0} aria-label={labels.title}>
         {steps.map((s, i) => (
           <li key={s.id} aria-current={i === at ? "step" : undefined}>
@@ -50,6 +49,7 @@ export function Journey({ steps, preview, labels }: Props) {
           </li>
         ))}
       </ol>
+      <div className="journey-line" aria-hidden="true"><i /></div>
       <div className="journey-controls">
         <button type="button" onClick={() => go(at - 1)} disabled={at === 0}>{labels.prev}</button>
         <span role="status">{labels.step.replace("{n}", String(at + 1)).replace("{total}", String(steps.length))}</span>

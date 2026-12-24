@@ -4,10 +4,11 @@ import { Library } from "@/components/Library";
 import { Player } from "@/components/Player";
 import { Shell } from "@/components/Shell";
 import { MessageData } from "@/components/StructuredData";
+import { cover } from "@/content/covers";
 import type { ShownMessage, Site } from "@/lib/facts";
 import { href } from "@/lib/routes";
 
-const row = (site: Site, m: ShownMessage) => ({ slug: m.slug, href: href(site.lang, "messages", m.slug), title: m.title, speaker: m.speaker, series: m.series, duration: m.duration, topics: m.topics, photo: m.photo.src, focus: m.photo.focus, unconfirmed: m.unconfirmed });
+const row = (site: Site, m: ShownMessage) => ({ slug: m.slug, href: href(site.lang, "messages", m.slug), title: m.title, speaker: m.speaker, series: m.series, duration: m.duration, topics: m.topics, photo: cover(m.slug) ?? m.photo.src, focus: m.photo.focus, unconfirmed: m.unconfirmed });
 
 export function Messages({ site }: { site: Site }) {
   const { t } = site;

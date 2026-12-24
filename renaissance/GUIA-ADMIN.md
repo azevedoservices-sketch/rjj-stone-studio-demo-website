@@ -34,6 +34,8 @@ Depois toque em **Ver como o visitante vê**. Para outra data, use **Mudanças d
 
 Só vai para o site a foto com **Permissão de uso** confirmada. Com crianças ou adolescentes, é preciso também a autorização por escrito dos responsáveis. Se alguém pedir para sair, mude a permissão: a foto sai do site em segundos.
 
+**Colagem da página inicial:** em "Fotos da comunidade", ligue **Mostrar na colagem da página inicial** para a foto passar sobre o telão (até 7). Desligado, ela fica na página Comunidade.
+
 ## Contatos e pedidos de oração
 
 - **Cartões de conexão**: marque a situação (Novo, Em andamento, Concluído).

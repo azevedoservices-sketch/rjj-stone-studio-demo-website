@@ -14,7 +14,9 @@ Checked on 2026-12-24. "Owner" is the person who ordered the site, not the churc
 | Message durations | The owner's brief. 40:59 for "Comunhão" was also seen in search results | From the owner |
 | Photos of the pastor preaching | The church's YouTube covers and public posts | Owner says publication is allowed |
 | Photos showing the congregation and the women's event | The church's public accounts | Private until the people in them agree |
-| The three welcome sentences on the home page | Written in the owner's brief | Proposed wording, for the church to approve |
+| "Uma família pra pertencer" and Amar, Conectar, Discipular, Servir, Adorar | The church's own YouTube profile and posters | Confirmed as the church's words. English and Spanish are our translation |
+| "Somos igreja, somos família" | The church's stage wall, seen in its own posts | Confirmed as the church's words |
+| Seven Instagram posts for the home page collage | The church's Instagram | Private until the people in them agree |
 
 Nothing is published about parking, the door, accessibility, children, dress, length of the service, interpretation, history,
 beliefs, leadership or ministries, because no reliable source was found.

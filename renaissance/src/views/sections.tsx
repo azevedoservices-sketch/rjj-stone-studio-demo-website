@@ -1,4 +1,5 @@
 import { Flag } from "@/components/Flag";
+import { Wall } from "@/components/Stage";
 import type { Site } from "@/lib/facts";
 import { formatInstant } from "@/lib/format";
 import { href, type RouteKey } from "@/lib/routes";
@@ -48,9 +49,9 @@ export function Community({ site, page }: { site: Site; page?: boolean }) {
     <section className="life" aria-labelledby="t-comunidade">
       <div className="wrap life-head"><H id="t-comunidade">{t.community.title}</H><p>{t.community.lead}</p></div>
       <ul className="life-wall" data-n={community.length}>
-        {community.map((p, i) => (
+        {community.map((p) => (
           <li key={p.src}>
-            <figure data-drift={[0, 7, 3, 9, 4][i % 5]}>
+            <figure>
               <img src={p.src} alt={p.alt} width={p.width} height={p.height} style={{ objectPosition: p.focus }} loading="lazy" />
             </figure>
             <Flag show={p.unconfirmed} need="Permissão de quem aparece na foto" />
@@ -104,6 +105,25 @@ export function NextSteps({ site }: { site: Site }) {
         <h2 id="t-participar">{t.steps.title}</h2>
         <ul>{steps.map(([label, to]) => (to ? <li key={label}><a href={href(lang, to)}>{label}</a></li> : null))}</ul>
       </div>
+    </section>
+  );
+}
+
+const SAY = { igreja: "SOMOS IGREJA ".repeat(5), familia: "SOMOS FAMÍLIA ".repeat(5) };
+
+/** The church's own wall, with its own posts passing over it. */
+export function People({ site }: { site: Site }) {
+  const posts = site.collage.slice(0, 7);
+  return (
+    <section className="people" data-posts={posts.length} aria-labelledby="t-familia">
+      <div className="people-stage">
+        <Wall tone="agua" />
+        <div className="people-rows" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i}>{i % 2 ? SAY.familia : SAY.igreja}</div>)}</div>
+      </div>
+      <div className="people-title"><h2 id="t-familia" className="script">{site.t.family[0]}<br />{site.t.family[1]}</h2></div>
+      {posts.map((p) => (
+        <figure className="post" key={p.src}><img src={p.src} alt={p.alt} width={p.width} height={p.height} loading="lazy" /><Flag show={p.unconfirmed} need="Permissão de quem aparece" /></figure>
+      ))}
     </section>
   );
 }

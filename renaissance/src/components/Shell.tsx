@@ -4,6 +4,7 @@ import { fill, formatTime } from "@/lib/format";
 import { href, LOCALE, type RouteKey } from "@/lib/routes";
 import { Flag } from "./Flag";
 import { Menu } from "./Menu";
+import { Tick, Wall } from "./Stage";
 
 export type Here = { key: RouteKey | null; item?: string };
 const LANG_NAMES = { pt: "Português", en: "English", es: "Español" };
@@ -54,6 +55,8 @@ export function Header({ site, here, over }: { site: Site; here: Here; over?: bo
         {site.live ? <a className="on-air" href={href(lang, "live")}>{t.live.on}</a> : null}
         <nav className="main-nav" aria-label={t.mainNav}>
           {link("messages", "wide-only")}
+          {pages.includes("community") ? link("community", "wider-only") : null}
+          {link("contact", "wider-only")}
           {here.key === "visit" && site.hasArrival ? link("arrival", "nav-strong") : link("visit", "wide-only")}
         </nav>
         <Menu label={t.menu} close={t.close}>
@@ -108,7 +111,7 @@ export function Footer({ site, here }: { site: Site; here: Here }) {
           <Languages site={site} here={here} />
         </div>
       </div>
-      <p className="wrap footer-mark" lang="pt-BR">{pt.title.join(" ")}</p>
+      <p className="wrap footer-mark script" lang="pt-BR">{pt.title.join(" ")}</p>
     </footer>
   );
 }
@@ -119,8 +122,9 @@ export function Shell({ site, here, tone, children }: { site: Site; here: Here; 
     <>
       <PreviewBar site={site} />
       <div className={`cap${tone ? " cap-dark" : ""}`}>
+        <Wall />
         <Header site={site} here={here} />
-        <div className="cap-light" aria-hidden="true" />
+        <Tick />
       </div>
       <main id="conteudo" className={tone ? "dark-page" : undefined}>{children}</main>
       <Footer site={site} here={here} />

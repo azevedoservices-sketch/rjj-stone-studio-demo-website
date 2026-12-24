@@ -74,12 +74,15 @@ ones again. With 14 days of backups, encrypted text can exist up to 14 days long
 `node scripts/demo.mjs demo/index.html http://localhost:3000` packs the real pages into one file, with a button that shows
 what is still to be confirmed. `node scripts/check-demo.mjs demo/index.html` walks through every page of it. Forms cannot be
 sent from it, and photos that still need permission are left out.
+`COM_POSTS=1` before both commands also packs the church posts in `private/fotos`: only for a file the owner keeps private.
 
 ## How it is built
 
 - Next.js App Router, React, strict TypeScript, Tailwind, Payload CMS, PostgreSQL.
 - `resolveChurch()` in `src/lib/facts.ts` is the only gate between unconfirmed information and the public.
-- GSAP loads after the page is usable and only ties the eclipse to scrolling. Reduced motion, data saving, or coming back
-  to the home page in the same visit gives the still composition.
+- No script follows the scroll. Movement is CSS only (position, size, opacity), run by the browser. Where a browser has no
+  scroll-driven animations, or the visitor asks for less motion, the same page is simply still.
+- `node scripts/art.mjs` draws the poster letters (`public/letras`, `src/art/title.json`) and the two walls once, as files.
+  `node scripts/og.mjs` draws the WhatsApp preview from them.
 - YouTube is contacted only after someone presses play.
 - `src/fonts/archivo.woff2` is Archivo (SIL Open Font License) reduced to Latin characters.

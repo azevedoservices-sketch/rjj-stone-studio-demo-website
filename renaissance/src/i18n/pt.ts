@@ -1,7 +1,6 @@
 /** Interface words. Facts about the church never go here: they live in src/content/church.ts. */
 export const pt = {
   title: ["Um Lugar de", "Recomeços"],
-  titleWidth: [5.94, 5.8],
   sub: "Uma igreja brasileira em Marlborough, Massachusetts.",
   description: "Uma igreja brasileira em Marlborough, Massachusetts. Cultos aos domingos.",
   plan: "Planeje sua visita",
@@ -22,8 +21,10 @@ export const pt = {
   started: "Culto de hoje",
   startedAt: "Começou hoje às {time}",
   holiday: "Semana de festas: confirme com a igreja antes de vir.",
-  belonging: ["Talvez seja a sua primeira vez em uma igreja.", "Talvez você esteja voltando depois de muitos anos.", "Seja qual for a sua história, queremos receber você."],
-  sunday: { title: "Domingo, na Renaissance", first: "Sua primeira vez aqui?", noSignup: "Não é preciso se cadastrar para visitar.", also: "Também às {time}", directions: "Como chegar", address: "Endereço habitual" },
+  // From the church's own YouTube profile and stage wall.
+  family: ["uma família", "pra pertencer"],
+  verbs: ["Amar", "Conectar", "Discipular", "Servir", "Adorar"],
+  sunday: { script: "na Renaissance", title: "Domingo, na Renaissance", first: "Sua primeira vez aqui?", noSignup: "Não é preciso se cadastrar para visitar.", also: "Também às {time}", directions: "Como chegar", address: "Endereço habitual" },
   welcome: { title: "Uma mensagem para você.", question: "Pastor, o que o senhor diria para alguém que está entrando sozinho em uma igreja pela primeira vez depois de muitos anos?", video: "Assistir à mensagem do pastor", transcript: "Ler a transcrição" },
   watch: { title: "Uma mensagem para o seu momento.", play: "Assistir agora", external: "Abrir no YouTube", all: "Ver todas as mensagens", notice: "O vídeo só é carregado do YouTube quando você toca em assistir.", failed: "Se o vídeo não abrir aqui, assista direto no YouTube.", playing: "Vídeo: {title}" },
   library: { title: "Mensagens", lead: "Um arquivo de mensagens pregadas na Renaissance.", search: "Buscar por título, série ou pregador", all: "Todas", series: "Série", speaker: "Pregador", topic: "Tema", none: "Nenhuma mensagem encontrada.", clear: "Limpar busca", count: "{n} mensagens", one: "1 mensagem", related: "Da mesma série", other: "Outras mensagens", transcript: "Transcrição", back: "Todas as mensagens" },

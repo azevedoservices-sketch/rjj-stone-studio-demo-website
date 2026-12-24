@@ -23,7 +23,7 @@ await Promise.all([[390, 844], [1440, 900]].map(async ([width, height]) => {
       seen.add(path);
       await page.evaluate((p) => { location.hash = p; }, name(path));
       await page.waitForTimeout(60);
-      const s = await page.evaluate(() => ({ h1: document.querySelector("h1")?.textContent, n: document.querySelectorAll("h1").length, wide: document.documentElement.scrollWidth - innerWidth, flags: document.querySelectorAll(".flag").length, broken: [...document.images].filter((i) => !i.src.startsWith("data:")).map((i) => i.src), links: [...document.querySelectorAll("a")].map((a) => a.getAttribute("href")) }));
+      const s = await page.evaluate(() => ({ h1: document.querySelector("h1")?.textContent, n: document.querySelectorAll("h1").length, wide: document.documentElement.scrollWidth - innerWidth, flags: document.querySelectorAll(".flag").length, broken: [...document.images].filter((i) => !(i.currentSrc || i.src).startsWith("data:")).map((i) => i.currentSrc || i.src), links: [...document.querySelectorAll("a")].map((a) => a.getAttribute("href")) }));
       if (s.n !== 1 || /não existe/.test(s.h1)) bad.push(`${width} ${mode} ${path}: ${s.n} ${s.h1}`);
       if (s.wide > 0) bad.push(`${width} ${mode} ${path}: ${s.wide}px too wide`);
       if (s.broken.length) bad.push(`${width} ${mode} ${path}: ${s.broken}`);
@@ -37,10 +37,10 @@ await Promise.all([[390, 844], [1440, 900]].map(async ([width, height]) => {
   if (!video.url().includes("watch?v=tS68RZPf0oQ")) bad.push(`play opened ${video.url()}`);
   await video.close();
   const html = await page.content();
-  if (existsSync("private/fotos")) for (const f of readdirSync("private/fotos")) if (html.includes(readFileSync(`private/fotos/${f}`).toString("base64").slice(0, 400))) bad.push(`holds ${f}, which still needs permission`);
+  if (existsSync("private/fotos")) for (const f of readdirSync("private/fotos").filter((f) => !process.env.COM_POSTS || !f.startsWith("post-"))) if (html.includes(readFileSync(`private/fotos/${f}`).toString("base64").slice(0, 400))) bad.push(`holds ${f}, which still needs permission`);
   await page.evaluate(() => { location.hash = "pt"; });
-  await page.locator(".sunday .btn").click();
-  await page.waitForFunction(() => location.hash === "#pt--primeira-visita__em__como-chegar" && Math.abs(document.getElementById("como-chegar").getBoundingClientRect().top) < 200);
+  await page.locator(".sunday .btn").first().click();
+  await page.waitForFunction(() => location.hash === "#pt--primeira-visita__em__como-chegar" && Math.abs(document.getElementById("como-chegar")?.getBoundingClientRect().top ?? 999) < 200);
   const [map] = await Promise.all([ctx.waitForEvent("page"), page.getByRole("link", { name: "Google Maps" }).click()]);
   if (!map.url().includes("google.com/maps/dir")) bad.push(`directions opened ${map.url()}`);
   await map.close();
