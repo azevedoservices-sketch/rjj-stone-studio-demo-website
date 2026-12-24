@@ -2,47 +2,54 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),usd=n=>"$"+n.toFixed(2);
 const M=/*MENU*/[];
-// Topping price is an estimate: the difference between Pepperoni and Cheese on Milford's menu.
-const TOP_PRICE=[1.5,2];
+// Topping prices, small and large, as measured on the restaurant's online ordering on December 24, 2026.
+// step: what the 1st, 2nd, 3rd and every later topping adds. Two half toppings count as one. Olive oil & garlic counts as two toppings.
+const PRICE={step:[[1,1,1,1.49],[1.5,1,1,2.49]],chicken:[1,1],sauce:[1,1.99],cheese:[1,1.99]};
 const T={en:{
-n1:"Build a pizza",n2:"Menu",n3:"Track",n4:"Locations",bag:"Bag",h1:"Pull up a slice.",hp:"Greek-style pizza, made from scratch in Marlborough since 1995. Now on Main Street in Milford, too.",c1:"Start an order",c2:"Build your own",
+n1:"Build a pizza",n2:"Menu",n3:"How it’s made",n4:"Locations",bag:"Bag",h1:"Pull up a slice.",hp:"Greek-style pizza, made from scratch in Marlborough since 1995. Now on Main Street in Milford, too.",c1:"Start an order",c2:"Build your own",
 grab:"Pull the slice. Press Enter or use the arrow keys.",hint:"Drag the slice",proof:"4.5 out of 5 on Tripadvisor",nOpen:"Open",nClosed:"Closed",until:"until {0}",opens:"Opens {0}",fh:"Start with a favorite.",up:"Goes well with that",ghost:"Since 1995",won:"That one’s yours.",where:"Order type",loc:"Location",modeL:"Pickup or delivery",pickup:"Pickup",delivery:"Delivery",
 open:"Open now until {0}",closed:"Closed now. Opens {0}",today:"today at {0}",tom:"tomorrow at {0}",
 bh:"Your pizza, your way.",bp:"Start with our dough and work down the line. Put a topping on the whole pie or just your half.",s1:"Size",s2:"Sauce",s3:"Cheese",s4:"Toppings",
 small:"Small",large:"Large",tomato:"Tomato",alfredo:"Alfredo",pesto:"Pesto",bbq:"BBQ",garlic:"Olive oil & garlic",light:"Light",regular:"Regular",extra:"Extra",
-topfine:"Pizza sizes are illustrated. Topping prices are estimates for this concept: $1.50 on a small, $2.00 on a large. Extra cheese counts as one topping.",addbag:"Add to bag",left:"left half",right:"right half",whole:"whole pizza",cheeseonly:"Just cheese. A classic.",
+topfine:"Pizza sizes are illustrated. Priced like {0}’s online ordering, checked December 24, 2026. The final price is shown when you order.",addbag:"Add to bag",left:"left half",right:"right half",whole:"whole pizza",cheeseonly:"Just cheese. A classic.",
 mh:"The whole menu.",mp:"Every dish is made to order. Prices are for the location you picked.",cats:"Menu categories",search:"Search the menu",none:"Nothing matches “{0}” at this location.",from:"from {0}",all:"Show all {0}",choose:"Choose a size",note:"Anything we should know?",noteP:"Well done, no onions, sauce on the side",
 brh:"Tem sabor de casa.",brp:"Catupiry on the pizza, pastel from the fryer and an ice-cold Guaraná. The Brazilian side of our menu, for anyone who grew up on it or is about to.",brb:"See all Brazilian dishes",
 dh:"Order direct. Pay less.",dp:"Same kitchen, same food. Delivery apps can charge more for each dish, so come straight to us.",app:"Delivery app",us:"Ordering direct",two:"Both dishes",save:"Same two dishes, {0} less.",photos:"Photos of the restaurant",reviews:"Customer reviews",hrs:"Hours, both locations",dfine:"Marlborough menu prices for the same dishes, checked December 23, 2026. Delivery fees, tax and tip not included.",
 sh:"Good food for good people.",sp:"That has been the mission since 1995. We welcome everyone in as family and make each dish when you order it.",
 moh:"Mouse cake. Not a typo.",mop:"It really does come with a little chocolate mouse on top. Ask anyone who thought we meant mousse.",
-th:"Know where dinner is.",tp:"Follow your pizza from dough to door.",tnext:"Next step",trun:"Run the demo",tre:"Start again",tf:"This tracker is a simulation. Already placed a real order?",tfl:"Use Classic Pizza’s current tracker.",
-st:[["We’ve got your order.","{0} has the ticket. Your dough is up next."],["On the pan.","Sauced, topped and ready for the heat."],["In the oven.","Cheese is bubbling and the crust is turning golden."],["Sliced and boxed.","One last look, then the lid goes on."]],
-dDone:["Out the door.","Your driver is on the way. Clear some space on the table."],pDone:["Ready for you.","Hot and waiting at {0}."],
-ph:"Two kitchens. One Classic.",dir:"Get directions",pf:"Holiday hours may be different. Please call before you head over.",sun:"Sunday",mt:"Monday to Thursday",fs:"Friday and Saturday",gift:"Gift cards",again:"Watch the intro",foot:"Concept design by DigiTech Advanced AI Solutions. This is not Classic Pizza’s live website, and no orders are sent. Photos, logo and menu belong to Classic Pizza. Menu checked December 23, 2026; prices may change.",
-bagT:"Your bag",close:"Close",empty:"Nothing in here yet. That’s easy to fix.",browse:"See the menu",sub:"Subtotal",tax:"Tax, tip and any delivery fee are not included. This demo bag does not carry over to the current site.",place:"Place demo order",real:"Order for real on the current site",off:"Not on {0}’s menu",added:"{0} is in your bag",rem:"Remove one",more:"Add one",placed:"Demo order placed. Nothing was sent.",byo:"Build your own pizza",
+th:"From dough to door.",tp:"See how your pizza gets made. This is the one you just built.",tnext:"Next step",trun:"Make my pizza",tre:"Watch again",tf:"Already ordered online?",tfl:"See it under My Orders.",
+st:[["The ticket comes in.","The {0} kitchen reads it and reaches for the dough."],["On the pan.","Sauced, topped and ready for the heat."],["In the oven.","Cheese bubbles and the crust turns golden."],["Sliced and boxed.","One last look, then the lid goes on."]],
+dDone:["Out the door.","Next stop, your table. Clear some space."],pDone:["Ready for pickup.","Hot and waiting at {0}."],
+footLive:"© {0} Classic Pizza Restaurant. Menu checked December 23, 2026; prices may change. Website by DigiTech Advanced AI Solutions.",al:"Food allergy? Please tell us before you order.",nCall:"Call first",holi:"Holiday hours may be different",holiNext:"Holiday hours next. Please call",opensOn:"Opens {0} at {1}",tomo:"tomorrow",shut:"closed",week:"Holiday hours, {0}",
+ph:"Two kitchens. One Classic.",dir:"Get directions",pf:"Holiday hours may be different. Please call before you head over.",sun:"Sunday",mt:"Monday to Thursday",fs:"Friday and Saturday",gift:"Gift cards",again:"Watch the intro",foot:"Preview made for Classic Pizza by DigiTech Advanced AI Solutions. Not the restaurant’s live website yet. Menu checked December 23, 2026; prices may change.",
+bagT:"Your bag",close:"Close",empty:"Nothing in here yet. That’s easy to fix.",browse:"See the menu",sub:"Subtotal",tax:"Tax, tip and any delivery fee are not included. Online ordering opens in a new tab: add the same dishes there to pay. Your bag stays here.",place:"Order online",real:"Call it in: {0}",off:"Not on {0}’s menu",added:"{0} is in your bag",rem:"Remove one",more:"Add one",byo:"Build your own pizza",
 cat:{Pizza:"Pizza",Brazilian:"Brazilian",Calzone:"Calzones",Subs:"Subs & grinders",Platters:"Platters",Pasta:"Pasta",Salads:"Salads",Sides:"Sides",Desserts:"Desserts",Drinks:"Drinks"}},
 pt:{
-n1:"Monte sua pizza",n2:"Cardápio",n3:"Acompanhar",n4:"Endereços",bag:"Sacola",h1:"Puxa uma fatia.",hp:"Pizza estilo grego, feita do zero em Marlborough desde 1995. Agora também na Main Street, em Milford.",c1:"Fazer pedido",c2:"Monte a sua",
+n1:"Monte sua pizza",n2:"Cardápio",n3:"Como é feita",n4:"Endereços",bag:"Sacola",h1:"Puxa uma fatia.",hp:"Pizza estilo grego, feita do zero em Marlborough desde 1995. Agora também na Main Street, em Milford.",c1:"Fazer pedido",c2:"Monte a sua",
 grab:"Puxe a fatia. Pressione Enter ou use as setas.",hint:"Arraste a fatia",proof:"4,5 de 5 no Tripadvisor",nOpen:"Aberto",nClosed:"Fechado",until:"até {0}",opens:"Abre {0}",fh:"Comece por um favorito.",up:"Combina com seu pedido",ghost:"Desde 1995",won:"Essa é sua.",where:"Tipo de pedido",loc:"Loja",modeL:"Retirada ou entrega",pickup:"Retirada",delivery:"Entrega",
 open:"Aberto agora até {0}",closed:"Fechado agora. Abre {0}",today:"hoje às {0}",tom:"amanhã às {0}",
 bh:"Sua pizza, do seu jeito.",bp:"Comece pela nossa massa e vá montando. Coloque o ingrediente na pizza inteira ou só na sua metade.",s1:"Tamanho",s2:"Molho",s3:"Queijo",s4:"Ingredientes",
 small:"Pequena",large:"Grande",tomato:"Tomate",alfredo:"Alfredo",pesto:"Pesto",bbq:"Barbecue",garlic:"Azeite e alho",light:"Pouco",regular:"Normal",extra:"Extra",
-topfine:"Os tamanhos são ilustrativos. Os preços dos ingredientes são estimativas deste conceito: $1.50 na pequena, $2.00 na grande. Queijo extra conta como um ingrediente.",addbag:"Pôr na sacola",left:"metade esquerda",right:"metade direita",whole:"pizza inteira",cheeseonly:"Só queijo. Um clássico.",
+topfine:"Os tamanhos são ilustrativos. Preços iguais aos do pedido online de {0}, verificados em 24 de dezembro de 2026. O preço final aparece na hora do pedido.",addbag:"Pôr na sacola",left:"metade esquerda",right:"metade direita",whole:"pizza inteira",cheeseonly:"Só queijo. Um clássico.",
 mh:"O cardápio completo.",mp:"Tudo é feito na hora. Os preços são da loja que você escolheu.",cats:"Categorias do cardápio",search:"Buscar no cardápio",none:"Nada encontrado para “{0}” nesta loja.",from:"a partir de {0}",all:"Ver todos os {0}",choose:"Escolha o tamanho",note:"Alguma observação?",noteP:"Bem assada, sem cebola, molho à parte",
 brh:"Tem sabor de casa.",brp:"Catupiry na pizza, pastel saindo da fritadeira e Guaraná bem gelado. O lado brasileiro do nosso cardápio, para quem cresceu com ele ou vai conhecer agora.",brb:"Ver todos os pratos brasileiros",
 dh:"Peça direto. Pague menos.",dp:"A mesma cozinha, a mesma comida. Os aplicativos podem cobrar mais por cada prato, então peça direto com a gente.",app:"Aplicativo de entrega",us:"Pedindo direto",two:"Os dois pratos",save:"Os mesmos dois pratos, {0} a menos.",photos:"Fotos do restaurante",reviews:"Avaliações de clientes",hrs:"Horário das duas lojas",dfine:"Preços de Marlborough para os mesmos pratos, verificados em 23 de dezembro de 2026. Taxa de entrega, impostos e gorjeta não incluídos.",
 sh:"Comida boa para gente boa.",sp:"Essa é a missão desde 1995. Recebemos todo mundo como família e preparamos cada prato na hora do pedido.",
 moh:"Mouse cake. Não é erro.",mop:"O bolo vem mesmo com um ratinho de chocolate em cima. Pergunte a quem achou que era mousse.",
-th:"Saiba onde está o jantar.",tp:"Acompanhe sua pizza, da massa até a porta.",tnext:"Próxima etapa",trun:"Ver demonstração",tre:"Começar de novo",tf:"Este rastreador é uma simulação. Já fez um pedido de verdade?",tfl:"Use o rastreador atual da Classic Pizza.",
-st:[["Recebemos seu pedido.","{0} já está com a comanda. Sua massa é a próxima."],["Na forma.","Com molho, ingredientes e pronta para o forno."],["No forno.","O queijo está borbulhando e a borda está dourando."],["Cortada e na caixa.","Uma última olhada e fechamos a tampa."]],
-dDone:["Saiu para entrega.","O entregador está a caminho. Abra espaço na mesa."],pDone:["Pronta para você.","Quentinha, esperando em {0}."],
-ph:"Duas cozinhas. Uma Classic.",dir:"Como chegar",pf:"O horário pode mudar em feriados. Ligue antes de sair de casa.",sun:"Domingo",mt:"Segunda a quinta",fs:"Sexta e sábado",gift:"Cartões-presente",again:"Ver a abertura",foot:"Conceito da DigiTech Advanced AI Solutions. Este não é o site oficial da Classic Pizza, e nenhum pedido é enviado. Fotos, logo e cardápio pertencem à Classic Pizza. Cardápio verificado em 23 de dezembro de 2026; os preços podem mudar.",
-bagT:"Sua sacola",close:"Fechar",empty:"Ainda não tem nada aqui. Fácil de resolver.",browse:"Ver o cardápio",sub:"Subtotal",tax:"Impostos, gorjeta e taxa de entrega não incluídos. Esta sacola de teste não passa para o site atual.",place:"Fazer pedido de teste",real:"Pedir de verdade no site atual",off:"Não tem no cardápio de {0}",added:"{0} está na sacola",rem:"Tirar um",more:"Adicionar um",placed:"Pedido de teste feito. Nada foi enviado.",byo:"Pizza montada por você",
+th:"Da massa até a mesa.",tp:"Veja como sua pizza é feita. É a que você acabou de montar.",tnext:"Próxima etapa",trun:"Fazer minha pizza",tre:"Ver de novo",tf:"Já pediu pela internet?",tfl:"Veja em My Orders.",
+st:[["Chega a comanda.","A cozinha de {0} lê o pedido e já pega a massa."],["Na forma.","Com molho, ingredientes e pronta para o forno."],["No forno.","O queijo borbulha e a borda fica dourada."],["Cortada e na caixa.","Uma última olhada e fechamos a tampa."]],
+dDone:["Saiu para entrega.","Próxima parada: sua mesa. Abra espaço."],pDone:["Pronta para retirar.","Quentinha, esperando em {0}."],
+footLive:"© {0} Classic Pizza Restaurant. Cardápio verificado em 23 de dezembro de 2026; os preços podem mudar. Site feito pela DigiTech Advanced AI Solutions.",al:"Tem alergia alimentar? Avise antes de fazer o pedido.",nCall:"Ligue antes",holi:"O horário pode mudar no feriado",holiNext:"Horário de feriado a seguir. Ligue antes",opensOn:"Abre {0} às {1}",tomo:"amanhã",shut:"fechado",week:"Horário de feriado, {0}",
+ph:"Duas cozinhas. Uma Classic.",dir:"Como chegar",pf:"O horário pode mudar em feriados. Ligue antes de sair de casa.",sun:"Domingo",mt:"Segunda a quinta",fs:"Sexta e sábado",gift:"Cartões-presente",again:"Ver a abertura",foot:"Prévia feita para a Classic Pizza pela DigiTech Advanced AI Solutions. Ainda não é o site oficial do restaurante. Cardápio verificado em 23 de dezembro de 2026; os preços podem mudar.",
+bagT:"Sua sacola",close:"Fechar",empty:"Ainda não tem nada aqui. Fácil de resolver.",browse:"Ver o cardápio",sub:"Subtotal",tax:"Impostos, gorjeta e taxa de entrega não incluídos. O pedido online abre em outra aba: adicione os mesmos pratos lá para pagar. Sua sacola continua aqui.",place:"Pedir online",real:"Pedir por telefone: {0}",off:"Não tem no cardápio de {0}",added:"{0} está na sacola",rem:"Tirar um",more:"Adicionar um",byo:"Pizza montada por você",
 cat:{Pizza:"Pizza",Brazilian:"Brasileiros",Calzone:"Calzones",Subs:"Subs e grinders",Platters:"Pratos",Pasta:"Massas",Salads:"Saladas",Sides:"Porções",Desserts:"Sobremesas",Drinks:"Bebidas"}}};
 const LOC={mar:{n:"Marlborough",a:"72 Hosmer St, Marlborough, MA 01752",p:"508-485-6999",o:"https://order.foodtecsolutions.com/ordering/classicpizza1/intro"},mil:{n:"Milford",a:"179 Main St, Milford, MA 01757",p:"508-473-1119",o:"https://order.foodtecsolutions.com/ordering/classicpizza1-milford/intro"}};
+const LIVE=/*LIVE*/false;// true only in the build for the restaurant's own address
 const HRS=[[11,22],[10,22],[10,22],[10,22],[10,22],[10,23],[10,23]];
-const KEY="cp-concept-1";let S={loc:"mar",mode:"pickup",lang:/^pt/i.test(navigator.language)?"pt":"en",bag:[]};
+// Days with their own hours: [opens, closes] on a 24 hour clock, 0 for closed. From classicpizza1.com, checked December 24, 2026.
+// A holiday that is not listed here never says "Open". The sign asks people to call instead.
+const DAYS={"2026-12-24":{mar:[10,18]},"2026-12-25":{mar:0}};
+const KEY="classic-pizza";let S={loc:"mar",mode:"pickup",lang:/^pt/i.test(navigator.language)?"pt":"en",bag:[]};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&LOC[o.loc]&&T[o.lang]&&Array.isArray(o.bag))S={...S,...o}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const t=(k,...a)=>{const v=T[S.lang][k]??T.en[k];return typeof v=="string"?v.replace(/\{(\d)\}/g,(_,i)=>a[i]):v};
@@ -73,16 +80,29 @@ const SAUCE={tomato:1,alfredo:1,pesto:1,bbq:1,garlic:1};
 const still=matchMedia("(prefers-reduced-motion:reduce)"),phone=matchMedia("(max-width:860px)");
 const TK=Object.keys(TOPS);
 // Pictures load when they are first needed. img() gives the picture if it is ready, or null and calls back later.
-const IM={},BAD={};function img(n,cb){let i=IM[n];if(!i){if(Date.now()-(BAD[n]||0)<4000)return null;/* it just failed: try again on a later tap, never in a loop */i=IM[n]=new Image();i.cbs=[];i.onload=()=>{i.ok=1;i.cbs.forEach(f=>f());i.cbs=[]};i.onerror=()=>{delete IM[n];BAD[n]=Date.now();i.cbs.forEach(f=>f())};i.src="media/"+n}if(i.ok)return i;cb&&!i.cbs.includes(cb)&&i.cbs.push(cb);return null}
+// A picture that fails or hangs is tried again by itself, a little later each time, and at once when the phone is back online.
+const IM={};let VER=0;
+function load(i){const e=new Image(),bad=()=>{clearTimeout(i.t);e.onload=e.onerror=null;e.removeAttribute("src");i.k++;i.t=i.k<9&&setTimeout(()=>load(i),Math.min(30000,500*2**i.k))};
+ e.onload=()=>{clearTimeout(i.t);i.el=e;i.ok=1;VER++;const L=[...i.cbs];i.cbs.clear();L.forEach(f=>f())};e.onerror=bad;i.t=setTimeout(bad,9000+4000*i.k);e.src="media/"+i.n}
+function img(n,cb){let i=IM[n];if(!i){i=IM[n]={n,k:0,ok:0,cbs:new Set};load(i)}if(i.ok)return i.el;cb&&i.cbs.add(cb);return null}
+const wake=()=>{if(!document.hidden)for(const n in IM){const i=IM[n];if(!i.ok&&i.k){clearTimeout(i.t);i.k=1;load(i)}}};addEventListener("online",wake);addEventListener("pageshow",wake);document.addEventListener("visibilitychange",wake);
+const redo=e=>{const n=+(e.dataset.k||0);if(n<6&&!/^data:/.test(e.src)){e.dataset.k=n+1;setTimeout(()=>{const s=e.src;e.removeAttribute("src");e.src=s},1000*2**n)}};
+document.addEventListener("error",e=>{if(e.target.tagName=="IMG")redo(e.target)},true);$$("img").forEach(e=>{if(e.src&&e.complete&&!e.naturalWidth)redo(e)});
+// Small copies of every sauce and topping are part of the page itself, so there is always a pizza in the pan, whatever the signal.
+const MB=new Image(),MT=new Image(),SAU=["tomato","alfredo","pesto","bbq","garlic"];MB.src="{{mini}}";MT.src=getComputedStyle(document.documentElement).getPropertyValue("--mt").trim().slice(4,-1).replace(/["']/g,"");
+const crumbs=cb=>{const i=img("tops.webp",cb);if(i)document.documentElement.style.setProperty("--tops",'url("media/tops.webp")');return i||(MT.naturalWidth?MT:null)};
 // One scale for both sizes: a topping is as big on a small pizza as on a large one, so a small simply holds fewer.
 const RL=206.9,RS=RL*.7,rad=o=>o.size?RL:RS,baseOf=(o,raw)=>raw?`raw_${o.sauce}.webp`:`${o.size?"l":"s"}_${o.sauce}_${o.cheese}.webp`;
 function pieces(o,k){const j=TK.indexOf(k),R=rad(o),n=o.size?TOPS[k][2]:Math.max(5,Math.round(TOPS[k][2]*.55)),s=TOPS[k][3]*1.12,L=[];
  for(let i=0;i<n;i++){const q=Math.min(R*.75*Math.sqrt((i+.35+j*.37%1*.6)/n)+3,R*.88-s),a=(j%2?-1:1)*i*2.39996+j*1.93+.4,x=q*Math.cos(a)+7*Math.cos(i*5.3+j),y=q*Math.sin(a)+7*Math.sin(i*4.1+j*2);if(o.tops[k]=="l"&&x>-8||o.tops[k]=="r"&&x<8)continue;L.push({k,j,i,x,y,s,a:((i*73+j*31)%76-38)*Math.PI/180})}return L}
-function dab(c,A,p,px,e=1){const u=1-e,s=p.s*(1+u*.55);c.save();c.globalAlpha=Math.min(1,e*2.2);c.shadowColor="#2a0a00b0";c.shadowBlur=(4+u*18)*px;c.shadowOffsetY=(2.6+u*24)*px;c.translate(p.x,p.y-u*42);c.rotate(p.a);c.drawImage(A,p.i%3*240,p.j*240,240,240,-s,-s,2*s,2*s);c.restore()}
+function dab(c,A,p,px,e=1){const u=1-e,s=p.s*(1+u*.55);c.save();c.globalAlpha=Math.min(1,e*2.2);c.shadowColor="#2a0a00b0";c.shadowBlur=(4+u*18)*px;c.shadowOffsetY=(2.6+u*24)*px;c.translate(p.x,p.y-u*42);c.rotate(p.a);const z=A.naturalWidth/3;c.drawImage(A,p.i%3*z,p.j*z,z,z,-s,-s,2*s,2*s);c.restore()}
 // the whole pizza seen from above, centred on 0,0. skip: a topping that is still landing
-function top(c,o,px,cb,{skip,raw}={}){const B=img(baseOf(o,raw),cb),A=Object.keys(o.tops).length?img("tops.webp",cb):1;if(!B||!A)return false;
- if(raw)c.drawImage(B,-rad(o)*1.03,-rad(o)*1.03,rad(o)*2.06,rad(o)*2.06);else c.drawImage(B,-240,-240,480,480);
- for(const k in o.tops)if(k!=skip)for(const p of pieces(o,k))dab(c,A,p,px);return true}
+function top(c,o,px,cb,{skip,raw}={}){const R=rad(o),n=baseOf(o,raw),B=img(n,cb),A=Object.keys(o.tops).length?crumbs(cb):1;
+ if(B)raw?c.drawImage(B,-R*1.03,-R*1.03,R*2.06,R*2.06):c.drawImage(B,-240,-240,480,480);
+ else{// not here yet: the same pizza from a picture we already have, drawn at the right size, else the copy inside the page
+  let m=null,z=1;for(const y of[o.cheese,"regular","light","extra"])for(const s of[o.size,1-o.size]){const k=IM[baseOf({size:s,sauce:o.sauce,cheese:y})];if(!m&&k?.ok){m=k.el;z=240*R/(s?RL:RS)}}
+  if(m)c.drawImage(m,-z,-z,2*z,2*z);else{if(!MB.naturalWidth)return false;const g=MB.naturalHeight;z=240*R/RL;c.drawImage(MB,SAU.indexOf(o.sauce)*g,0,g,g,-z,-z,2*z,2*z)}}
+ if(A)for(const k in o.tops)if(k!=skip)for(const p of pieces(o,k))dab(c,A,p,px);return true}
 function fit(cv,css,n=480){const w=Math.max(1,Math.round(css*Math.min(devicePixelRatio||1,2)));if(cv.width!=w)cv.width=cv.height=w;const c=cv.getContext("2d");c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,w);c.setTransform(w/n,0,0,w/n,w/2,w/2);return[c,w/n]}
 const icon=k=>`<i class="ic" style="background-position:0 ${TK.indexOf(k)/(TK.length-1)*100}%"></i>`;
 const topName=k=>TOPS[k][S.lang=="pt"?1:0];
@@ -112,45 +132,47 @@ function choose(i){const m=M[i],p=pr(m);if(!p)return toast(t("off",LOC[S.loc].n)
 /* ---------- bag ---------- */
 const same=(a,b)=>JSON.stringify({...a,q:0})==JSON.stringify({...b,q:0});
 function put(x){const e=S.bag.find(y=>same(x,y));e?e.q=Math.min(e.q+1,50):S.bag.push({...x,q:1});save();drawBag()}
-const cost=o=>{const c=pr(M[find("Pizza","Cheese")])[o.size][1];return c+TOP_PRICE[o.size]*(Object.keys(o.tops).length+(o.cheese=="extra"?1:0))};
+const cost=o=>{const z=o.size,T=Object.values(o.tops),h=T.filter(x=>x!="a").length,P=PRICE.step[z];let c=pr(M[find("Pizza","Cheese")])[z][1];
+ for(let i=0,n=T.length-h+Math.ceil(h/2)+(o.sauce=="garlic"?2:0);i<n;i++)c+=P[Math.min(i,3)];
+ if(o.tops.chicken)c+=PRICE.chicken[z];if(["alfredo","pesto","bbq"].includes(o.sauce))c+=PRICE.sauce[z];if(o.cheese=="extra")c+=PRICE.cheese[z];return Math.round(c*100)/100};
 const full=([c,g,n])=>{const w=g=="Slice"?(S.lang=="pt"?"fatia":"slice"):c=="Pizza"&&g=="Pizza"?"pizza":c=="Calzone"&&!/calzone/i.test(n)?"calzone":"";return!w?n:S.lang=="pt"?w[0].toUpperCase()+w.slice(1)+" "+n:n+" "+w};
 function info(x){if(x.b)return{n:t("byo"),d:describe(x.b),p:cost(x.b)};
  const m=M.find(m=>m[0]==x.i[0]&&m[1]==x.i[1]&&m[2]==x.i[2]),p=m&&pr(m),s=p&&p.find(y=>y[0]==x.z);return{n:full(x.i),d:[zn(x.z),x.note].filter(Boolean).join(" · "),p:s?s[1]:null}}
 const UP=[["Sides","Garlic Bread w/Cheese"],["Desserts","Mouse Cake"],["Drinks","Guarana"]];
 function upsell(){const L=UP.map(([c,n])=>find(c,n)).filter(i=>pr(M[i])&&!S.bag.some(x=>x.i&&x.i[2]==M[i][2]));return L.length?`<div class="up"><b>${esc(t("up"))}</b>${L.map(i=>`<button data-quick="${i}">${esc(M[i][2].replace("Guarana","Guaraná").replace("w/C","w/ C"))} <span>+ ${usd(pr(M[i])[0][1])}</span></button>`).join("")}</div>`:""}
-function drawBag(){const L=S.bag.map(info),n=S.bag.reduce((a,x)=>a+x.q,0),sum=L.reduce((a,x,i)=>a+(x.p??0)*S.bag[i].q,0),ok=L.some(x=>x.p!=null)&&L.every(x=>x.p!=null);
+function drawBag(){const L=S.bag.map(info),n=S.bag.reduce((a,x)=>a+x.q,0),sum=L.reduce((a,x,i)=>a+(x.p??0)*S.bag[i].q,0);
  $("#count").textContent=n;
  $("#bagL").innerHTML=L.length?L.map((x,i)=>`<div class="ln ${x.p==null?"off":""}"><b>${esc(x.n)}</b><b>${x.p==null?"":usd(x.p*S.bag[i].q)}</b><p>${esc(x.p==null?t("off",LOC[S.loc].n):x.d)}</p><div class="qty"><button data-q="${i},-1" aria-label="${esc(t("rem")+": "+x.n)}">−</button><span>${S.bag[i].q}</span><button data-q="${i},1" aria-label="${esc(t("more")+": "+x.n)}" ${x.p==null?"disabled":""}>+</button></div></div>`).join("")+upsell():`<p class="lead">${esc(t("empty"))}</p>`;
- $("#bagF").innerHTML=L.length?`<p><b>${esc(t(S.mode))}</b> · ${LOC[S.loc].a}</p><div class="sum"><span>${esc(t("sub"))}</span><span>${usd(sum)}</span></div><p class="fine">${esc(t("tax"))}</p><button class="btn" id="place" ${ok?"":"disabled"}>${esc(t("place"))}</button><a class="btn o" href="${LOC[S.loc].o}">${esc(t("real"))}</a>`:`<a class="btn" href="#menu" data-close>${esc(t("browse"))}</a>`}
+ $("#bagF").innerHTML=L.length?`<p><b>${esc(t(S.mode))}</b> · ${LOC[S.loc].a}</p><div class="sum"><span>${esc(t("sub"))}</span><span>${usd(sum)}</span></div><p class="fine">${esc(t("tax"))}</p><p class="fine al">${esc(t("al"))}</p><a class="btn" id="place" target="_blank" rel="noopener" href="${LOC[S.loc].o}">${esc(t("place"))}</a><a class="btn o" href="tel:+1${LOC[S.loc].p.replace(/-/g,"")}">${esc(t("real",LOC[S.loc].p))}</a>`:`<a class="btn" href="#menu" data-close>${esc(t("browse"))}</a>`}
 
 /* ---------- builder ---------- */
 const B={size:1,sauce:"tomato",cheese:"regular",tops:{pepperoni:"a",mushroom:"l",olive:"r"}};
 if(S.b&&SAUCE[S.b.sauce]&&S.b.tops&&Object.keys(S.b.tops).every(k=>TOPS[k]))Object.assign(B,S.b);
 const SW={tomato:"#c2391a",alfredo:"#f3e4bd",pesto:"#5f7d22",bbq:"#5e1c0b",garlic:"#e6b04c"};
+const plus=(x,y)=>{const d=cost({...B,...x})-cost({...B,...y});return d>.004?` <small>+${usd(d)}</small>`:""};
 function drawBuild(anim){const opt=(el,k,v)=>$(el).innerHTML=v.map(([a,b])=>`<button class="opt" data-b="${k},${a}" aria-pressed="${String(B[k])==String(a)}">${b}</button>`).join("");
  const c=pr(M[find("Pizza","Cheese")]);opt("#oSize","size",[["small",26],["large",37]].map(([n,d],i)=>[i,`<i style="--d:${d}px"></i><span><b>${esc(t(n))}</b><span>${usd(c[i][1])}</span></span>`]));
- opt("#oSauce","sauce",Object.keys(SAUCE).map(k=>[k,`<span class="sw" style="background:${SW[k]}"></span>`+esc(t(k))]));opt("#oCheese","cheese",["light","regular","extra"].map(k=>[k,esc(t(k))]));
+ opt("#oSauce","sauce",Object.keys(SAUCE).map(k=>[k,`<span class="sw" style="background:${SW[k]}"></span>`+esc(t(k))+plus({sauce:k},{sauce:"tomato"})]));opt("#oCheese","cheese",["light","regular","extra"].map(k=>[k,esc(t(k))+plus({cheese:k},{cheese:"regular"})]));
  $("#oTops").innerHTML=Object.keys(TOPS).map(k=>`<div class="top ${B.tops[k]?"on":""}"><button data-top="${k}" aria-pressed="${!!B.tops[k]}">${icon(k)}${esc(topName(k))}</button><span class="half" role="group" aria-label="${esc(topName(k))}">${[["l","left"],["a","whole"],["r","right"]].map(([h,w])=>`<button class="${h}" data-half="${k},${h}" aria-label="${esc(t(w))}" aria-pressed="${B.tops[k]==h}"><i></i></button>`).join("")}</span></div>`).join("");
- S.b=B;save();pcv.setAttribute("aria-label",describe(B));if(!anim)pan();$("#bPrice").textContent=usd(cost(B));const n=Object.keys(B.tops).length;$("#bDesc").textContent=t(B.size?"large":"small")+". "+(n?Object.keys(B.tops).slice(0,2).map(topName).join(", ")+(n>2?" +"+(n-2):""):t("cheeseonly"))}
+ S.b=B;save();if(!tk.run&&!tk.s){tk.o=structuredClone(B);if(built){tShown="";drawTrack()}}pcv.setAttribute("aria-label",describe(B));if(!anim)pan();if(document.documentElement.classList.contains("rdy"))img(baseOf({...B,size:1-B.size}));$("#bPrice").textContent=usd(cost(B));const n=Object.keys(B.tops).length;$("#bDesc").textContent=t(B.size?"large":"small")+". "+(n?Object.keys(B.tops).slice(0,2).map(topName).join(", ")+(n>2?" +"+(n-2):""):t("cheeseonly"))}
 // The pan on the counter. from: the size it is changing from, q: 0 to 1 of that change, drop/ms: a topping that is landing
 const pcv=$("#pan canvas:last-child");let shown=null,fid=0;
 function ring(c,o,a){if(a<=0)return;const R=rad({size:o.size?0:1})*1.086;c.save();c.globalAlpha=a;c.strokeStyle="#fff";c.lineWidth=2.4;c.setLineDash([9,9]);c.shadowColor="#000";c.shadowBlur=6;c.beginPath();c.arc(0,0,R,0,7);c.stroke();c.setLineDash([]);
  const u=480/(pcv.clientWidth||320),f=14*u;c.font=`700 ${f}px "DM Sans",sans-serif`;const w=t(o.size?"small":"large"),W=c.measureText(w).width+f*1.5,y=o.size?-R:R-f*.35;c.shadowBlur=0;c.globalAlpha=Math.min(1,a*1.6);c.fillStyle="#15110f";c.beginPath();c.roundRect?c.roundRect(-W/2,y-f*.85,W,f*1.7,f):c.rect(-W/2,y-f*.85,W,f*1.7);c.fill();c.fillStyle="#fff";c.textAlign="center";c.textBaseline="middle";c.fillText(w,0,y+1);c.restore()}
 const again=()=>pan();
-function pan({from,q=1,drop,ms,ghost}={}){const nb=baseOf(B);if(shown&&!img(nb,again)&&!BAD[nb])return;// keep the last picture until the new one is ready
- const css=pcv.clientWidth||320,[c,px]=fit(pcv,css);
+function pan({from,q=1,drop,ms,ghost}={}){const css=pcv.clientWidth||320,[c,px]=fit(pcv,css);
  const R=rad(B)*1.086;let ok;
  const pie=(o,z,a)=>{c.save();c.globalAlpha=a;c.scale(z,z);c.save();c.shadowColor="#000c";c.shadowBlur=26*px;c.shadowOffsetY=17*px;c.fillStyle="#1a1412";c.beginPath();c.arc(0,0,rad(o)*1.07,0,7);c.fill();c.restore();
-  if(a<1||z!=1){const k=o===B?"new":"old",f=pan[k]??=document.createElement("canvas");if(f.key!=JSON.stringify([o,px,!!IM["tops.webp"]?.ok])){const[d]=fit(f,480*px/Math.min(devicePixelRatio||1,2));if(top(d,o,px,again))f.key=JSON.stringify([o,px,!!IM["tops.webp"]?.ok])}c.globalAlpha=a;c.drawImage(f,-240,-240,480,480);ok=true}
+  if(a<1||z!=1){const k=o===B?"new":"old",f=pan[k]??=document.createElement("canvas");if(f.key!=JSON.stringify([o,px,VER])){const[d]=fit(f,480*px/Math.min(devicePixelRatio||1,2));if(top(d,o,px,again))f.key=JSON.stringify([o,px,VER])}c.globalAlpha=a;c.drawImage(f,-240,-240,480,480);ok=true}
   else ok=top(c,o,px,again,{skip:drop});c.restore()};
  if(from!=null&&q<1){const o={...B,size:from},zn=rad(B)/rad(o),e=1-Math.pow(1-q,3)*Math.cos(q*5.2),z=1+(zn-1)*e;pie(o,z,1);pie(B,z/zn,Math.min(1,q*1.6))}else pie(B,1,1);
- if(drop){const A=img("tops.webp");if(A)for(const p of pieces(B,drop)){const e=Math.max(0,Math.min(1,(ms-(p.i<7?p.i*45+430:150+p.i*26))/(p.i<7?120:260)));if(e)dab(c,A,p,px,p.i<7?.8+.2*e:1-(1-e)**3)}}
+ if(drop){const A=crumbs();if(A)for(const p of pieces(B,drop)){const e=Math.max(0,Math.min(1,(ms-(p.i<7?p.i*45+430:150+p.i*26))/(p.i<7?120:260)));if(e)dab(c,A,p,px,p.i<7?.8+.2*e:1-(1-e)**3)}}
  ring(c,B,ghost??(B.size?0:.62));shown=ok}
 const run=(ms,f)=>{const id=++fid,t0=performance.now(),g=n=>{if(id!=fid)return;const m=n-t0;f(Math.min(m,ms));m<ms?requestAnimationFrame(g):pan()};requestAnimationFrame(g)};
 function resize(from){if(still.matches||!shown)return pan();run(B.size?1700:760,m=>pan({from,q:Math.min(1,m/680),ghost:B.size?Math.min(1,(1700-m)/500)*.8:Math.min(.62,m/900)}))}
 // The pieces you tap leave the tile and land on the pizza.
 function fall(k,box){if(still.matches||!shown)return pan();const P=pcv.getBoundingClientRect(),u=P.width/480,seen=P.bottom>60&&P.top<innerHeight;
- if(seen&&box)for(const p of pieces(B,k).filter(p=>p.i<7)){const s=p.s*u*2,e=document.createElement("i");e.className="ic fly";e.style.cssText=`width:${s}px;height:${s}px;background-image:url(media/tops.webp);background-position:${p.i%3*50}% ${p.j/(TK.length-1)*100}%`;document.body.append(e);
+ if(seen&&box)for(const p of pieces(B,k).filter(p=>p.i<7)){const s=p.s*u*2,e=document.createElement("i");e.className="ic fly";e.style.cssText=`width:${s}px;height:${s}px;background-position:${p.i%3*50}% ${p.j/(TK.length-1)*100}%`;document.body.append(e);
   const x0=box.left+box.width/2-s/2,y0=box.top+box.height/2-s/2,x1=P.left+P.width/2+p.x*u-s/2,y1=P.top+P.height/2+p.y*u-s/2,z=box.width/s,f=(x,y,r,z)=>`translate(${x}px,${y}px) rotate(${r}rad) scale(${z})`;
   e.animate([{transform:f(x0,y0,0,z),opacity:0},{opacity:1,offset:.12},{transform:f((x0+x1)/2,Math.min(y0,y1)-26+(y0-y1)*.18,p.a+2.4,Math.max(1.5,z)),offset:.56},{transform:f(x1,y1,p.a+6.2832,1),opacity:1}],{duration:470,delay:p.i*45,easing:"cubic-bezier(.35,.1,.5,1)",fill:"both"}).finished.then(()=>e.remove(),()=>e.remove())}
  run(1050,ms=>pan({drop:B.tops[k]?k:0,ms}))}
@@ -176,9 +198,17 @@ function go(s,run=tk.run){tk.s=Math.min(4,s);tk.at=Date.now();tk.run=tk.s==4?0:r
 setInterval(()=>{if(!tk.run)return;Date.now()-tk.at>=STEP?go(tk.s+1):drawTrack()},400);
 
 /* ---------- hours ---------- */
-function status(){const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
- const d=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(p.weekday),h=+p.hour+p.minute/60,f=x=>S.lang=="pt"?x+"h":(x%12||12)+(x<12?" AM":" PM"),[a,b]=HRS[d];
- const on=h>=a&&h<b;$("#neon").classList.toggle("on",on);$("#neon").textContent=t(on?"nOpen":"nClosed");$("#until").textContent=on?t("until",f(b)):t("opens",h<a?t("today",f(a)):t("tom",f(HRS[(d+1)%7][0])));$("#status").textContent=LOC[S.loc].a}
+const holiday=(y,m,d,w)=>{const k=m*100+d;if([101,704,1224,1225,1231].includes(k)||m==11&&w==4&&d>21&&d<29)return true;
+ const a=y%19,b=Math.floor(y/100),c=y%100,h=(19*a+b-(b>>2)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30,l=(32+2*(b%4)+2*(c>>2)-h-c%4)%7,n=Math.floor((a+11*h+22*l)/451),q=h+l-7*n+114;return m==Math.floor(q/31)&&d==q%31+1/* Easter */};
+const ny=()=>Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,+x.value]));
+// the plan for one day at one kitchen: [opens, closes], 0 closed, null not known
+function plan(n,i,loc=S.loc){const u=new Date(Date.UTC(n.year,n.month-1,n.day+i)),y=u.getUTCFullYear(),m=u.getUTCMonth()+1,d=u.getUTCDate(),w=u.getUTCDay(),s=DAYS[u.toISOString().slice(0,10)];return{u,h:s&&loc in s?s[loc]:holiday(y,m,d,w)?null:HRS[w],own:!!(s&&loc in s)}}
+const hr=x=>S.lang=="pt"?x+"h":(x%12||12)+(x<12?" AM":" PM"),dayName=(u,o)=>new Intl.DateTimeFormat(S.lang=="pt"?"pt-BR":"en-US",{timeZone:"UTC",...o}).format(u);
+function status(){const n=ny(),h=n.hour+n.minute/60,T0=plan(n,0).h,on=!!T0&&h>=T0[0]&&h<T0[1];let w="";
+ if(T0===null)w=t("holi");else if(on)w=t("until",hr(T0[1]));else for(let i=T0&&h<T0[0]?0:1;i<9;i++){const g=plan(n,i);if(g.h===null){w=t("holiNext");break}if(g.h){w=i?t("opensOn",i==1?t("tomo"):dayName(g.u,{weekday:"long"}),hr(g.h[0])):t("opens",t("today",hr(g.h[0])));break}}
+ $("#neon").classList.toggle("on",on);$("#neon").textContent=t(T0===null?"nCall":on?"nOpen":"nClosed");$("#until").textContent=w;$("#status").textContent=LOC[S.loc].a;
+ const L=Object.keys(LOC).map(k=>{const D=[];for(let i=0;i<8;i++){const g=plan(n,i,k);if(g.own)D.push(dayName(g.u,{weekday:"long",month:"long",day:"numeric"})+": "+(g.h?(S.lang=="pt"?hr(g.h[0])+" às "+hr(g.h[1]):hr(g.h[0])+" to "+hr(g.h[1])):t("shut")))}return D.length?`<b>${esc(t("week",LOC[k].n))}</b> <br>${D.map(esc).join("<br>")}`:""}).filter(Boolean);
+ $("#own").innerHTML=L.map(x=>`<span>${x}</span>`).join("");$("#own").hidden=!L.length}
 
 /* ---------- draw everything ---------- */
 function all(){document.documentElement.lang=S.lang=="pt"?"pt-BR":"en";$$("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));$$("[data-ta]").forEach(e=>e.setAttribute("aria-label",t(e.dataset.ta)));$$("[data-tp]").forEach(e=>e.placeholder=t(e.dataset.tp));
@@ -191,6 +221,7 @@ function all(){document.documentElement.lang=S.lang=="pt"?"pt-BR":"en";$$("[data
  $("#bars").innerHTML=[["app",1],["us",2]].map(([k,c])=>`<div class="slip rise ${k}"><h3>${esc(t(k))}</h3><ul>${CMP.map(x=>`<li><span>${esc(x[0])}</span><b>${usd(x[c])}</b></li>`).join("")}</ul><p class="sumr"><span>${esc(t("two"))}</span><b>${usd(tot(c))}</b></p></div>`).join("");$("#save").textContent=t("save",usd(tot(1)-tot(2)));
  $("#pl").innerHTML=Object.entries(LOC).map(([k,l])=>`<div class="place"><h3>${l.n}</h3><p>${l.a}</p><a class="big" href="tel:+1${l.p.replace(/-/g,"")}">${l.p}</a><a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("Classic Pizza "+l.a)}" aria-label="${esc(t("dir")+": "+l.n)}">${esc(t("dir"))}</a></div>`).join("");
  $("#hrs").setAttribute("aria-label",t("hrs"));$("#hrs").innerHTML=(S.lang=="pt"?["11h às 22h","10h às 22h","10h às 23h"]:["11 AM to 10 PM","10 AM to 10 PM","10 AM to 11 PM"]).map((h,i)=>`<div><dt>${t(["sun","mt","fs"][i])}</dt><dd>${h}</dd></div>`).join("");
+ $("#mine").href=LOC[S.loc].o.replace("intro","account/my-orders");$("#topfine").textContent=t("topfine",LOC[S.loc].n);$("#foot").textContent=t(LIVE?"footLive":"foot",new Date().getFullYear());
  $("#mouseAdd").textContent=t("addbag")+" · "+usd(pr(M[find("Desserts","Mouse Cake")])[0][1]);
  drawMenu();drawBuild();drawBag();drawTrack();status()}
 document.addEventListener("click",e=>{const b=e.target.closest("button,a");if(!b)return;const d=b.dataset;
@@ -203,14 +234,14 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,a");if(!b
  else if(d.half){const[k,h]=d.half.split(",");B.tops[k]=h;fid++;drawBuild();refocus(`[data-half="${d.half}"]`)}
  else if(d.q){const[i,n]=d.q.split(",").map(Number),x=S.bag[i];x.q+=n;if(x.q<1)S.bag.splice(i,1);else x.q=Math.min(x.q,50);save();drawBag();refocus(`[data-q="${d.q}"]`)}
  else if(b.id=="more"){const n=$$("#items .item").length;showAll=true;drawMenu();$$("#items .add")[n].focus({preventScroll:true})}
- else if(b.id=="place"){const c=S.bag.find(x=>x.b);if(c)tk.o=structuredClone(c.b);S.bag=[];save();drawBag();$("#bag").close();go(0,Date.now());$("#track").scrollIntoView();toast(t("placed"))}
+ else if(b.id=="tRun"){tk.o=structuredClone(B);go(0,Date.now())}
  if("close"in d)b.closest("dialog").close()});
 $$("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target==d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}));
 $("#openBag").onclick=()=>$("#bag").showModal();$("#q").oninput=drawMenu;
 $("#bAdd").onclick=()=>{put({b:structuredClone(B)});toast(t("added",t("byo")))};
 $("#brAll").onclick=()=>{tab="Brazilian";showAll=true;$("#q").value="";drawMenu();$("#menu").scrollIntoView()};
 $("#mouseAdd").onclick=()=>{put({i:["Desserts","Desserts","Mouse Cake"],z:"",note:""});toast(t("added","Mouse Cake"))};
-$("#tRun").onclick=()=>go(0,Date.now());$("#tNext").onclick=()=>go(tk.s+1,tk.run);
+$("#tNext").onclick=()=>go(tk.s+1,tk.run);
 all();setInterval(status,60000);
 let rz,rw=innerWidth;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{pan();pie2();tShown="";drawTrack();if(rw!=innerWidth){rw=innerWidth;drawMenu()}},120)});
 document.fonts?.ready.then(()=>pan());
@@ -223,13 +254,14 @@ function pie2(){const cv=$("#brPie"),[c,px]=fit(cv,cv.clientWidth||300);c.save()
 const begin=f=>{const t0=Date.now(),w=()=>window.cpi===true&&!window.cpiGot&&Date.now()-t0<26000?setTimeout(w,150):f();w()};
 // links inside the page scroll there without leaving "#menu" in the address, so a refresh or a shared link always starts at the top
 document.addEventListener("click",e=>{const l=e.target.closest&&e.target.closest('a[href^="#"]');if(!l||l.dataset.intro!=null||e.metaKey||e.ctrlKey||e.shiftKey)return;const s=document.querySelector(l.getAttribute("href"));if(!s)return;e.preventDefault();s.scrollIntoView();if(!s.hasAttribute("tabindex")){s.tabIndex=-1;s.style.outline="none"}s.focus({preventScroll:true})});
-begin(()=>{near($$(".tx"),e=>e.classList.add("in"),"1100px 0px");
-near([$("#build")],()=>{document.documentElement.classList.add("rdy");pan();img(baseOf({...B,size:1-B.size}))},"900px 0px");near([$("#brasil")],pie2,"900px 0px");near([$("#track")],()=>{built=1;scenes()},"900px 0px")});
+MB.onload=MT.onload=()=>{VER++;pan();pie2();if(built){tShown="";drawTrack()}};
+begin(()=>{img(baseOf(B),again);img(baseOf({...B,size:1-B.size}));crumbs(again);near($$(".fav,.story"),e=>e.querySelectorAll("img").forEach(i=>i.loading="eager"),"500px 0px");near($$(".tx"),e=>e.classList.add("in"),"1100px 0px");
+near([$("#build")],()=>{document.documentElement.classList.add("rdy");pan()},"900px 0px");near([$("#brasil")],pie2,"900px 0px");near([$("#track")],()=>{built=1;scenes()},"900px 0px")});
 // loose toppings, tumbling down onto the counter
 const F=phone.matches?[["pepperoni",97,-150,.62,86],["mushroom",82,-90,.44,70],["golive",91,-20,.72,44],["pepper",99,30,.8,64],["corn",73,-60,.3,42]]:[["pepperoni",97,-160,1.1,120],["mushroom",55,-170,.66,104],["tomato",79,-90,.52,112],["golive",66,-40,.62,66],["pepper",90,-120,.82,104],["broccoli",47,-150,.42,88],["corn",72,-10,.36,64]];
 $("#fall").innerHTML=F.map(([k,x,y,v,z],i)=>`<i class="ic" data-fall="${v}" style="left:${x}%;top:${y}px;width:${z}px;height:${z}px;margin-left:${-z/2}px;background-position:${i%3*50}% ${TK.indexOf(k)/(TK.length-1)*100}%"></i>`).join("");
 // the mouse turns to look at you
-const N=22,mc=$("#mcv"),mx=mc.getContext("2d");let mf=-1,ms=0;const mouse=p=>{if(!ms)return;const f=Math.round(Math.max(0,Math.min(1,p))*(N-1));if(f==mf)return;let i=img(`m${f}.webp`,()=>{mf=-1;still.matches?mouse(p):kick2()});for(let d=1;!i&&mf<0&&d<N;d++)i=IM[`m${f-d}.webp`]?.ok?IM[`m${f-d}.webp`]:IM[`m${f+d}.webp`]?.ok?IM[`m${f+d}.webp`]:null;if(!i)return;if(mc.width!=i.naturalWidth){mc.width=i.naturalWidth;mc.height=i.naturalHeight}mx.drawImage(i,0,0);mf=f};
+const N=22,mc=$("#mcv"),mx=mc.getContext("2d");let mf=-1,ms=0;const mouse=p=>{if(!ms)return;const f=Math.round(Math.max(0,Math.min(1,p))*(N-1));if(f==mf)return;let i=img(`m${f}.webp`,()=>{mf=-1;still.matches?mouse(p):kick2()});for(let d=1;!i&&mf<0&&d<N;d++)i=IM[`m${f-d}.webp`]?.el||IM[`m${f+d}.webp`]?.el||null;if(!i)return;if(mc.width!=i.naturalWidth){mc.width=i.naturalWidth;mc.height=i.naturalHeight}mx.drawImage(i,0,0);mf=f};
 near([$("#mouse")],()=>{ms=1;if(still.matches)mouse(.8);else{for(let i=0;i<N;i++)img(`m${i}.webp`);mouse(0);kick2()}},"1000px 0px");
 var kick2=()=>{};
 if(!still.matches){const Q=[];const add=(el,sec,f)=>{Q.push({el,sec,f,p:null,on:0})};

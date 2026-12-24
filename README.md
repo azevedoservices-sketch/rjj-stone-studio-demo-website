@@ -1,6 +1,6 @@
 # Demo websites
 
-Two separate demo websites. Both are front-end demos: no payment is taken and no order reaches a kitchen.
+Two separate websites. Neither takes payment itself. Classic Pizza version 2 sends customers to the restaurant's own online ordering or phone.
 
 | Folder | What it is |
 | --- | --- |
@@ -23,10 +23,24 @@ Needs Python 3 with Pillow.
 
 ```
 cd classicpizza
-python3 v2/build.py && python3 v2/build_intro.py   # version 2, ready to upload in v2/dist
+python3 v2/build.py && python3 v2/build_intro.py   # version 2: v2/dist is the preview, v2/launch is the live site
 python3 intro/build_intro.py                       # approved page with the film, in intro/dist
 python3 src/build.py /tmp/approved.html            # approved page
 ```
+
+### Put version 2 live
+
+1. Get the owner's approval of the wording, prices, photos and holiday hours.
+2. Build it. If the address is not `https://classicpizza1.com`, put it in front: `SITE=https://example.com python3 v2/build_intro.py`
+3. Upload everything inside `v2/launch` to the host. `_headers` holds the security and caching rules for Netlify and Cloudflare Pages.
+4. Point the domain at the host. Until then the current website keeps working.
+
+`v2/launch` can be found by search engines and has no preview note. `v2/dist` asks search engines to stay away.
+
+What changes over time, all near the top of `v2/app.js`: `HRS` weekly hours, `DAYS` days with their own hours, `PRICE` topping
+prices. The menu is `v2/art/menu.json`. A holiday that is not in `DAYS` shows "Call first", never "Open".
+
+Ordering happens on the restaurant's FoodTec pages. The bag does not carry over; that needs FoodTec's cooperation.
 
 ### Test
 
@@ -36,7 +50,10 @@ Needs Node with `playwright` and `axe-core`. Run from `classicpizza` after build
 node v2/tests/real.js v2/dist/                       # does the film start: weak signal, Low Power Mode, refresh, Reduce Motion
 node v2/tests/cit_v2.js skip,gates,fail,a11y,shift   # skip, failures and accessibility of the film
 node v2/tests/lock_v2.js 390x844,1440x900            # film to page hand-off
-node v2/tests/v2test.js menu,lang,still,sizes        # menu, English and Portuguese, screen sizes
+node v2/tests/v2test.js order,price,menu,lang,sizes  # bag, prices, menu, English and Portuguese, screen sizes
+node v2/tests/small.js                               # small pizza: weak signal, lost signal, failed pictures
+node v2/tests/hours.js                               # Open sign on normal days and holidays
+node v2/tests/launch.js                              # v2/launch served with its security rules
 ```
 
 Put `DIST=intro/dist` in front of `cit_v2.js` or `lock_v2.js` to test the approved page with the film instead of version 2.
