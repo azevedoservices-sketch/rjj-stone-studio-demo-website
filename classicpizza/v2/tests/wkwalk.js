@@ -1,5 +1,5 @@
 // drives WebKitGTK through WebDriver: node wk.js name w h times...
-const ROOT=require('path').resolve(__dirname,'../..');require('fs').mkdirSync(ROOT+'/scratch',{recursive:true});
+const ROOT=require('path').resolve(__dirname,'../..');require('fs').mkdirSync(ROOT+'/scratch/i',{recursive:true});
 const {spawn}=require('child_process'),{srv}=require('./ci_v2.js'),fs=require('fs');const [,,name,w,h,...ts]=process.argv,O=ROOT+'/scratch/i/';
 srv.listen(0,async()=>{const port=4400+Math.floor(Math.random()*400),env={...process.env,WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS:'1',WEBKIT_DISABLE_DMABUF_RENDERER:'1',LIBGL_ALWAYS_SOFTWARE:'1',HTTPS_PROXY:'',HTTP_PROXY:'',http_proxy:'',https_proxy:'',XDG_RUNTIME_DIR:ROOT+'/scratch/xdg'};fs.mkdirSync(env.XDG_RUNTIME_DIR,{recursive:true,mode:0o700});
 const d=spawn('xvfb-run',['-a','-s','-screen 0 2600x1500x24','WebKitWebDriver','--port='+port],{env,stdio:['ignore','pipe','pipe']});let log='';d.stderr.on('data',x=>log+=x);d.stdout.on('data',x=>log+=x);await new Promise(r=>setTimeout(r,2500));

@@ -1,7 +1,7 @@
 // intro playback contact sheet: node ci.js name width height scale touch times...
-const ROOT=require('path').resolve(__dirname,'../..');require('fs').mkdirSync(ROOT+'/scratch',{recursive:true});
+const ROOT=require('path').resolve(__dirname,'../..');require('fs').mkdirSync(ROOT+'/scratch/i',{recursive:true});
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
-const D=ROOT+'/v2/dist/',T={'.html':'text/html','.jpg':'image/jpeg','.mp4':'video/mp4','.webm':'video/webm','.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json','.json':'application/json'};
+const D=process.env.DIST?require('path').resolve(process.env.DIST)+'/':ROOT+'/v2/dist/',T={'.html':'text/html','.jpg':'image/jpeg','.mp4':'video/mp4','.webm':'video/webm','.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json','.json':'application/json'};
 const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0],f=D+(u=='/'?'index.html':u.slice(1));if(!fs.existsSync(f)){r.writeHead(404,{'content-type':'text/plain'});return r.end()}const b=fs.readFileSync(f),h={'content-type':T[path.extname(f)],'accept-ranges':'bytes'},m=/bytes=(\d+)-(\d*)/.exec(q.headers.range||'');
  if(m){const a=+m[1],z=m[2]?+m[2]:b.length-1;r.writeHead(206,{...h,'content-range':`bytes ${a}-${z}/${b.length}`,'content-length':z-a+1});r.end(b.subarray(a,z+1))}else{r.writeHead(200,{...h,'content-length':b.length});r.end(b)}});
 module.exports={srv,D};

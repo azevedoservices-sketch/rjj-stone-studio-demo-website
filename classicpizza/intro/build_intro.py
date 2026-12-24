@@ -8,13 +8,16 @@ os.makedirs(D, exist_ok=True)
 rd = lambda p: open(p, encoding='utf8').read()
 h = rd(R + 'classic-pizza-demo.html')
 films = json.load(open(R + 'intro/films.json'))
+for k in films: films[k]['size'] = [os.path.getsize(R + f'intro/film/intro-{k}.{e}') for e in ('mp4', 'webm')]
 gate, css, html = rd(R + 'intro/gate.js'), rd(R + 'intro/intro.css'), rd(R + 'intro/intro.html')
 js = rd(R + 'intro/intro.js').replace('/*FILMS*/{}', json.dumps(films, separators=(',', ':')))
 def put(a, b):
     global h
     assert h.count(a) == 1, (h.count(a), a)
     h = h.replace(a, b)
-put('</style></head><body>', '</style>\n<style>' + css + '</style><script>' + gate + '</script></head><body>' + html.strip() + '<script>' + js + '</script>')
+# the film starts downloading at the very top of the head, before the fonts and pictures that are inside the page
+put('</title>', '</title><script>' + gate + '</script>')
+put('</style></head><body>', '</style>\n<style>' + css + '</style></head><body>' + html.strip() + '<script>' + js + '</script>')
 # two small hooks in the pizza code: tell the film where the pizza is, and hold the first slice until the film hands over
 put('goal=.56,drag=null;', 'goal=.56,drag=null;window.cpHero={at:()=>({cx,cy,R}),go(){last=performance.now();kick()}};')
 put('function step(now){raf=0;', 'function step(now){raf=0;if(window.cpi)return;')

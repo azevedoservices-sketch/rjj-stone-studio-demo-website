@@ -1,22 +1,24 @@
-/* Classic Pizza opening film. Plays once per visit, then removes itself.
-   Every exit (end, skip, scroll, slow network, blocked autoplay, error) leads to the ordinary homepage. */
+/* Classic Pizza opening film. Plays each time the site is opened, then removes itself.
+   It starts once enough has arrived to play to the end (on iPhones, once all of it has). Until then its first picture is on screen.
+   If the phone refuses to start a film by itself (Low Power Mode, Reduce Motion), a Play button is offered instead of skipping it.
+   Skip, scroll, Escape, a hopelessly slow connection or an error all lead to the ordinary homepage. */
 (()=>{
 const root=document.documentElement,box=document.getElementById("cpi");
-// presenting it again: three quick taps on the logo in the header replays the film
-let taps=[];document.addEventListener("click",e=>{if(!e.target.closest||!e.target.closest("header a[href='#top']"))return;const n=performance.now();taps=taps.filter(q=>n-q<1100).concat(n);if(taps.length>2){taps=[];try{sessionStorage.removeItem("cpi")}catch{}history.replaceState(null,"",location.pathname+location.search);location.reload()}});
+// watch it again: the link at the bottom of the page, or three quick taps on the logo
+const again=()=>{history.replaceState(null,"",location.pathname+location.search);scrollTo({top:0,behavior:"instant"});location.reload()};
+let taps=[];document.addEventListener("click",e=>{if(!e.target.closest)return;if(e.target.closest("[data-intro]"))return again();if(!e.target.closest("header a[href='#top']"))return;const n=performance.now();taps=taps.filter(q=>n-q<1100).concat(n);if(taps.length>2){taps=[];again()}});
 if(!root.classList.contains("cpi")){box.remove();return}
 const F=/*FILMS*/{};
-const film=box.querySelector(".film"),v=box.querySelector("video"),skip=document.getElementById("cpiSkip"),snd=document.getElementById("cpiSound");
+const film=box.querySelector(".film"),v=box.querySelector("video"),skip=document.getElementById("cpiSkip"),snd=document.getElementById("cpiSound"),big=document.getElementById("cpiPlay"),bar=box.querySelector(".ld");
 let lang=navigator.language;try{lang=JSON.parse(localStorage.getItem("cp-concept-1")).lang||lang}catch{}
-const pt=/^pt/i.test(lang);skip.textContent=pt?"Pular abertura":"Skip intro";const sl=snd.querySelector("span");const label=()=>{sl.textContent=pt?"Som":"Sound";snd.setAttribute("aria-label",pt?(v.muted?"Ligar o som":"Desligar o som"):(v.muted?"Turn sound on":"Turn sound off"));snd.setAttribute("aria-pressed",String(!v.muted))};label();
+const pt=/^pt/i.test(lang);skip.textContent=pt?"Pular abertura":"Skip intro";big.querySelector("span").textContent=pt?"Ver a abertura":"Play intro";const sl=snd.querySelector("span");const label=()=>{sl.textContent=pt?"Som":"Sound";snd.setAttribute("aria-label",pt?(v.muted?"Ligar o som":"Desligar o som"):(v.muted?"Turn sound on":"Turn sound off"));snd.setAttribute("aria-pressed",String(!v.muted))};label();
 // the film is composed twice: once for wide screens, once for upright ones
-const k=innerWidth>=innerHeight?"wide":"tall",f=F[k];
+const k=window.cpFilm?cpFilm.k:innerWidth>=innerHeight?"wide":"tall",f=F[k];
 v.width=f.w;v.height=f.h;v.poster=f.poster;
-for(const[src,type]of f.src){const s=document.createElement("source");s.src=src;s.type=type;v.append(s)}
 // film time, in seconds: the surroundings dissolve (M), the pizza glides onto the site's own pizza (G), the film fades (E)
 const M0=5.5,M1=6.25,G1=6.72,ARRIVE=5.74,E0=6.68,END=7.02;
 const clamp=x=>Math.min(1,Math.max(0,x)),ease=(a,b,t)=>{t=clamp((t-a)/(b-a));return t*t*t*(t*(6*t-15)+10)};
-let clock=0,last=0,raf=0,state="wait",ended=false,shown=false,stall=0,dead=false;
+let clock=0,last=0,raf=0,state="wait",ended=false,shown=false,stall=0,dead=false,whole="",asked=false,watch=0,ready=false;
 const others=()=>[...document.body.children].filter(e=>e!==box&&!/^(SCRIPT|STYLE|DIALOG)$/.test(e.tagName));
 let held=[];const hold=()=>{for(const e of others())if(!e.inert){e.inert=true;held.push(e)}};
 hold();document.addEventListener("DOMContentLoaded",()=>{if(!dead)hold()});
@@ -42,8 +44,8 @@ function layout(t){
 const showPizza=()=>{const cv=document.getElementById("cv");if(cv)cv.style.opacity=""};
 function arrive(){if(shown)return;shown=true;root.classList.add("cpi-in");box.querySelector(".ctl").style.opacity=0;box.style.pointerEvents="none"}
 function release(){for(const e of held)e.inert=false;held=[]}
-function done(){if(dead)return;dead=true;cancelAnimationFrame(raf);clearTimeout(slow);clearTimeout(cap);clearTimeout(hang);const had=box.contains(document.activeElement);release();showPizza();v.pause();
- v.querySelectorAll("source").forEach(s=>s.remove());v.removeAttribute("poster");v.removeAttribute("src");v.load();if(whole.length>1)URL.revokeObjectURL(whole);box.remove();root.classList.remove("cpi");
+function done(){if(dead)return;dead=true;cancelAnimationFrame(raf);clearInterval(pace);clearTimeout(watch);window.cpFilm&&cpFilm.a&&cpFilm.a.abort();const had=box.contains(document.activeElement);release();showPizza();v.pause();
+ v.removeAttribute("poster");v.removeAttribute("src");v.load();if(whole)URL.revokeObjectURL(whole);box.remove();root.classList.remove("cpi");
  window.cpi=false;if(window.cpHero)cpHero.go();setTimeout(()=>root.classList.remove("cpi-in"),1300);
  removeEventListener("keydown",key,true);removeEventListener("wheel",wheel);removeEventListener("touchstart",ts);removeEventListener("touchmove",tm);removeEventListener("resize",rs);if(had){const a=document.querySelector("header a");a&&a.focus({preventScroll:true})}}
 function leave(){if(state=="leave"||dead)return;state="leave";cancelAnimationFrame(raf);showPizza();arrive();release();film.style.transition="opacity .38s ease";film.style.opacity=0;fadeSound();setTimeout(done,400)}
@@ -51,25 +53,39 @@ function fadeSound(){const a=v.volume,t0=performance.now(),q=()=>{const u=clamp(
 function tick(now){if(dead||state=="leave")return;const dt=Math.min(.1,(now-last)/1000);last=now;
  if(ended||v.ended){ended=true;clock+=dt}
  else{const c=v.currentTime;if(c>clock+.25||c<clock-.25)clock=c;else clock+=dt+(c-clock)*.12;
-  if(!v.paused&&v.readyState<3){stall+=dt;if(stall>1.4)return leave()}else stall=0}
+  if(!v.paused&&v.readyState<3){stall+=dt;if(stall>4)return leave()}else stall=0}
+ if(!window.cpiGot&&buffered()>.98)window.cpiGot=true;
  if(clock>=ARRIVE)arrive();layout(clock);if(clock>=END)return done();raf=requestAnimationFrame(tick)}
-const begin=()=>{if(state!="wait")return;state="play";clearTimeout(slow);last=performance.now();raf=requestAnimationFrame(tick)};
+const begin=()=>{if(state!="wait")return;state="play";clearInterval(pace);clearTimeout(watch);big.hidden=true;bar.hidden=true;snd.hidden=false;last=performance.now();raf=requestAnimationFrame(tick)};
 v.addEventListener("playing",begin,{once:true});v.addEventListener("ended",()=>{ended=true});
-// iPhones refuse to stream video from servers that cannot send it in pieces: if streaming fails or hangs, fetch the whole file once and play that
-let whole="";async function retry(){if(dead||state!="wait")return;if(whole)return;whole="…";const c=f.src.find(q=>v.canPlayType(q[1]));if(!c)return leave();
- v.querySelectorAll("source").forEach(q=>q.remove());v.load(); // let go of the stuck request first
- try{const r=await fetch(c[0]);if(!r.ok)throw 0;const b=await r.blob();if(dead||state!="wait")return;whole=URL.createObjectURL(new Blob([b],{type:c[1].split(";")[0]}));v.src=whole;await v.play()}catch{if(!dead&&state=="wait")leave()}}
-const failed=()=>{state=="wait"&&!whole?retry():whole!="…"&&leave()};
-v.addEventListener("error",failed);const lastSrc=v.lastElementChild;lastSrc&&lastSrc.addEventListener("error",failed);
-const hang=setTimeout(()=>{if(v.readyState<1)retry()},1500);
-const slow=setTimeout(()=>{if(state=="wait")leave()},f.patience),cap=setTimeout(leave,f.patience+(END+2.5)*1000);
+const buffered=()=>{try{return v.buffered.end(v.buffered.length-1)/v.duration||0}catch{return 0}};
+const off=()=>dead||state!="wait";
+/* ---- getting the film ---- */
+let got=0,sec=0,seen=[[0,0]];const type=u=>/mp4$/.test(u)?"video/mp4":"video/webm",size=u=>f.size[/mp4$/.test(u)?0:1];
+async function load(q){const r=await q.r;if(!r.ok)throw 0;let b;
+ if(r.body&&r.body.getReader){const d=r.body.getReader(),L=[];for(;;){const{done:z,value}=await d.read();if(z)break;L.push(value);got+=value.length;bar.style.setProperty("--p",Math.min(1,got/size(q.u)))}b=new Blob(L,{type:type(q.u)})}
+ else b=new Blob([await r.blob()],{type:type(q.u)});got=size(q.u);return b}
+// a dead or hopeless connection should not hold anyone up: judged on the speed of the last few seconds, never while the page is out of sight
+const pace=setInterval(()=>{if(off()||asked||ready||document.hidden)return;sec+=.25;if(q.stream&&!q.r){got=buffered()*size(q.u);bar.style.setProperty("--p",got/size(q.u))}bar.hidden=sec<.75;seen.push([sec,got]);const[a,b]=seen[Math.max(0,seen.length-13)],v=(got-b)/(sec-a||1),left=size(q.u)-got;
+ if(sec>=5.5&&sec+(v>0?left/v:99)>16||sec>17)leave()},250);
+let q=window.cpFilm||null;if(!q){const u=(f.src.find(z=>v.canPlayType(z[1]))||f.src[0])[0];q={u,r:fetch(u)};q.r.catch(()=>{})}
+const visible=()=>new Promise(k=>{if(!document.hidden)return k();const f=()=>{if(!document.hidden){document.removeEventListener("visibilitychange",f);k()}};document.addEventListener("visibilitychange",f)});
+async function start(){
+ if(q.stream&&!q.r){v.src=q.u;v.load();const ok=await new Promise(k=>{v.addEventListener("canplaythrough",()=>k(1),{once:true});v.addEventListener("error",()=>k(0),{once:true})});if(off())return;if(ok){ready=true;await visible();if(!off())play();return}q.r=q.get()}
+ try{const b=await load(q);if(dead)return;whole=URL.createObjectURL(b);v.src=whole}catch(e){if(dead)return;v.src=q.u/* last resort: let the browser fetch it its own way */}
+ ready=window.cpiGot=true;await visible();if(!off())play()}
+// ask: the phone will not start a film by itself, so offer a button. A tap is always allowed to play it
+function ask(){if(off())return;asked=true;clearTimeout(watch);bar.hidden=true;big.hidden=false;snd.hidden=true}
+async function play(){clearTimeout(watch);watch=setTimeout(ask,2600);try{await v.play()}catch(e){if(off())return;e&&(e.name=="NotAllowedError"||e.name=="AbortError")?ask():leave()}}
+v.addEventListener("error",()=>{if(!off()&&ready&&!asked)leave()});
+big.onclick=()=>{big.hidden=true;asked=false;if(ready)return play();bar.hidden=false;if(!q.stream)q.r=q.get();start()};
+if(q.calm)ask();else start();
 const rs=()=>{if(!dead&&state!="leave")layout(clock)};addEventListener("resize",rs);layout(0);
 skip.onclick=leave;snd.onclick=()=>{v.muted=!v.muted;v.volume=1;label()};
 const key=e=>{if(e.key=="Escape"){e.preventDefault();leave()}else if(state!="leave"&&(/^(Arrow|Page|Home|End)/.test(e.key)||e.key==" "&&!box.contains(e.target)))e.preventDefault()};addEventListener("keydown",key,true);
 // The page keeps its own scrollbar, so nothing shifts when the film ends; scrolling is caught here instead.
 // a deliberate scroll means "take me to the site"
-let wy=0,ty=null;const wheel=e=>{if(state!="leave")e.preventDefault();wy+=Math.abs(e.deltaY);if(wy>80)leave()},ts=e=>{ty=e.touches[0].clientY},tm=e=>{if(ty!=null&&Math.abs(e.touches[0].clientY-ty)>48)leave()};
+let wy=0,ty=null;const wheel=e=>{if(state!="leave")e.preventDefault();wy+=Math.abs(e.deltaY);if(wy>80)leave()},ts=e=>{ty=e.touches[0].clientY},tm=e=>{if(ty!=null&&Math.abs(e.touches[0].clientY-ty)>90)leave()};
 addEventListener("wheel",wheel,{passive:false});addEventListener("touchstart",ts,{passive:true});addEventListener("touchmove",tm,{passive:true});
-document.addEventListener("visibilitychange",()=>{if(dead)return;if(document.hidden)v.pause();else{last=performance.now();if(!ended)v.play().catch(leave)}});
-const p=v.play();if(p)p.catch(e=>{if(dead||state!="wait"||whole)return;e&&e.name=="NotAllowedError"?leave():retry()});
+document.addEventListener("visibilitychange",()=>{if(dead)return;if(document.hidden)v.pause();else{last=performance.now();if(!ended&&state=="play")v.play().catch(leave)}});
 })();
