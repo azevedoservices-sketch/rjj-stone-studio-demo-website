@@ -1,0 +1,29 @@
+/* Shared form details for the site, Stone Studio and the workspace. */
+:root{--cut-ease:cubic-bezier(.21,.7,.25,1);--bronze:#86623a;--champagne:#e2c491}
+body :is(.studio-controls,.label,.field,.filter-row) select,body select{
+  appearance:none;-webkit-appearance:none;
+  background-image:url('/assets/select-chevron.svg');
+  background-position:right 16px center;background-repeat:no-repeat;background-size:14px 9px;
+  padding-inline-end:44px;text-overflow:ellipsis;cursor:pointer;
+  transition:border-color .24s
+}
+body select:focus-visible{border-color:var(--bronze)}
+details>summary{
+  list-style:none;display:flex;align-items:center;justify-content:space-between;
+  gap:14px;position:relative;min-height:38px;cursor:pointer
+}
+details>summary::-webkit-details-marker{display:none}
+details>summary::marker{content:""}
+details>summary:focus-visible{outline:2px solid var(--bronze);outline-offset:4px}
+details>summary:after{
+  content:"";flex:0 0 20px;height:20px;color:var(--bronze);
+  background:linear-gradient(currentColor,currentColor) center/16px 1.5px no-repeat,
+             linear-gradient(currentColor,currentColor) center/1.5px 16px no-repeat;
+  transition:background-size .34s var(--cut-ease),color .28s
+}
+details[open]>summary:after{background-size:16px 1.5px,1.5px 0}
+@media(forced-colors:active){
+  body :is(.studio-controls,.label,.field,.filter-row) select,body select{appearance:auto;background-image:none}
+  details>summary:after{forced-color-adjust:none;color:ButtonText}
+}
+@media(prefers-reduced-motion:reduce){body select,details>summary:after{transition:none}}

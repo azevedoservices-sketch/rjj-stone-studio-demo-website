@@ -1,0 +1,36 @@
+# secrets and local settings
+.env
+.env.*
+*.pem
+*.key
+
+# installed packages, caches, logs
+node_modules/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+
+# archives and finished builds (each can be rebuilt, see README)
+*.zip
+classicpizza/scratch/
+classicpizza/backup-before-intro/
+classicpizza/intro/dist*/
+classicpizza/intro/stills/
+classicpizza/v2/dist/
+classicpizza/v2/samples/
+classicpizza/v2/site/index.html
+
+# film working frames, about 2.8 GB. The finished films and a high quality master are kept
+classicpizza/film/3d/
+classicpizza/film/cache*/
+classicpizza/film/draft/
+classicpizza/film/final*/
+classicpizza/film/frames*/
+classicpizza/film/graded*/
+classicpizza/film/light/
+classicpizza/film/v1_backup/
+classicpizza/v2/render/out/*
+!classicpizza/v2/render/out/track/
+classicpizza/v2/render/out/track/*
+!classicpizza/v2/render/out/track/*.json

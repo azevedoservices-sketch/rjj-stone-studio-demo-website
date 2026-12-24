@@ -1,0 +1,19 @@
+/* opening film: only exists while html.cpi is set, removed completely afterwards */
+#cpi{display:none}
+html.cpi{overscroll-behavior:none}
+html.cpi #cpi{display:block;position:fixed;inset:0;z-index:9999;overflow:hidden;color:#fff;touch-action:none;-webkit-user-select:none;user-select:none}
+#cpi .film{position:absolute;inset:0;overflow:hidden;background:#120d0b;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+#cpi video{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;display:block;will-change:transform;pointer-events:none}
+#cpi .ctl{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(24px,calc(env(safe-area-inset-bottom) + 12px));display:flex;gap:10px;transition:opacity .3s}
+#cpi .ctl button{min-height:46px;padding:0 20px;border-radius:99px;background:#15110fc9;box-shadow:inset 0 0 0 1px #ffffff52;font:650 16px/1 "DM Sans",system-ui,sans-serif;display:flex;align-items:center;gap:9px;transition:background .15s}
+#cpi .ctl button:hover{background:#15110f}#cpi .ctl svg .on{display:none}#cpi .ctl [aria-pressed=true] .on{display:inline}#cpi .ctl [aria-pressed=true] .off{display:none}
+#cpi [hidden]{display:none!important}
+#cpiPlay{position:absolute;left:50%;bottom:max(112px,17vh);transform:translateX(-50%);min-height:64px;padding:0 34px 0 28px;border-radius:99px;background:#e00000;color:#fff;font:700 20px/1 "DM Sans",system-ui,sans-serif;display:flex;align-items:center;gap:12px;white-space:nowrap;box-shadow:0 10px 34px #000a;cursor:pointer}#cpiPlay:hover{background:#c40000}
+#cpi button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#cpi .ld{position:absolute;left:0;right:0;bottom:0;height:4px;background:#ffffff2e}#cpi .ld::after{content:"";position:absolute;inset:0;background:#ffd23f;transform-origin:0 0;transform:scaleX(var(--p,0));transition:transform .3s linear}
+/* the site waits under the film, then arrives in order */
+html.cpi header,html.cpi .hero .copy>*,html.cpi #hint{opacity:0}
+html.cpi header{transform:translateY(-18px)}html.cpi .hero .copy>*{transform:translateY(16px)}
+html.cpi-in header,html.cpi-in .hero .copy>*,html.cpi-in #hint{opacity:1;transform:none;transition:opacity .5s cubic-bezier(.2,.7,.2,1),transform .6s cubic-bezier(.2,.7,.2,1)}
+html.cpi-in .hero .copy>:nth-child(1){transition-delay:.14s}html.cpi-in .hero .copy>:nth-child(2){transition-delay:.24s}html.cpi-in .hero .copy>:nth-child(3){transition-delay:.34s}html.cpi-in .hero .copy>:nth-child(4){transition-delay:.44s}html.cpi-in #hint{transition-delay:.55s}
+@media print{#cpi{display:none!important}}
