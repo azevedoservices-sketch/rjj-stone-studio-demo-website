@@ -11,7 +11,7 @@ export function StructuredData({ site }: { site: Site }) {
     slogan: "Um Lugar de Recomeços",
     address: {
       "@type": "PostalAddress",
-      ...(venue ? { streetAddress: venue.street } : {}),
+      ...(venue ? { streetAddress: [venue.street, venue.unit].filter(Boolean).join(", ") } : {}),
       addressLocality: "Marlborough",
       addressRegion: "MA",
       addressCountry: "US",

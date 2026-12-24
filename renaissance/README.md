@@ -35,6 +35,12 @@ To change one date only, add to `exceptions`:
 | `npm run perf` | Median of five slow 4G phone runs against the budgets (needs a running server) |
 | `node scripts/shoot.mjs DIR` | Screenshots (needs a running server and `PREVIEW_SECRET`) |
 
+## A copy to show in person
+
+`node scripts/demo.mjs demo/index.html` (needs a running server) packs the three public pages into one file that opens
+on any phone or computer. The next service stays current. It has no invitation links or calendar file, because those
+need the real server.
+
 ## How it is built
 
 - Next.js 16.5 App Router, React, strict TypeScript. Payload CMS 3.97 lists this Next.js version as supported, so a later

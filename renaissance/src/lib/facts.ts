@@ -13,6 +13,7 @@ export const confirmed = <T,>(value: T): Fact<T> => ({ confirmed: true, value })
 export const unconfirmed = <T,>(label: string, value?: T): Fact<T> => ({ confirmed: false, label, value });
 
 export type Topic = "sozinho" | "familia" | "criancas" | "acessibilidade" | "conhecer";
+/** label is the whole action, for example "Ligar para 555-0100". */
 export type Contact = { label: string; href: string };
 export type Photo = { src: string; alt: string; width: number; height: number };
 /** x and y are fractions of the photo, placed by staff over the correct door. */
@@ -86,7 +87,7 @@ export function resolveChurch(church: Church, audience: Audience) {
     pastorWelcome,
     arrival,
     /** Já cheguei only exists when it can tell someone where to go. */
-    hasArrival: preview || arrival.entrance.value !== null || arrival.photo.value !== null,
+    hasArrival: preview || Boolean(address.value?.unit) || arrival.entrance.value !== null || arrival.photo.value !== null,
     questions,
     unconfirmed: { address: address.unconfirmed, services: services.unconfirmed },
     pending,

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatDate, formatTime, relativeDay } from "@/lib/format";
+import { formatDate, formatTime, formatVenue, relativeDay } from "@/lib/format";
 import { directionLinks, whatsappShare } from "@/lib/links";
 import { toIcs } from "@/lib/ics";
 import { findGathering, type Schedule } from "@/lib/schedule";
@@ -12,6 +12,8 @@ test("times read naturally in Portuguese", () => {
   expect([formatTime("10:00"), formatTime("18:30"), formatTime("09:05")]).toEqual(["10h", "18h30", "9h05"]);
 });
 test("dates read naturally in Portuguese", () => expect(formatDate("2026-12-27")).toBe("domingo, 27 de dezembro"));
+test("the unit is part of the address", () =>
+  expect(formatVenue({ street: "1 Test St", unit: "Suite 9", city: "X, MA" })).toBe("1 Test St, Suite 9, X, MA"));
 test("today and tomorrow follow New York, not UTC", () => {
   expect(relativeDay("2026-12-27", new Date("2026-12-27T03:00:00Z"))).toBe("amanhã");
   expect(relativeDay("2026-12-27", new Date("2026-12-28T03:00:00Z"))).toBe("hoje");

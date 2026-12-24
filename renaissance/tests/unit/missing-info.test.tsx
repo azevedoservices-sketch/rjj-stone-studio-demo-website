@@ -11,7 +11,7 @@ function render(time: boolean, address: boolean, contact: boolean, exceptions: C
     ...church, exceptions,
     services: time ? confirmed([{ id: "manha", weekday: 0, start: "10:00" }]) : unconfirmed("x"),
     address: address ? confirmed({ street: "1 Test St", city: "Marlborough, MA" }) : unconfirmed("x"),
-    contact: contact ? confirmed({ label: "WhatsApp", href: "https://wa.me/15555550100" }) : unconfirmed("x"),
+    contact: contact ? confirmed({ label: "Mandar WhatsApp", href: "https://wa.me/15555550100" }) : unconfirmed("x"),
   }, "public");
   const { gathering } = nextGathering(site.schedule, now);
   return renderToStaticMarkup(<><GatheringSummary site={site} gathering={gathering} now={now} /><Directions site={site} gathering={gathering} /></>);
@@ -28,7 +28,8 @@ describe.each(bool.flatMap((t) => bool.flatMap((a) => bool.map((c) => [t, a, c] 
   });
   test("offers a working way to ask whenever something is missing", () => {
     const asks = html.includes("https://wa.me/15555550100") || html.includes("instagram.com");
-    expect(asks).toBe(!(t && a));
+    if (!(t && a)) expect(asks).toBe(true);
+    if (t && a) expect(html).not.toMatch(/Confirme|instagram/);
     if (c && !(t && a)) expect(html).toContain("https://wa.me/15555550100");
   });
   test("has no dead link and no preview marker", () => {

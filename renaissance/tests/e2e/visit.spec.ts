@@ -1,18 +1,21 @@
 import { expect, test } from "@playwright/test";
 import { openPreview } from "./helpers";
 
-test("public pages reveal nothing unconfirmed, in the page or its data", async ({ page, request }) => {
-  for (const path of ["/pt", "/pt/primeira-visita"]) {
+test("public pages show confirmed facts only, with no preview marker in the page or its data", async ({ page, request }) => {
+  for (const path of ["/pt", "/pt/primeira-visita", "/pt/primeira-visita/ja-cheguei"]) {
     const html = await (await request.get(path)).text();
-    expect(html).not.toMatch(/Boston Post|10h|18h|Needs confirmation|domingo-manha/);
+    expect(html).toContain("Suite 130");
+    expect(html).not.toMatch(/Needs confirmation|Onde estacionar|A porta certa|Meus filhos/);
     await page.goto(path);
     await expect(page.locator(".flag, .preview-bar")).toHaveCount(0);
   }
-  expect((await request.get("/pt/primeira-visita/ja-cheguei")).status()).toBe(404);
-  expect((await request.get("/pt/primeira-visita/calendario/domingo-manha-2027-01-03")).status()).toBe(404);
-  await page.goto("/pt/primeira-visita");
-  await expect(page.getByRole("link", { name: "Já cheguei" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Ver horários no Instagram" })).toHaveAttribute("href", "https://www.instagram.com/renaissancechurchoficial");
+});
+
+test("Já cheguei shows the suite and a call button in the first screen", async ({ page }) => {
+  await page.goto("/pt/primeira-visita/ja-cheguei");
+  await expect(page.locator(".look-for-unit")).toHaveText("Suite 130");
+  await expect(page.locator(".look-for-unit")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".arrival .button")).toHaveAttribute("href", "tel:+19784179798");
 });
 
 test("preview needs the right key and can be left", async ({ page, request }) => {
@@ -27,7 +30,6 @@ test("two interactions from the home page to directions", async ({ page }) => {
   await openPreview(page);
   await page.getByRole("link", { name: "Planeje sua visita" }).first().click();
   await expect(page).toHaveURL("/pt/primeira-visita");
-  await expect(page.getByText("Needs confirmation").first()).toBeVisible();
   await page.getByRole("link", { name: "Como chegar" }).click();
   await expect(page.getByRole("link", { name: "Abrir no Waze" })).toBeInViewport();
 });
@@ -36,7 +38,7 @@ test("directions, WhatsApp, calendar and copy carry the same gathering", async (
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await openPreview(page);
   await page.goto("/pt/primeira-visita");
-  const address = "221 Boston Post Rd East, Marlborough, MA";
+  const address = "221 Boston Post Rd East, Suite 130, Marlborough, MA";
   for (const [app, host] of [["Google Maps", "www.google.com"], ["Apple Maps", "maps.apple.com"], ["Waze", "waze.com"]]) {
     const url = new URL((await page.getByRole("link", { name: `Abrir no ${app}` }).getAttribute("href"))!);
     expect(url.host).toBe(host);

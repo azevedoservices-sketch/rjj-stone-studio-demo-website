@@ -16,4 +16,4 @@ export function relativeDay(date: string, now: Date): "hoje" | "amanhã" | null 
 }
 
 export const formatWhen = (g: Gathering) => `${formatDate(g.date)}, às ${formatTime(g.time)}`;
-export const formatVenue = (v: Venue) => `${v.street}, ${v.city}`;
+export const formatVenue = (v: Venue) => [v.street, v.unit, v.city].filter(Boolean).join(", ");

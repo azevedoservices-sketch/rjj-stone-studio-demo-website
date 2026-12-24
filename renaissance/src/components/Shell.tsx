@@ -40,6 +40,7 @@ export function Footer({ site }: { site: Site }) {
           Renaissance Church<br />
           {venue ? formatVenue(venue) : site.city}
           <Flag show={site.unconfirmed.address} />
+          {site.contact.value ? <a className="footer-call" href={site.contact.value.href}>{site.contact.value.label}</a> : null}
         </address>
         <nav aria-label="Rodapé">
           <a href={VISIT}>Primeira Visita</a>

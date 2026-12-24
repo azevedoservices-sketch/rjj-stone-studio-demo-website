@@ -1,11 +1,11 @@
-import { unconfirmed, type Church } from "@/lib/facts";
+import { confirmed, unconfirmed, type Church } from "@/lib/facts";
 
 /**
  * Church information. To publish something, check it with the church and change
  * unconfirmed("...", value) to confirmed(value). Nothing else needs to change.
  *
- * Address and Sunday times below were read from the church's own Instagram
- * profile on 2026-12-24. They still need a yes from the church.
+ * Address, Sunday times and phone were confirmed by the site owner on 2026-12-24.
+ * The phone is provisional: replace it when the church names one to answer visitors.
  */
 export const church: Church = {
   name: "Renaissance Church",
@@ -15,8 +15,8 @@ export const church: Church = {
   facebook: "https://www.facebook.com/RenaissanceChurchOfficial",
   youtube: "https://www.youtube.com/@RenaissanceChurchOfficial",
 
-  address: unconfirmed("Endereço", { street: "221 Boston Post Rd East", city: "Marlborough, MA" }),
-  services: unconfirmed("Horários dos cultos", [
+  address: confirmed({ street: "221 Boston Post Rd East", unit: "Suite 130", city: "Marlborough, MA" }),
+  services: confirmed([
     { id: "domingo-manha", weekday: 0, start: "10:00" },
     { id: "domingo-noite", weekday: 0, start: "18:00" },
   ]),
@@ -24,7 +24,7 @@ export const church: Church = {
   // New place: venue: { street, city }. Place changed, address unknown: venue: null.
   exceptions: [],
 
-  contact: unconfirmed("WhatsApp ou telefone que alguém acompanha"),
+  contact: confirmed({ label: "Ligar para 978-417-9798", href: "tel:+19784179798" }),
   pastorWelcome: unconfirmed("Mensagem e retrato do pastor"),
 
   arrival: {

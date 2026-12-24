@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
-export const PAGES = ["/pt", "/pt/primeira-visita"];
-export const PREVIEW_PAGES = [...PAGES, "/pt/primeira-visita/ja-cheguei"];
+export const PAGES = ["/pt", "/pt/primeira-visita", "/pt/primeira-visita/ja-cheguei"];
+export const PREVIEW_PAGES = PAGES;
 
 export async function openPreview(page: Page) {
   await page.goto("/preview?chave=e2e-only-secret");

@@ -30,7 +30,15 @@ test("preview keeps unconfirmed values and says so", () => {
   expect(out.questions.map((q) => [q.id, q.answer, q.unconfirmed])).toEqual([["a", "Sim.", false], ["b", SECRET, true], ["c", null, true]]);
   expect(out.pending).toContain("Endereço");
 });
-test("the real public content has no address, schedule or phone until the church confirms", () => {
-  const json = JSON.stringify(resolveChurch(church, "public"));
-  expect(json).not.toMatch(/Boston Post|10:00|18:00/);
+test("the public site shows what the church confirmed and hides the rest", () => {
+  const out = resolveChurch(church, "public");
+  expect(out.schedule.venue).toEqual({ street: "221 Boston Post Rd East", unit: "Suite 130", city: "Marlborough, MA" });
+  expect(out.schedule.services.map((x) => x.start)).toEqual(["10:00", "18:00"]);
+  expect(out.contact.value?.href).toBe("tel:+19784179798");
+  expect(out.arrival).toEqual({ photo: { value: null, unconfirmed: false }, entrance: { value: null, unconfirmed: false }, parking: { value: null, unconfirmed: false }, accessible: { value: null, unconfirmed: false } });
+  expect(out.questions).toEqual([]);
+});
+test("Já cheguei needs something to look for", () => {
+  expect(resolveChurch(church, "public").hasArrival).toBe(true);
+  expect(resolveChurch({ ...church, address: confirmed({ street: "1 Test St", city: "X" }) }, "public").hasArrival).toBe(false);
 });

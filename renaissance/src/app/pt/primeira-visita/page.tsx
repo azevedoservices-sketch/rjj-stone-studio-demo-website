@@ -51,7 +51,7 @@ export default async function FirstVisit(props: Props) {
         <section className="arrive">
           <a className="wrap arrive-link" href={ARRIVAL}>
             <span className="arrive-title">Já cheguei</span>
-            <span className="arrive-text">Está do lado de fora? Veja a porta certa e onde estacionar.</span>
+            <span className="arrive-text">Está do lado de fora? Veja como encontrar a gente.</span>
           </a>
         </section>
       ) : null}

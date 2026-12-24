@@ -44,6 +44,7 @@ export function GatheringSummary({ site, gathering, also = [], now }: { site: Si
         <p className="where">
           {gathering ? null : <span className="when-label">Endereço habitual</span>}
           <span>{venue.street}</span>
+          {venue.unit ? <span>{venue.unit}</span> : null}
           <span>{venue.city}</span>
           <Flag show={site.unconfirmed.address && !gathering?.venueChanged} />
         </p>
@@ -54,7 +55,7 @@ export function GatheringSummary({ site, gathering, also = [], now }: { site: Si
         <p className="ask">
           <span>{missing}</span>
           <a className="button" href={contact?.href ?? site.instagram}>
-            {contact ? `Falar pelo ${contact.label}` : gathering || venue ? "Ver no Instagram da igreja" : "Ver horários no Instagram"}
+            {contact ? contact.label : gathering || venue ? "Ver no Instagram da igreja" : "Ver horários no Instagram"}
           </a>
         </p>
       ) : null}
@@ -77,6 +78,7 @@ export function Directions({ gathering, site }: { gathering: Gathering | null; s
           {directionLinks(venue).map((l) => (
             <li key={l.name}><a href={l.href}>Abrir no {l.name}</a></li>
           ))}
+          {site.contact.value ? <li><a href={site.contact.value.href}>{site.contact.value.label}</a></li> : null}
           <li><CopyButton text={formatVenue(venue)} /></li>
         </ul>
       </div>

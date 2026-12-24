@@ -188,13 +188,13 @@ html[data-returning]:not([data-still]) :is(.moon, .corona) { display: none; }
 .directions-address { font-size: 1.25em; font-weight: 500; line-height: 1.35; }
 .copy-status:not(:empty) { display: block; padding-bottom: 14px; color: var(--muted); }
 
-.arrive { background: var(--obsidian); color: var(--ivory); }
+.arrive { background: var(--white); }
 .arrive-link { display: grid; gap: 12px; padding-block: 48px; text-decoration: none; }
 .arrive-title { font-size: clamp(2.625rem, 1.4rem + 5.4vw, 6rem); font-weight: 600; font-stretch: 108%; letter-spacing: -0.035em; line-height: 1; }
 .arrive-link:hover .arrive-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
-.arrive-text { color: var(--muted-on-dark); max-width: 34ch; }
+.arrive-text { color: var(--muted); text-wrap: balance; max-width: 34ch; }
 
-.planner { background: var(--white); padding-block: clamp(72px, 9vw, 144px); }
+.planner { background: var(--ivory); padding-block: clamp(72px, 9vw, 144px); }
 .planner-grid { display: grid; gap: 40px 24px; }
 .planner legend { padding: 16px 0 12px; color: var(--muted); }
 .choice { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 0; cursor: pointer; line-height: 1.3; }
@@ -210,8 +210,11 @@ html[data-returning]:not([data-still]) :is(.moon, .corona) { display: none; }
 /* Já cheguei: read outdoors, one-handed, in sunlight. */
 .arrival { padding-block: clamp(16px, 3vw, 48px) 96px; display: grid; gap: 28px; }
 .arrival h2 { font-size: 1.625rem; }
+.look-for { container-type: inline-size; font-size: 1.1875rem; }
+.look-for .rows { margin-top: 28px; }
+.look-for-unit { margin: 4px 0 12px -0.04em; font-size: min(calc(100cqi / 4.7), 12rem); font-weight: 600; letter-spacing: -0.05em; line-height: 0.95; white-space: nowrap; }
 .arrival-steps section { padding-block: 22px; border-bottom: 1px solid var(--line); }
-.arrival-steps p { margin-top: 8px; font-size: 1.1875rem; }
+.arrival-steps p { margin-top: 14px; font-size: 1.1875rem; }
 .entrance { position: relative; overflow: hidden; margin-inline: calc(-1 * var(--gutter)); }
 .entrance img { display: block; width: 100%; height: auto; }
 .entrance-example { aspect-ratio: 4 / 3; background: var(--charcoal); color: var(--ivory); }
@@ -226,6 +229,8 @@ html[data-returning]:not([data-still]) :is(.moon, .corona) { display: none; }
 .footer-arc { position: absolute; left: 50%; top: 72px; width: calc(2 * var(--horizon)); aspect-ratio: 1; border-radius: 50%; translate: -50% 0; box-shadow: inset 0 1.5px 0 var(--ivory), 0 0 48px rgb(255 226 186 / 0.28); }
 .footer-body { position: relative; display: grid; gap: 32px 24px; padding-block: calc(72px + 10vw + 32px) 48px; }
 .footer-line { font-size: clamp(1.75rem, 1.2rem + 2vw, 3rem); font-weight: 600; font-stretch: 108%; letter-spacing: -0.03em; line-height: 1.05; }
+.footer-call { display: flex; align-items: center; width: fit-content; min-height: 48px; margin-top: 8px; color: var(--ivory); white-space: nowrap; }
+.footer address, .look-for p, .directions-address { text-wrap: balance; }
 .footer address { font-style: normal; color: var(--muted-on-dark); }
 .footer nav { display: grid; grid-template-columns: 1fr 1fr; }
 .footer nav a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: none; }
@@ -251,7 +256,8 @@ html[data-returning]:not([data-still]) :is(.moon, .corona) { display: none; }
   .arrival { grid-template-columns: repeat(12, 1fr); column-gap: 24px; }
   .arrival > h1, .arrival > p { grid-column: 1 / -1; max-width: none; }
   .entrance { grid-column: 1 / 8; margin-inline: 0; }
-  .arrival-steps { grid-column: 8 / -1; }
+  .look-for { grid-column: 1 / 8; }
+  .arrival-steps { grid-column: 9 / -1; }
   .footer-body > :nth-child(1) { grid-column: 1 / 6; }
   .footer-body > :nth-child(2) { grid-column: 7 / 10; }
   .footer-body > :nth-child(3) { grid-column: 10 / -1; grid-template-columns: 1fr; }

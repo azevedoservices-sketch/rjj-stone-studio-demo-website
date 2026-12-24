@@ -9,7 +9,7 @@ const ASSUMED_MINUTES = 120;
 const LOOKAHEAD_DAYS = 60;
 const DAY_MS = 86_400_000;
 
-export type Venue = { street: string; city: string };
+export type Venue = { street: string; unit?: string; city: string };
 
 export type Service = {
   id: string;

@@ -65,14 +65,11 @@ test("hero: headline, place and both actions are in the first screen, clear of t
   expect(m.size).toBeGreaterThanOrEqual(m.wide ? 80 : 42);
 });
 
-test("the town name stays on one line", async ({ page }) => {
-  for (const path of PAGES) {
-    await page.goto(path);
-    const lines = await page.locator(".place").evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
-    expect(lines).toBeLessThan(1.5);
-    const spill = await page.locator(".place").evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right - el.getBoundingClientRect().right; });
-    expect(spill).toBeLessThanOrEqual(0);
-  }
+test("the suite number stays on one line inside its column", async ({ page }) => {
+  await page.goto("/pt/primeira-visita/ja-cheguei");
+  await page.evaluate(() => document.fonts.ready);
+  const spill = await page.locator(".look-for-unit").evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right - el.getBoundingClientRect().right; });
+  expect(spill).toBeLessThanOrEqual(0);
 });
 
 test("200% text still fits", async ({ page }) => {

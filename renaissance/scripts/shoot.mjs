@@ -33,10 +33,8 @@ for (const mode of ["public", "preview"]) {
     await page.goto(`${base}/pt/primeira-visita`);
     await shot("visita-fold");
     await shot("visita-full", { fullPage: true });
-    if (mode === "preview") {
-      await page.goto(`${base}/pt/primeira-visita/ja-cheguei`);
-      await shot("cheguei-full", { fullPage: true });
-    }
+    await page.goto(`${base}/pt/primeira-visita/ja-cheguei`);
+    await shot("cheguei-full", { fullPage: true });
     await ctx.close();
   }
 }
