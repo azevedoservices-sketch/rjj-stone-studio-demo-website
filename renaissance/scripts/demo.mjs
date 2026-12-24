@@ -35,7 +35,8 @@ for (const [id, path] of Object.entries(views)) {
     for (const b of document.querySelectorAll("button")) b.dataset.copy = "";
     return document.body.innerHTML;
   }, { views });
-  parts.push(`<div data-view id="${id}"${id === "inicio" ? "" : " hidden"}>${html}</div>`);
+  const inlined = html.replace(/src="\/([\w-]+\.webp)"/g, (_, f) => `src="data:image/webp;base64,${readFileSync(`public/${f}`).toString("base64")}"`);
+  parts.push(`<div data-view id="${id}"${id === "inicio" ? "" : " hidden"}>${inlined}</div>`);
 }
 const fontClass = await page.evaluate(() => document.documentElement.className);
 await browser.close();

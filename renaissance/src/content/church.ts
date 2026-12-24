@@ -15,6 +15,13 @@ export const church: Church = {
   facebook: "https://www.facebook.com/RenaissanceChurchOfficial",
   youtube: "https://www.youtube.com/@RenaissanceChurchOfficial",
 
+  // Title and speaker as printed on the church's own YouTube cover, where the photo comes from.
+  message: confirmed({
+    title: "Movidos por Fé",
+    speaker: "Pr. Moabe Azevedo",
+    href: "https://www.youtube.com/watch?v=tS68RZPf0oQ",
+    photo: { src: "/movidos-por-fe.webp", alt: "Pr. Moabe Azevedo pregando na Renaissance Church", width: 616, height: 720 },
+  }),
   address: confirmed({ street: "221 Boston Post Rd East", unit: "Suite 130", city: "Marlborough, MA" }),
   services: confirmed([
     { id: "domingo-manha", weekday: 0, start: "10:00" },

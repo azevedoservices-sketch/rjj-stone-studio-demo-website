@@ -26,7 +26,7 @@ function Copy({ site, gathering, now, echo }: Props & { echo?: boolean }) {
         ) : null}
         <p className="actions">
           <a className="button" href={VISIT}>Planeje sua visita</a>
-          <a className="link" href={site.youtube}>Assistir a uma mensagem</a>
+          <a className="link" href={site.message.value?.href ?? site.youtube}>Assistir a uma mensagem</a>
         </p>
       </div>
     </div>
@@ -60,7 +60,7 @@ function WindowLight() {
 }
 
 /**
- * RECOMEÇO. A dark disc covers a light one; scrolling moves the dark disc away
+ * RECOMEÇO. The church's own round logo covers a disc of light; scrolling moves the logo away
  * and the light opens over the page. The copy exists twice, once for the dark
  * and once for the light, so letters change colour exactly where light falls and
  * contrast never drops. The second copy is hidden from assistive technology.
@@ -74,7 +74,7 @@ export function Opening(props: Props) {
         <Copy {...props} />
         <div className="opening-light" aria-hidden="true" inert>
           <WindowLight />
-          <div className="moon" />
+          <img className="moon" src="/logo.webp" alt="" width={388} height={388} />
           <Copy {...props} echo />
         </div>
       </div>

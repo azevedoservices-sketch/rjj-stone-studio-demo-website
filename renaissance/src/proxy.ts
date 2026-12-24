@@ -23,4 +23,4 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|og.png|icon.svg).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|.*\\.webp|og.png|icon.svg).*)"] };

@@ -25,6 +25,8 @@ export type Church = {
   instagram: string;
   facebook: string;
   youtube: string;
+  /** One message from the archive. Never described as the latest. */
+  message: Fact<{ title: string; speaker: string; href: string; photo: Photo }>;
   address: Fact<Venue>;
   services: Fact<Service[]>;
   exceptions: Exception[];
@@ -56,6 +58,7 @@ export function resolveChurch(church: Church, audience: Audience) {
   const address = show(church.address);
   const services = show(church.services);
   const contact = show(church.contact);
+  const message = show(church.message);
   const pastorWelcome = show(church.pastorWelcome);
   const arrival = {
     photo: show(church.arrival.photo),
@@ -84,6 +87,7 @@ export function resolveChurch(church: Church, audience: Audience) {
     preview,
     schedule,
     contact,
+    message,
     pastorWelcome,
     arrival,
     /** Já cheguei only exists when it can tell someone where to go. */

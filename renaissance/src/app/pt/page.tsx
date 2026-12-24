@@ -14,6 +14,7 @@ export default async function Home() {
   const { site, now } = await getSite();
   const { gathering, alsoThatDay, cancelled } = nextGathering(site.schedule, now);
   const hasPlace = Boolean(gathering ? gathering.venue : site.schedule.venue);
+  const message = site.message.value;
   const welcome = site.pastorWelcome;
   return (
     <>
@@ -60,10 +61,19 @@ export default async function Home() {
         <section className="message" aria-labelledby="t-assistir">
           <div className="wrap message-body">
             <h2 id="t-assistir">Uma mensagem para o seu momento.</h2>
-            <p>
-              Se preferir, comece ouvindo. As mensagens da igreja estão no YouTube.{" "}
-              <a className="link" href={site.youtube}>Assistir no YouTube</a>
-            </p>
+            {message ? <img src={message.photo.src} alt={message.photo.alt} width={message.photo.width} height={message.photo.height} loading="lazy" /> : null}
+            <div className="message-text">
+              {message ? (
+                <>
+                  <h3>{message.title}</h3>
+                  <p>{message.speaker}</p>
+                </>
+              ) : null}
+              <p className="actions">
+                {message ? <a className="button" href={message.href}>Assistir no YouTube</a> : null}
+                <a className="link" href={site.youtube}>Ver todas as mensagens</a>
+              </p>
+            </div>
           </div>
         </section>
 

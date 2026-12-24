@@ -16,7 +16,6 @@ export function Entrance({ photo }: { photo: Site["arrival"]["photo"] }) {
     const { src, alt, width, height, door } = photo.value;
     return (
       <figure className="entrance">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={alt} width={width} height={height} fetchPriority="high" />
         <DoorMarker {...door} />
         <Flag show={photo.unconfirmed} />

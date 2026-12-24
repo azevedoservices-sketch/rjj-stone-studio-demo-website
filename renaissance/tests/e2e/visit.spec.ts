@@ -148,3 +148,12 @@ test("security headers are present", async ({ request }) => {
   expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
   expect(h["x-content-type-options"]).toBe("nosniff");
 });
+
+test("the church's logo is the eclipse and the message photo loads", async ({ page }) => {
+  await page.goto("/pt");
+  const logo = await page.locator("img.moon").evaluate((i) => { const r = i.getBoundingClientRect(); return [r.left, innerWidth - r.right]; });
+  for (const room of logo) expect(room).toBeGreaterThan(8);
+  await page.locator(".message img").scrollIntoViewIfNeeded();
+  for (const s of ["img.moon", ".message img"]) await expect.poll(() => page.locator(s).evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(300);
+  await expect(page.getByRole("link", { name: "Assistir no YouTube" })).toHaveAttribute("href", "https://www.youtube.com/watch?v=tS68RZPf0oQ");
+});

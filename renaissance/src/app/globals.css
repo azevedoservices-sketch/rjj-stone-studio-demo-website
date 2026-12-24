@@ -74,7 +74,8 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
 .opening { background: var(--ivory); color: var(--ivory); }
 .opening-stage {
   --r: min(33vw, 14svh);
-  --cx: 72vw;
+  /* The logo is never cropped. */
+  --cx: min(72vw, 100vw - var(--r) - 16px);
   position: relative; display: flex; flex-direction: column; min-height: 100svh; overflow: hidden;
   background: var(--obsidian);
 }
@@ -97,14 +98,14 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
 }
 .moon, .corona { position: absolute; left: var(--cx); top: calc(var(--cap) + var(--r)); width: calc(2 * var(--r)); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; }
 /* Slightly small and off centre: the rim is thickest at the lower right. */
-.moon { background: var(--obsidian); scale: 0.985; margin: -1.5px 0 0 -2px; }
+.moon { height: auto; scale: 0.985; margin: -1.5px 0 0 -2px; }
 .corona { box-shadow: 6px 8px 60px 2px rgb(255 226 186 / 0.38), 2px 3px 14px 0 rgb(255 226 186 / 0.5); }
 
 .opening-light { background: linear-gradient(#e2dacb, #e9e3d7 50%, var(--ivory) 96%); }
 .window-light { position: absolute; right: -6vw; top: calc(var(--cap) + 10px); width: 104vw; height: auto; }
 
 @media (min-width: 900px) {
-  .opening-stage { --r: min(23vw, 34svh); --cx: 73vw; }
+  .opening-stage { --r: min(19vw, 30svh); --cx: 73vw; }
   .opening-text { width: calc((100% - 11 * 24px) * 5 / 12 + 4 * 24px); }
   .opening-copy { padding-top: 32px; padding-bottom: clamp(48px, 9svh, 96px); }
   .opening-sub { font-size: 1.375rem; }
@@ -167,8 +168,9 @@ html[data-returning]:not([data-still]) :is(.moon, .corona) { display: none; }
 .message { background: var(--white); padding-block: clamp(72px, 10vw, 160px); }
 .message-body { display: grid; gap: 24px; }
 .message h2 { font-size: min(clamp(2.625rem, 1.2rem + 6.4vw, 7.5rem), 12vw); letter-spacing: -0.045em; line-height: 0.96; max-width: 13ch; }
-.message p { max-width: 36ch; }
-.message .link { display: flex; width: fit-content; margin-top: 8px; }
+.message img { display: block; width: calc(100% + 2 * var(--gutter)); max-width: none; height: auto; margin-inline: calc(-1 * var(--gutter)); aspect-ratio: 1; object-fit: cover; object-position: 60% 12%; }
+.message h3 { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3.25rem); letter-spacing: -0.03em; line-height: 1.05; }
+.message-text > p:not(.actions) { margin-top: 8px; color: var(--muted); }
 
 .steps { padding-block: clamp(72px, 10vw, 160px); }
 .rows { border-top: 1px solid var(--obsidian); margin-top: 28px; }
@@ -248,7 +250,8 @@ html[data-returning]:not([data-still]) :is(.moon, .corona) { display: none; }
   .directions .rows { margin-top: 28px; }
   .message-body { grid-template-columns: repeat(12, 1fr); gap: 40px 24px; }
   .message h2 { grid-column: 1 / -1; }
-  .message p { grid-column: 7 / -1; }
+  .message img { grid-column: 1 / 7; width: 100%; margin: 0; aspect-ratio: 616 / 720; max-height: 860px; }
+  .message-text { grid-column: 7 / -1; align-self: end; padding-left: 24px; }
   .arrive-link { grid-template-columns: repeat(12, 1fr); column-gap: 24px; align-items: end; padding-block: 72px; }
   .arrive-title { grid-column: 1 / 7; }
   .arrive-text { grid-column: 7 / -1; }
