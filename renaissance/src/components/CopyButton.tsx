@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text, labels }: { text: string; labels: { copy: string; copied: string; failed: string } }) {
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
   async function copy() {
     try {
@@ -13,9 +13,9 @@ export function CopyButton({ text }: { text: string }) {
   }
   return (
     <>
-      <button type="button" onClick={copy}>Copiar endereço</button>
+      <button type="button" onClick={copy}>{labels.copy}</button>
       <span role="status" className="copy-status">
-        {state === "done" ? "Endereço copiado" : state === "failed" ? `Não deu para copiar. O endereço é ${text}` : ""}
+        {state === "done" ? labels.copied : state === "failed" ? labels.failed.replace("{address}", text) : ""}
       </span>
     </>
   );

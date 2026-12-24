@@ -28,7 +28,7 @@ export function Entrance({ photo }: { photo: Site["arrival"]["photo"] }) {
       <DoorMarker x={0.7} y={0.27} />
       <figcaption>
         <Flag show need="Foto da entrada vista do estacionamento" />
-        <span>Exemplo da marcação. Este não é o prédio e a posição não é real.</span>
+        <span lang="pt-BR">Exemplo da marcação. Este não é o prédio e a posição não é real.</span>
       </figcaption>
     </figure>
   );

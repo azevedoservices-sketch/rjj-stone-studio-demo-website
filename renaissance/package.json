@@ -1,6 +1,7 @@
 {
   "name": "renaissance-church",
   "private": true,
+  "type": "module",
   "version": "0.1.0",
   "engines": {
     "node": ">=22"
@@ -12,20 +13,40 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run tests/unit",
-    "e2e": "playwright test",
+    "e2e": "playwright test --trace off",
     "perf": "node scripts/perf.mjs",
-    "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run e2e"
+    "check": "npm run typecheck && npm run lint && npm test && npm run test:db && npm run build && npm run e2e",
+    "seed": "payload run scripts/seed.ts",
+    "migrate": "payload migrate",
+    "cms:types": "payload generate:types && payload generate:importmap",
+    "test:db": "vitest run tests/db"
   },
   "dependencies": {
+    "@payloadcms/db-postgres": "3.97.0",
+    "@payloadcms/email-nodemailer": "3.97.0",
+    "@payloadcms/next": "3.97.0",
+    "@payloadcms/translations": "3.97.0",
+    "@payloadcms/ui": "3.97.0",
+    "graphql": "16.15.0",
+    "gsap": "3.15.1",
     "next": "16.5.3",
+    "nodemailer": "11.1.0",
+    "payload": "3.97.0",
+    "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "server-only": "0.0.1"
+    "server-only": "0.0.1",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@fontsource-variable/archivo": "5.3.1",
+    "@fontsource/instrument-serif": "5.3.1",
     "@playwright/test": "1.63.0",
+    "@tailwindcss/postcss": "4.3.5",
     "@types/node": "22.20.8",
+    "@types/nodemailer": "8.0.2",
+    "@types/qrcode": "1.5.6",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "chrome-launcher": "1.2.3",
@@ -33,10 +54,11 @@
     "eslint-config-next": "16.5.3",
     "lighthouse": "13.9.1",
     "rolldown": "1.6.0",
+    "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
   },
   "overrides": {
-    "playwright-core": "1.63.0"
+    "dompurify": "3.5.2"
   }
 }

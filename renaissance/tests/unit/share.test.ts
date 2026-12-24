@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { formatDate, formatTime, formatVenue, relativeDay } from "@/lib/format";
 import { directionLinks, whatsappShare } from "@/lib/links";
+import { pt } from "@/i18n/pt";
 import { toIcs } from "@/lib/ics";
 import { findGathering, type Schedule } from "@/lib/schedule";
 
@@ -31,7 +32,7 @@ test("WhatsApp text carries date, time, address and invitation link", () => {
   expect(text).toContain("https://x.test/pt/primeira-visita?convite=manha-2026-12-27");
 });
 test("calendar file is valid, in UTC, escaped and without an invented end time", () => {
-  const ics = toIcs(g, "https://x.test", now);
+  const ics = toIcs(g, "https://x.test", now, pt.visit);
   expect(ics).toContain("DTSTART:20261227T150000Z\r\n");
   expect(ics).toContain("LOCATION:1 Test St\\, Ste 2\\, Marlborough\\, MA\r\n");
   expect(ics).not.toContain("DTEND");
@@ -40,5 +41,5 @@ test("calendar file is valid, in UTC, escaped and without an invented end time",
 });
 test("a cancelled gathering is cancelled in the calendar too", () => {
   const c = findGathering({ ...s, exceptions: [{ serviceId: "manha", date: "2026-12-27", cancelled: true }] }, "manha-2026-12-27", now)!;
-  expect(toIcs(c, "https://x.test", now)).toContain("STATUS:CANCELLED");
+  expect(toIcs(c, "https://x.test", now, pt.visit)).toContain("STATUS:CANCELLED");
 });

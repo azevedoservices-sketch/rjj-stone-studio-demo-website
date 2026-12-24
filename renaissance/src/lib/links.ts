@@ -1,11 +1,12 @@
-import { formatVenue, formatWhen } from "./format";
+import { en } from "@/i18n/en";
+import { es } from "@/i18n/es";
+import { pt } from "@/i18n/pt";
+import { fill, formatVenue, formatWhen } from "./format";
+import { href, type Lang } from "./routes";
 import type { Gathering, Venue } from "./schedule";
 
-export const HOME = "/pt";
-export const VISIT = "/pt/primeira-visita";
-export const ARRIVAL = "/pt/primeira-visita/ja-cheguei";
-export const calendarPath = (id: string) => `${VISIT}/calendario/${id}`;
-export const invitePath = (id: string) => `${VISIT}?convite=${id}`;
+export const calendarPath = (id: string, lang: Lang = "pt") => `/calendario/${id}${lang === "pt" ? "" : `?lang=${lang}`}`;
+export const invitePath = (id: string, lang: Lang = "pt") => `${href(lang, "visit")}?convite=${id}`;
 
 export function directionLinks(venue: Venue) {
   const to = encodeURIComponent(formatVenue(venue));
@@ -16,12 +17,15 @@ export function directionLinks(venue: Venue) {
   ];
 }
 
-export function whatsappShare(g: Gathering, origin: string) {
+export function whatsappShare(g: Gathering, origin: string, lang: Lang = "pt") {
+  const t = { pt, en, es }[lang].visit;
   const text = [
-    "Quer ir comigo à Renaissance Church?",
-    `Culto: ${formatWhen(g)}`,
-    g.venue && `Endereço: ${formatVenue(g.venue)}`,
-    origin + invitePath(g.id),
+    t.inviteText,
+    fill(t.inviteWhen, { when: formatWhen(g, lang) }),
+    g.venue && fill(t.inviteWhere, { where: formatVenue(g.venue) }),
+    origin + invitePath(g.id, lang),
   ].filter(Boolean).join("\n");
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
+
+export const watchUrl = (videoId: string) => `https://www.youtube.com/watch?v=${videoId}`;

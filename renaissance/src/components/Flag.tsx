@@ -2,8 +2,8 @@
 export function Flag({ show, need }: { show: boolean; need?: string }) {
   if (!show) return null;
   return (
-    <span className="flag">
-      <b lang="en">Needs confirmation</b>
+    <span className="flag" lang="pt-BR">
+      <b>Precisa de confirmação</b>
       {need ? <span>{need}</span> : null}
     </span>
   );

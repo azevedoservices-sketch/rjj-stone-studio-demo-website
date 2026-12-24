@@ -1,0 +1,237 @@
+import { expect, test } from "@playwright/test";
+import { openPreview, PUBLIC, scrollToShare } from "./helpers";
+
+test("public pages carry confirmed facts only, even in their source", async ({ page, request }) => {
+  for (const path of PUBLIC.slice(0, -1)) {
+    const html = await (await request.get(path)).text();
+    expect(html, path).toContain("Suite 130");
+    expect(html, path).not.toMatch(/Precisa de confirmação|Café de Pastores|reservado\/|Onde posso estacionar|Uma família para pertencer|orar por você/);
+  }
+  await page.goto("/pt");
+  await expect(page.locator(".flag, .preview-bar")).toHaveCount(0);
+});
+
+test("every link on every public page goes somewhere real", async ({ page, request }) => {
+  const seen = new Set<string>(), queue = ["/pt"], bad: string[] = [];
+  while (queue.length) {
+    const path = queue.shift()!;
+    if (seen.has(path)) continue;
+    seen.add(path);
+    const res = await request.get(path);
+    if (!res.ok()) { bad.push(`${path} ${res.status()}`); continue; }
+    if (!res.headers()["content-type"]?.includes("html")) continue;
+    await page.goto(path);
+    for (const href of await page.locator("a").evaluateAll((a) => a.map((x) => x.getAttribute("href") ?? ""))) {
+      if (href.startsWith("/")) queue.push(href.split("#")[0]);
+      else if (href.startsWith("#")) { if (href === "#" || !(await page.locator(href).count())) bad.push(`${path} ${href}`); }
+      else if (!/^(https:\/\/(www\.youtube\.com|www\.instagram\.com|www\.facebook\.com|www\.google\.com|maps\.apple\.com|waze\.com|wa\.me)\/|tel:\+?\d+$)/.test(href)) bad.push(`${path} ${href}`);
+    }
+  }
+  expect(bad).toEqual([]);
+  expect(seen.size).toBeGreaterThan(10);
+});
+
+test("what is not ready is not there: forms, English, Spanish, about, live", async ({ request }) => {
+  for (const p of ["/en", "/es", "/pt/oracao", "/pt/conectar", "/pt/sobre", "/pt/ao-vivo", "/pt/eventos", "/pt/privacidade", "/pt/mensagens/cafe-de-pastores", "/reservado/congregacao.webp", "/admin"]) expect((await request.get(p)).status(), p).toBe(404);
+  for (const kind of ["oracao", "conexao"]) expect((await request.post(`/enviar/${kind}`, { data: { text: "x" }, headers: { origin: new URL(test.info().project.use.baseURL!).origin } })).status()).toBe(503);
+});
+
+test("private preview needs the key, shows three languages and can be left", async ({ page, request }) => {
+  for (const q of ["", "?chave=wrong", "?chave="]) expect((await request.get(`/preview${q}`)).status()).toBe(404);
+  await openPreview(page);
+  await page.goto("/pt/primeira-visita");
+  await page.locator("footer").getByRole("link", { name: "English" }).click();
+  await expect(page).toHaveURL("/en/visit");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
+  await page.goto("/en");
+  await page.getByRole("link", { name: "Sair da prévia" }).click();
+  await expect(page.locator(".preview-bar")).toHaveCount(0);
+});
+
+test("menu: opens, traps focus, closes with Escape and gives focus back", async ({ page }) => {
+  await page.goto("/pt");
+  const open = page.getByRole("button", { name: "Menu" });
+  await open.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  for (let i = 0; i < 14; i++) { await page.keyboard.press("Tab"); expect(await page.evaluate(() => document.activeElement === document.body || Boolean(document.activeElement?.closest("dialog")))).toBe(true); }
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(open).toBeFocused();
+  await open.click();
+  await dialog.getByRole("link", { name: "Mensagens" }).click();
+  await expect(page).toHaveURL("/pt/mensagens");
+});
+
+test("skip link and visible focus", async ({ page }) => {
+  await page.goto("/pt");
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Pular para o conteúdo" });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  const plan = page.locator(".hero-actions .btn");
+  for (let i = 0; i < 8 && !(await plan.evaluate((b) => b === document.activeElement)); i++) await page.keyboard.press("Tab");
+  await expect(plan).toBeFocused();
+  await expect(plan).toHaveCSS("outline-style", "solid");
+});
+
+test("video: nothing from YouTube until play is pressed, then the private player opens", async ({ page }) => {
+  const youtube: string[] = [];
+  await page.route(/youtube|ytimg|google/, (r) => { youtube.push(r.request().url()); return r.fulfill({ contentType: "text/html", body: "<title>player</title>" }); });
+  await page.goto("/pt/mensagens/movidos-por-fe");
+  await page.waitForLoadState("networkidle");
+  expect(youtube).toEqual([]);
+  await page.getByRole("button", { name: "Assistir agora" }).click();
+  await expect(page.locator("iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/tS68RZPf0oQ\?/);
+  await expect.poll(() => youtube.length).toBeGreaterThan(0);
+  expect(youtube.every((u) => new URL(u).host === "www.youtube-nocookie.com")).toBe(true);
+  await expect(page.getByRole("link", { name: "Abrir no YouTube" })).toBeVisible();
+});
+
+test("library: search without accents, filter, empty result and clear", async ({ page }) => {
+  await page.goto("/pt/mensagens");
+  const items = page.locator(".library-list li");
+  await expect(items).toHaveCount(5);
+  await page.getByRole("searchbox").fill("presenca");
+  await expect(items).toHaveCount(2);
+  await page.getByRole("searchbox").fill("");
+  await page.getByRole("combobox", { name: /^Série/ }).selectOption("Uma Vida com Propósito");
+  await expect(items).toHaveCount(2);
+  await page.getByRole("searchbox").fill("zzz");
+  await expect(items).toHaveCount(0);
+  await page.locator(".library .btn").click();
+  await expect(items).toHaveCount(5);
+  await items.first().getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Movidos por Fé");
+});
+
+test("two taps from the home page to directions, all with the same address", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/pt");
+  await page.locator(".hero-actions .btn").click();
+  await expect(page).toHaveURL("/pt/primeira-visita");
+  await page.getByRole("link", { name: "Como chegar" }).first().click();
+  await expect(page.getByRole("link", { name: "Abrir no Waze" })).toBeInViewport();
+  const address = "221 Boston Post Rd East, Suite 130, Marlborough, MA";
+  for (const [app, host] of [["Google Maps", "www.google.com"], ["Apple Maps", "maps.apple.com"], ["Waze", "waze.com"]]) {
+    const url = new URL((await page.getByRole("link", { name: `Abrir no ${app}` }).getAttribute("href"))!);
+    expect(url.host).toBe(host);
+    expect([...url.searchParams.values()]).toContain(address);
+  }
+  await page.getByRole("button", { name: "Copiar endereço" }).click();
+  await expect(page.getByText("Endereço copiado")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Salvar no calendário" }).click()]);
+  expect(file.suggestedFilename()).toMatch(/\d{4}-\d\d-\d\d\.ics$/);
+  const invite = new URL((await page.getByRole("link", { name: "Convidar pelo WhatsApp" }).getAttribute("href"))!).searchParams.get("text")!.split("\n").at(-1)!;
+  await page.goto(invite);
+  await expect(page.getByText("Alguém convidou você para este culto.")).toBeVisible();
+});
+
+test("copy failure shows the address instead of pretending", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("blocked")) } }));
+  await page.goto("/pt/primeira-visita");
+  await page.getByRole("button", { name: "Copiar endereço" }).click();
+  await expect(page.getByText("Não deu para copiar")).toBeVisible();
+});
+
+test("old, broken and hostile invitations still lead to the next service", async ({ page }) => {
+  await page.goto("/pt/primeira-visita?convite=domingo-manha-2026-01-04");
+  await expect(page.getByText("já aconteceu")).toBeVisible();
+  for (const bad of ["nada", "<script>alert(1)</script>", "domingo-manha-2026-13-99"]) {
+    await page.goto(`/pt/primeira-visita?convite=${encodeURIComponent(bad)}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sua primeira visita");
+    await expect(page.locator(".when-time")).toHaveText(/^1[08]h$/);
+  }
+});
+
+test("first Sunday: buttons, keyboard and step count agree", async ({ page }) => {
+  await openPreview(page);
+  await page.goto("/pt/primeira-visita");
+  const status = page.locator(".journey-controls [role=status]");
+  await expect(status).toHaveText("Passo 1 de 7");
+  for (let i = 2; i <= 7; i++) { await page.getByRole("button", { name: "Próximo", exact: true }).click(); await expect(status).toHaveText(`Passo ${i} de 7`); }
+  await expect(page.getByRole("button", { name: "Próximo", exact: true })).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "Depois do culto" })).toBeInViewport();
+});
+
+test("planner reorders by keyboard, sends nothing and stores nothing", async ({ page }) => {
+  await openPreview(page);
+  await page.goto("/pt/primeira-visita");
+  await page.waitForLoadState("networkidle");
+  const stored = () => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie]));
+  const before = await stored(), sent: string[] = [];
+  page.on("request", (r) => sent.push(r.url()));
+  const box = page.getByRole("checkbox", { name: "Vou com crianças" });
+  await box.focus();
+  await page.keyboard.press("Space");
+  await expect(page.locator(".answer h3").first()).toHaveText("Meus filhos ficam comigo?");
+  await expect(page.locator(".answer")).toHaveCount(10);
+  expect([sent, await stored()]).toEqual([[], before]);
+});
+
+test("motion: the eclipse opens with the scroll, one sentence at a time, without moving the layout", async ({ page }) => {
+  await page.goto("/pt");
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "");
+  await page.evaluate(() => { (window as unknown as { cls: number }).cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries() as unknown as { value: number }[]) (window as unknown as { cls: number }).cls += e.value; }).observe({ type: "layout-shift", buffered: true }); });
+  const sun = () => page.locator(".hero-sun").evaluate((e) => e.getBoundingClientRect().width);
+  await scrollToShare(page, 0.02);
+  const start = await sun();
+  const height = await page.evaluate(() => document.querySelector(".hero")!.clientHeight / innerHeight);
+  await scrollToShare(page, (height - 1) * 0.95);
+  await expect.poll(sun, { timeout: 8000 }).toBeGreaterThan(start * 3);
+  await expect.poll(() => page.locator(".hero-pastor").evaluate((e) => Number(getComputedStyle(e).opacity))).toBeLessThan(0.05);
+  const top = await page.evaluate(() => (document.querySelector(".belong") as HTMLElement).offsetTop / innerHeight);
+  await scrollToShare(page, top + 0.01);
+  await expect.poll(() => page.locator(".belong p").evaluateAll((p) => p.filter((e) => Number(getComputedStyle(e).opacity) > 0.5).length)).toBe(1);
+  expect(await page.evaluate(() => (window as unknown as { cls: number }).cls)).toBeLessThan(0.05);
+});
+
+test("reduced motion: still, short and complete", async ({ browser, baseURL }, info) => {
+  const page = await browser.newPage({ viewport: info.project.use.viewport!, reducedMotion: "reduce" });
+  await page.goto(`${baseURL}/pt`);
+  await scrollToShare(page, 0.3);
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => ({ motion: "motion" in document.documentElement.dataset, running: document.getAnimations().length, extra: document.querySelector(".hero")!.clientHeight - document.querySelector(".hero-stage")!.clientHeight }))).toEqual({ motion: false, running: 0, extra: 0 });
+  for (const p of await page.locator(".belong p").all()) await expect(p).toBeVisible();
+  await page.close();
+});
+
+test("without JavaScript the whole visit still works", async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.goto(`${baseURL}/pt`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Um Lugar de Recomeços");
+  for (const p of await page.locator(".belong p").all()) await expect(p).toBeVisible();
+  await page.locator(".hero-actions .btn").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sua primeira visita");
+  await expect(page.getByText("Suite 130").first()).toBeVisible();
+  await page.goto(`${baseURL}/pt/mensagens`);
+  await expect(page.locator(".library-list li")).toHaveCount(5);
+  await page.close();
+});
+
+test("clean console, all photos load, page data describes the church", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("pageerror", (e) => errors.push(String(e)));
+  for (const path of PUBLIC.slice(0, -1)) {
+    await page.goto(path);
+    await page.locator("img").evaluateAll((list) => list.forEach((i) => { (i as HTMLImageElement).loading = "eager"; }));
+    await expect.poll(() => page.locator("img").evaluateAll((list) => list.filter((i) => !(i as HTMLImageElement).naturalWidth).length), path).toBe(0);
+  }
+  expect(errors).toEqual([]);
+  await page.goto("/pt");
+  const data = JSON.parse((await page.locator('script[type="application/ld+json"]').first().textContent())!);
+  expect(JSON.stringify(data)).toContain("221 Boston Post Rd East");
+  expect(await page.locator('meta[property="og:image"]').getAttribute("content")).toContain("/og.png");
+});
+
+test("security headers, and search engines stay out until the address is official", async ({ request }) => {
+  const h = (await request.get("/pt")).headers();
+  expect(h["content-security-policy"]).toMatch(/script-src 'self' 'nonce-.+' 'strict-dynamic';/);
+  expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(h["x-content-type-options"]).toBe("nosniff");
+  expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /");
+  expect(await (await request.get("/pt")).text()).toContain('content="noindex');
+});

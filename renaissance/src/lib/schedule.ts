@@ -30,9 +30,11 @@ export type Exception = {
   start?: string;
   /** null: the place changed but the new address is not known yet. */
   venue?: Venue | null;
+  /** The church confirmed this date, even if nothing changes. Clears a holiday warning. */
+  confirmed?: boolean;
 };
 
-export type Schedule = { services: Service[]; exceptions: Exception[]; venue: Venue | null };
+export type Schedule = { services: Service[]; exceptions: Exception[]; holidays?: { from: string; until: string }[]; venue: Venue | null };
 
 export type Gathering = {
   id: string;
@@ -44,6 +46,8 @@ export type Gathering = {
   cancelled: boolean;
   venue: Venue | null;
   venueChanged: boolean;
+  /** Usual hours, inside a holiday period, not confirmed for this date. */
+  holiday: boolean;
 };
 
 const wallClock = new Intl.DateTimeFormat("en-CA", {
@@ -94,6 +98,7 @@ function build(schedule: Schedule, service: Service, date: string, now: Date): G
     cancelled: change?.cancelled ?? false,
     venue: change?.venue === undefined ? schedule.venue : change.venue,
     venueChanged: change?.venue !== undefined,
+    holiday: !change && (schedule.holidays ?? []).some((h) => date >= h.from && date <= h.until),
   };
 }
 

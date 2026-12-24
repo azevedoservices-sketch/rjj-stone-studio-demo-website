@@ -8,6 +8,6 @@ const list = [q("a", ["sozinho"]), q("b", ["criancas"]), q("c", ["criancas", "fa
 test("no choice keeps the original order", () => expect(orderQuestions(list, []).map((x) => x.id)).toEqual(["a", "b", "c"]));
 test("chosen topics rise, nothing disappears", () => expect(orderQuestions(list, ["criancas", "familia"]).map((x) => x.id)).toEqual(["c", "b", "a"]));
 test("choices without an answer are not offered", () => {
-  expect(usefulTopics(list, false).map((t) => t.id)).toEqual(["sozinho", "familia", "criancas"]);
-  expect(usefulTopics([], true).map((t) => t.id)).toEqual(["conhecer"]);
+  expect(usefulTopics(list, false)).toEqual(["sozinho", "familia", "criancas"]);
+  expect(usefulTopics([], true)).toEqual(["conhecer"]);
 });

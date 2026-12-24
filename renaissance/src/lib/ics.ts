@@ -1,4 +1,6 @@
+import type { Dictionary } from "@/i18n/pt";
 import { formatVenue } from "./format";
+import type { Lang } from "./routes";
 import { invitePath } from "./links";
 import type { Gathering } from "./schedule";
 
@@ -19,7 +21,7 @@ function fold(line: string) {
   return [...out, current].join("\r\n");
 }
 
-export function toIcs(g: Gathering, origin: string, now: Date) {
+export function toIcs(g: Gathering, origin: string, now: Date, t: Dictionary["visit"], lang: Lang = "pt") {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -30,12 +32,13 @@ export function toIcs(g: Gathering, origin: string, now: Date) {
     `DTSTAMP:${stamp(now.toISOString())}`,
     `DTSTART:${stamp(g.startsAt)}`,
     g.endsAt && `DTEND:${stamp(g.endsAt)}`,
-    `SUMMARY:${escape("Culto na Renaissance Church")}`,
+    `SUMMARY:${escape(t.calendarName)}`,
     g.venue && `LOCATION:${escape(formatVenue(g.venue))}`,
-    `URL:${origin}${invitePath(g.id)}`,
-    `STATUS:${g.cancelled ? "CANCELLED" : "CONFIRMED"}`,
+    `URL:${origin}${invitePath(g.id, lang)}`,
+    g.holiday && `DESCRIPTION:${escape(t.calendarHoliday)}`,
+    `STATUS:${g.cancelled ? "CANCELLED" : g.holiday ? "TENTATIVE" : "CONFIRMED"}`,
     "END:VEVENT",
     "END:VCALENDAR",
     "",
-  ].filter((line) => line !== null).map(fold).join("\r\n");
+  ].filter((line): line is string => typeof line === "string").map(fold).join("\r\n");
 }

@@ -8,10 +8,10 @@ import { nextGathering } from "@/lib/schedule";
 const now = new Date("2026-12-24T12:00:00Z");
 function render(time: boolean, address: boolean, contact: boolean, exceptions: Church["exceptions"] = []) {
   const site = resolveChurch({
-    ...church, exceptions,
+    ...church, exceptions, holidays: [],
     services: time ? confirmed([{ id: "manha", weekday: 0, start: "10:00" }]) : unconfirmed("x"),
     address: address ? confirmed({ street: "1 Test St", city: "Marlborough, MA" }) : unconfirmed("x"),
-    contact: contact ? confirmed({ label: "Mandar WhatsApp", href: "https://wa.me/15555550100" }) : unconfirmed("x"),
+    contact: contact ? confirmed({ phone: "555-555-0100", href: "https://wa.me/15555550100" }) : unconfirmed("x"),
   }, "public");
   const { gathering } = nextGathering(site.schedule, now);
   return renderToStaticMarkup(<><GatheringSummary site={site} gathering={gathering} now={now} /><Directions site={site} gathering={gathering} /></>);
@@ -33,7 +33,7 @@ describe.each(bool.flatMap((t) => bool.flatMap((a) => bool.map((c) => [t, a, c] 
     if (c && !(t && a)) expect(html).toContain("https://wa.me/15555550100");
   });
   test("has no dead link and no preview marker", () => {
-    expect(html).not.toMatch(/href=""|href="#"|<a>|Needs confirmation/);
+    expect(html).not.toMatch(/href=""|href="#"|<a>|Precisa de confirmação/);
   });
 });
 

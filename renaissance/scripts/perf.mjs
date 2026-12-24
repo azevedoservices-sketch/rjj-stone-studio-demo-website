@@ -8,7 +8,7 @@ const chrome = await launch({ chromePath: chromium.executablePath(), chromeFlags
 const median = (a) => a.toSorted((x, y) => x - y)[Math.floor(a.length / 2)];
 const budget = { LCP: 2500, CLS: 0.1, TBT: 200, jsKB: 180 };
 let failed = false;
-for (const path of ["/pt", "/pt/primeira-visita"]) {
+for (const path of process.argv[3]?.split(",") ?? ["/pt", "/pt/primeira-visita", "/pt/mensagens"]) {
   const runs = [];
   for (let i = 0; i < 5; i++) {
     const { lhr } = await lighthouse(base + path, { port: chrome.port, onlyCategories: ["performance"], logLevel: "error" });

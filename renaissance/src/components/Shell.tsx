@@ -1,69 +1,125 @@
+import { pt } from "@/i18n/pt";
 import type { Site } from "@/lib/facts";
-import { formatVenue } from "@/lib/format";
-import { ARRIVAL, HOME, VISIT } from "@/lib/links";
+import { fill } from "@/lib/format";
+import { href, LOCALE, type RouteKey } from "@/lib/routes";
 import { Flag } from "./Flag";
+import { Menu } from "./Menu";
+
+export type Here = { key: RouteKey | null; item?: string };
+const LANG_NAMES = { pt: "Português", en: "English", es: "Español" };
+
+/** Only pages with something real to show. Direct addresses follow the same rule. */
+export function openPages(site: Site): RouteKey[] {
+  const p = site.preview;
+  const when: [RouteKey, boolean][] = [
+    ["visit", true], ["arrival", site.hasArrival], ["messages", site.messages.length > 0], ["live", p || site.live !== null],
+    ["community", p || site.community.length > 0], ["events", p || site.events.length > 0], ["connect", site.forms.connect.visible], ["prayer", site.forms.prayer.visible],
+    ["about", site.about.value !== null], ["contact", true], ["privacy", p || site.forms.connect.visible || site.forms.prayer.visible],
+  ];
+  return when.flatMap(([k, ok]) => (ok ? [k] : []));
+}
 
 export function PreviewBar({ site }: { site: Site }) {
   if (!site.preview) return null;
   return (
-    <aside className="preview-bar" aria-label="Private preview" lang="en">
-      <span>Private preview. {site.pending.length} items need confirmation.</span>
-      <a href="/preview?sair=1">Leave preview</a>
+    <aside className="preview-bar" aria-label="Prévia privada" lang="pt-BR">
+      <span>Prévia privada. {site.pending.length} itens precisam de confirmação.</span>
+      <a href="/preview?sair=1">Sair da prévia</a>
     </aside>
   );
 }
 
-export function Header({ site, here }: { site: Site; here?: "home" | "visit" | "arrival" }) {
+function Languages({ site, here }: { site: Site; here: Here }) {
+  if (site.languages.length < 2) return null;
   return (
-    <header className="header wrap">
-      <a className="wordmark" href={HOME} aria-current={here === "home" ? "page" : undefined}>Renaissance Church</a>
-      <nav aria-label="Principal">
-        <a className="wide-only" href={site.youtube}>Mensagens</a>
-        {here === "visit" && site.hasArrival ? (
-          <a className="nav-strong" href={ARRIVAL}>Já cheguei</a>
-        ) : (
-          <a className="nav-strong" href={VISIT}>Primeira Visita</a>
-        )}
-      </nav>
+    <nav className="langs" aria-label={site.t.language}>
+      {site.languages.map((l) => (
+        <a key={l} href={href(l, here.key ?? "home", here.item)} lang={LOCALE[l]} hrefLang={LOCALE[l]} aria-current={l === site.lang ? "true" : undefined}>
+          {LANG_NAMES[l]}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+export function Header({ site, here, over }: { site: Site; here: Here; over?: boolean }) {
+  const { t, lang } = site;
+  const link = (key: RouteKey, extra = "") => <a key={key} className={extra} href={href(lang, key)} aria-current={here.key === key && !here.item ? "page" : undefined}>{t.nav[key]}</a>;
+  const pages = openPages(site);
+  return (
+    <header className={`header wrap${over ? " header-over" : ""}`}>
+      <a className="skip" href="#conteudo">{t.skip}</a>
+      <a className="brand" href={href(lang, "home")} aria-current={here.key === "home" ? "page" : undefined}><img src="/logo.webp" alt="Renaissance Church" width={388} height={389} /></a>
+      <div className="header-end">
+        {site.live ? <a className="on-air" href={href(lang, "live")}>{t.live.on}</a> : null}
+        <nav className="main-nav" aria-label={t.mainNav}>
+          {link("messages", "wide-only")}
+          {here.key === "visit" && site.hasArrival ? link("arrival", "nav-strong") : link("visit", "wide-only")}
+        </nav>
+        <Menu label={t.menu} close={t.close}>
+          <nav aria-label={t.menu} className="menu-links">
+            {(["home", ...pages] as RouteKey[]).filter((k) => k !== "privacy").map((k) => link(k))}
+          </nav>
+          <Languages site={site} here={here} />
+        </Menu>
+      </div>
     </header>
   );
 }
 
-export function Footer({ site }: { site: Site }) {
+/** The three things a visitor needs, always within reach of the thumb. */
+export function MobileBar({ site }: { site: Site }) {
+  const { t, lang } = site;
+  return (
+    <nav className="bar" aria-label={t.shortcuts}>
+      <a href={href(lang, "visit")}>{t.bar.visit}</a>
+      <a href={href(lang, "messages")}>{t.bar.watch}</a>
+      {site.contact.value ? <a href={site.contact.value.href}>{t.bar.call}</a> : null}
+    </nav>
+  );
+}
+
+export function Footer({ site, here }: { site: Site; here: Here }) {
+  const { t, lang } = site;
   const { venue } = site.schedule;
   return (
     <footer className="footer">
-      <div className="footer-arc" aria-hidden="true" />
       <div className="wrap footer-body">
-        <p className="footer-line">Um Lugar de Recomeços</p>
         <address>
-          Renaissance Church<br />
-          {venue ? formatVenue(venue) : site.city}
+          <strong>Renaissance Church</strong><br />
+          {venue ? <>{venue.street}{venue.unit ? <>, {venue.unit}</> : null}<br />{venue.city}</> : site.city}
           <Flag show={site.unconfirmed.address} />
-          {site.contact.value ? <a className="footer-call" href={site.contact.value.href}>{site.contact.value.label}</a> : null}
+          {site.contact.value ? <a className="footer-call" href={site.contact.value.href}>{fill(t.call, site.contact.value)}</a> : null}
         </address>
-        <nav aria-label="Rodapé">
-          <a href={VISIT}>Primeira Visita</a>
-          <a href={site.youtube}>YouTube</a>
-          <a href={site.instagram}>Instagram</a>
-          <a href={site.facebook}>Facebook</a>
+        <nav aria-label={t.footerNav} className="footer-links">
+          {openPages(site).map((k) => <a key={k} href={href(lang, k)}>{t.nav[k]}</a>)}
         </nav>
+        <div>
+          <nav className="footer-links" aria-label={t.contact.social}>
+            <a href={site.youtube}>YouTube</a>
+            <a href={site.instagram}>Instagram</a>
+            <a href={site.facebook}>Facebook</a>
+          </nav>
+          <Languages site={site} here={here} />
+        </div>
       </div>
+      <p className="wrap footer-mark" lang="pt-BR">{pt.title.join(" ")}</p>
     </footer>
   );
 }
 
 /** Every page except the home page, which has its own opening. */
-export function Shell({ site, here, children }: { site: Site; here?: "visit" | "arrival"; children: React.ReactNode }) {
+export function Shell({ site, here, tone, children }: { site: Site; here: Here; tone?: "dark"; children: React.ReactNode }) {
   return (
     <>
       <PreviewBar site={site} />
-      <div className="cap">
+      <div className={`cap${tone ? " cap-dark" : ""}`}>
         <Header site={site} here={here} />
         <div className="cap-light" aria-hidden="true" />
       </div>
-      <main>{children}</main>
-      <Footer site={site} />
+      <main id="conteudo" className={tone ? "dark-page" : undefined}>{children}</main>
+      <Footer site={site} here={here} />
+      <MobileBar site={site} />
     </>
   );
 }
