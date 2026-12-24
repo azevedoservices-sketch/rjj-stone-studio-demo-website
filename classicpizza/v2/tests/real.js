@@ -1,6 +1,6 @@
 // real.js [dist folder]: does the film play in the situations a real phone meets?
 const ROOT=require('path').resolve(__dirname,'../..');require('fs').mkdirSync(ROOT+'/scratch',{recursive:true});
-const{chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const D=process.argv[2],only=process.argv[3]||'',IOS=process.argv[4]=='ios';
+const{chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');const D=path.resolve(process.argv[2])+"/",only=process.argv[3]||'',IOS=process.argv[4]=='ios';
 const T={'.html':'text/html','.jpg':'image/jpeg','.mp4':'video/mp4','.webm':'video/webm','.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json'};
 const serve=ranges=>new Promise(k=>{const s=http.createServer((q,r)=>{const u=q.url.split(/[?#]/)[0],f=D+(u=='/'?'index.html':u.slice(1));if(!fs.existsSync(f)){r.writeHead(404,{'content-type':'text/plain'});return r.end()}const b=fs.readFileSync(f),h={'content-type':T[path.extname(f)]||'text/plain'},m=ranges&&/bytes=(\d+)-(\d*)/.exec(q.headers.range||'');if(m){const a=+m[1],z=m[2]?+m[2]:b.length-1;r.writeHead(206,{...h,'accept-ranges':'bytes','content-range':`bytes ${a}-${z}/${b.length}`,'content-length':z-a+1});r.end(b.subarray(a,z+1))}else{r.writeHead(200,{...h,'content-length':b.length});r.end(b)}});s.listen(0,()=>k(s))});
 (async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']}),s1=await serve(true),s2=await serve(false);
