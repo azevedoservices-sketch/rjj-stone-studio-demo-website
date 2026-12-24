@@ -18,7 +18,12 @@ for n,s in enumerate(('tomato','alfredo','pesto','bbq','garlic')):i.paste(Image.
 MINI=web(i,58);i=Image.open(O+'media/tops.webp').convert('RGBA');MTOP=web(i.resize((i.width//4,i.height//4),Image.LANCZOS),50);print('inside the page',len(MINI)//1024,'KB pizzas',len(MTOP)//1024,'KB toppings')
 Q={k:json.load(open(V+f'render/out/track/{k}.json')) for k in('pan','oven','box') if os.path.exists(V+f'render/out/track/{k}.json')}
 js=open(V+'app.js',encoding='utf8').read().replace('/*QUADS*/{}',json.dumps(Q)).replace('/*MENU*/[]',open(V+'art/menu.json',encoding='utf8').read())
+# every word on the site has one name, used once, in both languages. A name used twice would quietly put the wrong words on a button
+import re,collections
+W=js[js.index('const T={'):js.index('\nconst LOC=')];W=re.sub(r'"(?:[^"\\]|\\.)*"','""',W);E,P=(re.findall(r'(?:^|[,{])(\w+):(?=["\[])',re.sub(r'\{[^{}]*\}','{}',x[x.index('{\n')+2:] if '{\n' in x else x),re.M) for x in W.split('\npt:'))
+bad=[k for L in(E,P) for k,n in collections.Counter(L).items() if n>1];assert not bad,'names used twice: %s'%bad;assert set(E)==set(P),'only in one language: %s'%(set(E)^set(P))
 h=open(V+'page.html',encoding='utf8').read().replace('{{js}}',js)
+miss=set(re.findall(r'data-t[ap]?="(\w+)"',h))-set(E);assert not miss,'words missing: %s'%miss;print(len(E),'labels, all unique, in both languages')
 for k,v in dict(favs=favs,mini=MINI,minitops=MTOP,f1=b(f(N+'shrikhand-latin-400-normal.woff2'),'font/woff2'),f2=b(f(N+'dm-sans-latin-wght-normal.woff2'),'font/woff2'),logo=b(f(A+'logo.png'),'image/png'),fav=b(f(V+'icon/icon-96.png'),'image/png'),pizza=b(f(V+'art/pizza2.webp'),'image/webp'),brick=b(f(V+'art/brick.webp'),'image/webp')).items():h=h.replace('{{%s}}'%k,v)
 assert '{{' not in h.replace('{{}}',''),h[h.index('{{'):][:80]
 open(O+'index.html','w',encoding='utf8').write(h);print(len(h)//1024,'KB page;',sum(os.path.getsize(x) for x in glob.glob(O+'media/*'))//1024,'KB media in',len(glob.glob(O+'media/*')),'files')

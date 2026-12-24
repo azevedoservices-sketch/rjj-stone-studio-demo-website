@@ -1,14 +1,16 @@
 """Finishing pass: heat shimmer at the oven, steam off the pizza, drifting flour, bloom, vignette and grade.
-usage: python3 post.py wide|tall indir outdir frames(a-b) [WxH]"""
+usage: python3 post.py wide|tall indir outdir frames(a-b) [WxH] [--fly]   (--fly: frames are film frames of the one-take version)"""
 import os;ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import sys, json, os, math
 import numpy as np
 from PIL import Image
 import cv2
+FLY = '--fly' in sys.argv
+sys.argv = [q for q in sys.argv if q != '--fly']
 mode, ind, outd = sys.argv[1:4]
 a, b = map(int, sys.argv[4].split('-'))
 HERE = ROOT+'/film/'
-T = json.load(open(HERE + f'track_{mode}.json'))
+T = json.load(open(HERE + (f'trackf_{mode}.json' if FLY else f'track_{mode}.json')))
 os.makedirs(outd, exist_ok=True)
 FPS = 24
 cv2.setNumThreads(1)
@@ -34,6 +36,8 @@ def fbm(w, h, seed, base=4, octv=5):
 
 N1, N2 = fbm(1024, 1024, 3), fbm(1024, 1024, 8)
 
+S1, S2 = (cv2.GaussianBlur(q, (0, 0), 16) for q in (N1, N2))
+
 def samp(N, u, v):
     return cv2.remap(N, ((u * 1023) % 1023).astype(np.float32), ((v * 1023) % 1023).astype(np.float32), cv2.INTER_LINEAR)
 
@@ -46,9 +50,11 @@ for f in range(a, b + 1):
     src = f'{ind}/{mode}_{f:04d}.png'
     im = np.asarray(Image.open(src).convert('RGB')).astype(np.float32) / 255
     H, W = im.shape[:2]
-    t = (f - 1) / FPS
+    t = ((T[f - 1][7] if FLY else f) - 1) / FPS      # where the action is
+    clk = (f - 1) / FPS if FLY else t               # how much film has passed: smoke and heat never go into slow motion
+    near = ease(2.7, 3.0, t) * (1 - ease(3.9, 4.6, t)) if FLY else 0
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    pz, pe, om, oe, ot, _, _ = T[f - 1]
+    pz, pe, om, oe, ot = T[f - 1][:5]
     lin = to_lin(im).astype(np.float32)
     # --- heat shimmer: only the air in front of and above the oven mouth
     amt = ease(1.9, 3.0, t) * (1 - ease(4.2, 4.7, t))
@@ -59,26 +65,48 @@ for f in range(a, b + 1):
         n = samp(N1, (xx - ocx) / ow * .35 + .5, (yy - ocy) / ow * .5 + t * .55) - .5
         n2 = samp(N2, (xx - ocx) / ow * .35, (yy - ocy) / ow * .5 + t * .7) - .5
         k = amt * m * ow * .007
+        if FLY and near > 0:                # up close the same heat bends the picture in broad, slow waves
+            u, v_ = (xx - ocx) / W, (yy - ocy) / W
+            b1, b2 = samp(S1, u * .30 + .5, v_ * .42 + clk * .30) - .5, samp(S2, u * .30, v_ * .42 + clk * .38) - .5
+            n, n2, k = n * (1 - near) + b1 * near, n2 * (1 - near) + b2 * near, k * (1 - near) + amt * m * W * .008 * near
         lin = cv2.remap(lin, xx + n * k * 2, yy + n2 * k, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    # --- steam: soft wisps that belong to the pizza and rise in screen space
-    st = ease(2.9, 3.6, t) * (1 - .45 * ease(5.2, 6.0, t))
-    if st > .01 and pz[2] > 0:
-        R = max(abs(pe[0] - pz[0]) * W, 4)
-        X, Y = (xx - pz[0] * W) / R, (yy - pz[1] * H) / R
-        top = ease(4.2, 5.6, t)           # 0 seen from the side, 1 seen from above
-        rise = 1.5 - .35 * top
-        col = np.zeros((H, W), np.float32)
-        for i in range(5):
-            ph = i * 1.7
-            cx = (-.62 + .31 * i) + .10 * np.sin(Y * 2.6 + t * 2.1 + ph) + .05 * np.sin(Y * 5.3 - t * 3 + ph * 2)
-            w = .11 + .13 * np.clip(-Y + .2, 0, 2)
-            env = np.clip((.18 + .25 * top - Y) / .35, 0, 1) * np.clip((Y + rise + .2 * math.sin(ph)) / 1.1, 0, 1)
-            col += np.exp(-((X - cx) / w) ** 2) * env * (.7 + .3 * math.sin(ph * 3))
-        tex = samp(N1, X * .22 + .3, Y * .16 + t * .34) * .6 + samp(N2, X * .5 + .1, Y * .3 + t * .5) * .4
-        d = np.clip(col * np.clip((tex - .34) * 2.6, 0, 1), 0, 1) * st * (.34 - .17 * top)
-        d = cv2.GaussianBlur(d, (0, 0), max(R * .025, 1))
-        warm = np.array([1., .93, .84], np.float32) * .78
-        lin = lin * (1 - d[..., None]) + warm * d[..., None]
+    # --- steam rising off the cheese: thin curling threads inside a soft haze, lit by the oven behind
+    if FLY:
+        st = ease(2.62, 3.05, t) * (1 - .62 * ease(3.7, 4.7, t)) * (1 - ease(4.9, 5.75, t))
+        if st > .01 and pz[2] > 0:
+            R = max(math.hypot((pe[0] - pz[0]) * W, (pe[1] - pz[1]) * H), 4)
+            X, Y = (xx - pz[0] * W) / R, (yy - pz[1] * H) / R
+            up = clk * .85
+            wx = samp(N1, X * .30 + .2, Y * .26 + up * .26 + 3) - .5
+            wy = samp(N2, X * .34 + .6, Y * .30 + up * .30 + 3) - .5
+            a1 = samp(N2, X * .30 + wx * .42 + .1, Y * .13 + wy * .16 + up * .22 + 3)
+            a2 = samp(N1, X * .52 + wx * .55 + .7, Y * .20 + wy * .22 + up * .34 + 3)
+            thread = np.clip(1 - np.abs(a1 * 2 - 1) * 3.2, 0, 1) ** 2 * .8 + np.clip(1 - np.abs(a2 * 2 - 1) * 4.2, 0, 1) ** 2 * .5
+            haze = np.clip((a1 * .6 + a2 * .4 - .38) * 2.2, 0, 1)
+            env = np.clip((.42 - Y) / .7, 0, 1) * np.clip((Y + 1.75) / 1.25, 0, 1) * np.exp(-(X / 1.02) ** 4)
+            d = np.clip(thread * .62 + haze * .42, 0, 1) * env * st * .50
+            d = cv2.GaussianBlur(d.astype(np.float32), (0, 0), max(R * .010, .6))
+            glow = np.array([1., .90, .78], np.float32) * .86
+            lin = lin * (1 - d[..., None] * .82) + glow * d[..., None]
+    else:
+        st = ease(2.9, 3.6, t) * (1 - .45 * ease(5.2, 6.0, t))
+        if st > .01 and pz[2] > 0:
+            R = max(abs(pe[0] - pz[0]) * W, 4)
+            X, Y = (xx - pz[0] * W) / R, (yy - pz[1] * H) / R
+            top = ease(4.2, 5.6, t)           # 0 seen from the side, 1 seen from above
+            rise = 1.5 - .35 * top
+            col = np.zeros((H, W), np.float32)
+            for i in range(5):
+                ph = i * 1.7
+                cx = (-.62 + .31 * i) + .10 * np.sin(Y * 2.6 + t * 2.1 + ph) + .05 * np.sin(Y * 5.3 - t * 3 + ph * 2)
+                w = .11 + .13 * np.clip(-Y + .2, 0, 2)
+                env = np.clip((.18 + .25 * top - Y) / .35, 0, 1) * np.clip((Y + rise + .2 * math.sin(ph)) / 1.1, 0, 1)
+                col += np.exp(-((X - cx) / w) ** 2) * env * (.7 + .3 * math.sin(ph * 3))
+            tex = samp(N1, X * .22 + .3, Y * .16 + t * .34) * .6 + samp(N2, X * .5 + .1, Y * .3 + t * .5) * .4
+            d = np.clip(col * np.clip((tex - .34) * 2.6, 0, 1), 0, 1) * st * (.34 - .17 * top)
+            d = cv2.GaussianBlur(d, (0, 0), max(R * .025, 1))
+            warm = np.array([1., .93, .84], np.float32) * .78
+            lin = lin * (1 - d[..., None]) + warm * d[..., None]
     # --- bloom from lamps, sign and oven
     lum = lin @ np.array([.21, .72, .07], np.float32)
     hi = lin * np.clip((lum - .62) / .38, 0, 1)[..., None]
@@ -96,6 +124,12 @@ for f in range(a, b + 1):
     out = np.clip(c, 0, 1)
     l = out @ np.array([.21, .72, .07], np.float32)          # a touch of crispness on luminance only
     out = np.clip(out + ((l - cv2.GaussianBlur(l, (0, 0), min(H, W) / 900)) * .55)[..., None], 0, 1)
+    if FLY:                                 # open tighter on the sign, then ease out to the full picture before the doors
+        z = 1.17 - .17 * ease(-.35, 1.25, clk)
+        if z > 1.0005:
+            out = np.clip(cv2.warpAffine(out, np.float32([[z, 0, W * .5 * (1 - z)], [0, z, H * (.40 if H > W else .42) * (1 - z)]]), (W, H), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE), 0, 1)
+    if FLY:
+        out[:, :2], out[:, -2:], out[:2], out[-2:] = out[:, 2:3], out[:, -3:-2], out[2:3], out[-3:-2]
     if len(sys.argv) > 5:
         w, h = map(int, sys.argv[5].split('x'))
         out = cv2.resize(out, (w, h), interpolation=cv2.INTER_LANCZOS4)

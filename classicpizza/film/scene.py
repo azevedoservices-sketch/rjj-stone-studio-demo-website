@@ -396,15 +396,17 @@ cd=bpy.data.cameras.new('cam');cam=bpy.data.objects.new('cam',cd);col.objects.li
 if not WIDE:cd.sensor_fit='VERTICAL';cd.sensor_height=36
 def animate():
     for f in range(0,END+3):
-        t=(f-1)/FPS;c=cam_state(t);cam.location=(0,c['y'],c['z']);cam.rotation_euler=(math.radians(90+c['pitch']),0,0);cd.lens=c['lens'];cd.shift_x=-c['sx'];cd.shift_y=c['sy'];cd.dof.focus_distance=c['focus']
+        t=(f-1)/FPS;c=cam_state(t);cam.location=(c.get('x',0),c['y'],c['z']);cam.rotation_euler=(math.radians(90+c['pitch']),0,math.radians(c.get('yaw',0)));cd.lens=c['lens'];cd.shift_x=-c['sx'];cd.shift_y=c['sy'];cd.dof.focus_distance=c['focus']
         cam.keyframe_insert('location',frame=f);cam.keyframe_insert('rotation_euler',frame=f)
         for q in('lens','shift_x','shift_y'):cd.keyframe_insert(q,frame=f)
-        cd.dof.keyframe_insert('focus_distance',frame=f)
+        cd.dof.keyframe_insert('focus_distance',frame=f);cd.dof.aperture_fstop=c.get('fstop',4.0);cd.dof.keyframe_insert('aperture_fstop',frame=f)
         for h,s in doors:
             a=ease(1.25,2.75,t)*math.radians(97)-math.radians(2.2)*math.sin(min(max((t-2.7)/.5,0),1)*math.pi);h.rotation_euler=(0,0,-s*a);h.keyframe_insert('rotation_euler',frame=f)
         x,y,z,ha,ti=peel_state(t);R=Matrix.Rotation(ha,4,'Z')@Matrix.Rotation(-ti,4,'Y');PEEL.location=(x,y,z);PEEL.rotation_euler=R.to_euler('XYZ',PEEL.rotation_euler);PEEL.keyframe_insert('location',frame=f);PEEL.keyframe_insert('rotation_euler',frame=f)
         # the pizza rides the peel, turning with it, and lands exactly as it sits on the website
         x,y,z,ha,ti=pizza_state(t);R=Matrix.Rotation(ha,4,'Z')@Matrix.Rotation(-ti,4,'Y')@Matrix.Rotation(-math.pi/2,4,'Z');PZ.location=(x,y,z);PZ.rotation_euler=R.to_euler('XYZ',PZ.rotation_euler);PZ.keyframe_insert('location',frame=f);PZ.keyframe_insert('rotation_euler',frame=f)
+FLY='--fly' in sys.argv
+if FLY:exec(open(HERE+'fly.py').read())
 animate()
 if os.path.exists(HERE+'chef.py') and '--nochef' not in sys.argv:exec(open(HERE+'chef.py').read())
 # ------------------------------------------------------------------ render
@@ -426,6 +428,7 @@ for a in sys.argv:
                 for n in m.node_tree.nodes:
                     if n.type=='BUMP':[m.node_tree.links.remove(k) for o in n.outputs for k in list(o.links)]
     if a=='--nodn':cy.use_denoising=False
+    if a.startswith('--pre='):cy.denoising_prefilter=a[6:]
     if a.startswith('--crop='):r.use_border=r.use_crop_to_border=True;r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=map(float,a[7:].split(','))
 frames=[]
 for q in sys.argv[5].split(','):
@@ -434,14 +437,19 @@ for q in sys.argv[5].split(','):
 from bpy_extras.object_utils import world_to_camera_view as wcv
 if '--track' in sys.argv:
     import json;T=[]
-    for f in range(1,END+1):
-        sc.frame_set(f);bpy.context.view_layer.update();q=[]
+    for f in range(1,142 if FLY else END+1):
+        sf=scene_frame(f) if FLY else f;sc.frame_set(int(sf),subframe=sf-int(sf));bpy.context.view_layer.update();q=[]
         for p in(PZ.location,PZ.location+Vector((PR,0,0)),Vector((0,OY,1.1)),Vector((.74,OY,1.22)),Vector((0,OY,1.22)),Vector((0,TY,CZ)),Vector((PR,TY,CZ))):
             v=wcv(sc,cam,p);q.append([round(v.x,5),round(1-v.y,5),round(v.z,4)])
-        T.append(q)
-    json.dump(T,open(HERE+'track_%s.json'%mode,'w'));sys.exit()
+        T.append(q+[sf] if FLY else q)
+    if FLY:
+        C=[]
+        for f in range(1,142):sf=scene_frame(f);sc.frame_set(int(sf),subframe=sf-int(sf));C.append([*cam.matrix_world.translation,*cam.rotation_euler,cd.lens])
+        json.dump(C,open('/tmp/claude-0/s/081203327826/scratchpad/film/cam_%s.json'%mode,'w'))
+    json.dump(T,open(HERE+('trackf_%s.json' if FLY else 'track_%s.json')%mode,'w'));sys.exit()
 import time
 for f in frames:
     p=f'{sys.argv[2]}/{mode}_{f:04d}.png'
     if os.path.exists(p) and '--force' not in sys.argv:continue
-    cy.samples=int(sys.argv[4])*(2 if f>=126 else 1);t0=time.time();sc.frame_set(f);r.filepath=p;bpy.ops.render.render(write_still=True);print('FRAME',f,round(time.time()-t0,1),'s',flush=True)
+    sf=scene_frame(f) if FLY else f   # with --fly the numbers on the command line are film frames
+    cy.samples=int(sys.argv[4])*(2 if sf>=126 else 1);t0=time.time();sc.frame_set(int(sf),subframe=sf-int(sf));r.filepath=p;bpy.ops.render.render(write_still=True);print('FRAME',f,round(time.time()-t0,1),'s',flush=True)
