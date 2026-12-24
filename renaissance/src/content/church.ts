@@ -1,0 +1,49 @@
+import { unconfirmed, type Church } from "@/lib/facts";
+
+/**
+ * Church information. To publish something, check it with the church and change
+ * unconfirmed("...", value) to confirmed(value). Nothing else needs to change.
+ *
+ * Address and Sunday times below were read from the church's own Instagram
+ * profile on 2026-12-24. They still need a yes from the church.
+ */
+export const church: Church = {
+  name: "Renaissance Church",
+  city: "Marlborough, MA",
+  // These accounts link to each other through the church's Linktree.
+  instagram: "https://www.instagram.com/renaissancechurchoficial",
+  facebook: "https://www.facebook.com/RenaissanceChurchOfficial",
+  youtube: "https://www.youtube.com/@RenaissanceChurchOfficial",
+
+  address: unconfirmed("Endereço", { street: "221 Boston Post Rd East", city: "Marlborough, MA" }),
+  services: unconfirmed("Horários dos cultos", [
+    { id: "domingo-manha", weekday: 0, start: "10:00" },
+    { id: "domingo-noite", weekday: 0, start: "18:00" },
+  ]),
+  // One date only: { serviceId, date, cancelled: true } or { serviceId, date, start: "11:00" }.
+  // New place: venue: { street, city }. Place changed, address unknown: venue: null.
+  exceptions: [],
+
+  contact: unconfirmed("WhatsApp ou telefone que alguém acompanha"),
+  pastorWelcome: unconfirmed("Mensagem e retrato do pastor"),
+
+  arrival: {
+    photo: unconfirmed("Foto da entrada vista do estacionamento"),
+    entrance: unconfirmed("Porta correta"),
+    parking: unconfirmed("Onde estacionar"),
+    accessible: unconfirmed("Entrada acessível"),
+  },
+
+  questions: [
+    { id: "chegada", question: "O que acontece quando eu chegar?", topics: ["sozinho", "familia", "conhecer"], answer: unconfirmed("Resposta: o que acontece na chegada") },
+    { id: "sozinho", question: "Posso ir sozinho?", topics: ["sozinho", "conhecer"], answer: unconfirmed("Resposta: ir sozinho") },
+    { id: "filhos", question: "Meus filhos ficam comigo?", topics: ["criancas", "familia"], answer: unconfirmed("Resposta: crianças") },
+    { id: "roupa", question: "Como devo me vestir?", topics: ["sozinho", "familia"], answer: unconfirmed("Resposta: roupa") },
+    { id: "duracao", question: "Quanto tempo dura o culto?", topics: ["criancas", "familia"], answer: unconfirmed("Resposta: duração do culto") },
+    { id: "idioma", question: "O culto é em português?", topics: ["familia"], answer: unconfirmed("Resposta: idioma do culto") },
+    { id: "interpretacao", question: "Existe interpretação?", topics: ["familia", "acessibilidade"], answer: unconfirmed("Resposta: interpretação") },
+    { id: "estacionar", question: "Onde posso estacionar?", topics: ["criancas", "acessibilidade"], answer: unconfirmed("Resposta: estacionamento") },
+    { id: "porta", question: "Por qual porta devo entrar?", topics: ["acessibilidade"], answer: unconfirmed("Resposta: porta de entrada") },
+    { id: "acessivel", question: "A entrada é acessível?", topics: ["acessibilidade"], answer: unconfirmed("Resposta: acessibilidade") },
+  ],
+};
