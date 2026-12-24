@@ -51,9 +51,9 @@ writeFileSync(out, `<!DOCTYPE html>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b0b0b">
 <style>${css.replace(/url\((http[^)]+\.woff2)\)/g, (_, u) => `url(data:font/woff2;base64,${fonts[u]})`)}
-.demo-switch{position:fixed;z-index:30;left:14px;bottom:calc(76px + env(safe-area-inset-bottom));min-height:44px;padding:0 18px;border:1px solid rgb(255 255 255/.35);border-radius:999px;background:#160d08;color:#fff6ea;font:600 14px/1 var(--font-archivo),Arial,sans-serif;cursor:pointer}
-.demo-switch:focus-visible{outline:3px solid #ff9a45;outline-offset:3px}
-@media(min-width:900px){.demo-switch{left:auto;right:24px;bottom:24px}}</style>
+.demo-switch{display:block;width:100%;min-height:64px;padding:0 20px;border:0;background:#160d08;color:#fff6ea;font:600 1rem/1.3 var(--font-archivo),Arial,sans-serif;text-decoration:underline;text-underline-offset:.3em;cursor:pointer}
+.demo-switch:focus-visible{outline:3px solid #ff9a45;outline-offset:-6px}
+@media(max-width:899px){.footer{padding-bottom:24px}.demo-switch{margin-bottom:calc(var(--bar) + env(safe-area-inset-bottom))}}</style>
 </head>
 <body>
 <script>try{if(!(navigator.connection&&navigator.connection.saveData)&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.dataset.motion=""}catch{}</script>

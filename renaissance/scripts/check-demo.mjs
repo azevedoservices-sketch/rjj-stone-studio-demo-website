@@ -1,5 +1,6 @@
 // node scripts/check-demo.mjs FILE: opens the showing copy from disk and walks through every page, public and unconfirmed.
 import { chromium } from "@playwright/test";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 const file = `file://${resolve(process.argv[2] ?? "demo/index.html")}`;
 const browser = await chromium.launch();
@@ -9,6 +10,7 @@ await Promise.all([[390, 844], [1440, 900]].map(async ([width, height]) => {
   const ctx = await browser.newContext({ viewport: { width, height } });
   await ctx.route(/^https?:/, (r) => r.fulfill({ body: "ok" }));
   const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => bad.push(`${width} ${e.message}`));
   page.on("request", (r) => { if (/^http/.test(r.url())) bad.push(`${width} asked the network for ${r.url()}`); });
   await page.goto(file);
@@ -34,7 +36,8 @@ await Promise.all([[390, 844], [1440, 900]].map(async ([width, height]) => {
   const [video] = await Promise.all([ctx.waitForEvent("page"), page.locator(".play").click()]);
   if (!video.url().includes("watch?v=tS68RZPf0oQ")) bad.push(`play opened ${video.url()}`);
   await video.close();
-  if ((await page.content()).includes("/reservado/")) bad.push("holds a photo without permission");
+  const html = await page.content();
+  if (existsSync("private/fotos")) for (const f of readdirSync("private/fotos")) if (html.includes(readFileSync(`private/fotos/${f}`).toString("base64").slice(0, 400))) bad.push(`holds ${f}, which still needs permission`);
   await page.evaluate(() => { location.hash = "pt"; });
   await page.locator(".sunday .btn").click();
   await page.waitForFunction(() => location.hash === "#pt--primeira-visita__em__como-chegar" && Math.abs(document.getElementById("como-chegar").getBoundingClientRect().top) < 200);
