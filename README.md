@@ -56,6 +56,9 @@ node v2/tests/hours.js                               # Open sign on normal days 
 node v2/tests/tidy.js                                # every screenful on 16 screens: overlaps, cut words, see-through photos
 node v2/tests/monkey.js                              # random taps in a locked-down frame
 node v2/tests/launch.js                              # v2/launch served with its security rules
+node v2/tests/touch.js                               # real finger gestures: scrolling from the pizza, taps, double taps, tabs
+node v2/tests/layout.js                              # ten screens, both languages: every visible flaw found so far
+node v2/tests/wkbag.js name 393 760                  # Safari's engine: bag, builder, receipts
 ```
 
 Put `DIST=intro/dist` in front of `cit_v2.js` or `lock_v2.js` to test the approved page with the film instead of version 2.
