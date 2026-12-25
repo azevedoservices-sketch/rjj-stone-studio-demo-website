@@ -107,7 +107,7 @@ export const church: Church = {
   },
   // The two names are the usual ones. Everything on the receipt waits for the church.
   giving: unconfirmed("Ofertas: conta Stripe da igreja, nome legal, EIN e texto do recibo conferido", {
-    legalName: "", feePercent: 2.9, feeFixed: 30,
+    legalName: "", feePercent: 2.9, feeFixed: 30, applePay: true,
     funds: [{ id: "dizimo", name: { pt: "Dízimo", en: "Tithe", es: "Diezmo" }, kind: "oferta" }, { id: "oferta", name: { pt: "Oferta", en: "Offering", es: "Ofrenda" }, kind: "oferta" }],
   }),
   zelle: unconfirmed("Zelle da igreja, se ela usa"),

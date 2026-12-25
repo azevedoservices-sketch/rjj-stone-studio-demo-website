@@ -16,6 +16,7 @@ test("the page is announced, and says what is missing where it is missing", asyn
   await expect(page).toHaveURL("/pt/ofertar");
   expect(await (await request.get("/sitemap.xml")).text()).toMatch(/\/pt\/ofertar<\/loc>/);
   await expect(page.getByText("zelle@example.com")).toBeVisible();
+  await expect(page.getByText("Tem Apple Pay no seu aparelho?")).toBeVisible();
   await go(page);
   await expect(page.getByLabel("Outro valor")).toBeFocused();
   await expect(page.getByText("Escreva um valor, como 50")).toBeVisible();

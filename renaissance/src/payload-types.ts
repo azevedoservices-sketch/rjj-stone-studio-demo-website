@@ -1176,6 +1176,10 @@ export interface Oferta {
   ein?: string | null;
   textoConferido?: boolean | null;
   /**
+   * A Apple pede que igrejas nos EUA tenham o Selo de Transparência da Candid (gratuito) antes de receber doações com Apple Pay. Marque só depois disso e de ligar o Apple Pay na conta Stripe. A página passa a avisar que ele é aceito.
+   */
+  applePay?: boolean | null;
+  /**
    * Usada só na opção de cobrir a taxa. Confira os números da conta da igreja. Zero nos dois esconde a opção.
    */
   taxaPercentual?: number | null;
@@ -1304,6 +1308,7 @@ export interface OfertasSelect<T extends boolean = true> {
   nomeLegal?: T;
   ein?: T;
   textoConferido?: T;
+  applePay?: T;
   taxaPercentual?: T;
   taxaFixa?: T;
   zelle?:

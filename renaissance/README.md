@@ -50,8 +50,12 @@ Setting up Stripe, in the church's own account (first in test mode, then again i
 2. Under Webhooks, add `https://SITE/stripe/aviso` with the six events listed in `.env.example`, and put its signing secret in
    `STRIPE_WEBHOOK_SECRET`.
 3. Under Billing, open Customer portal: allow changing the card and cancelling. Donors manage repeating gifts there.
-4. Turn off Stripe's own receipt emails, so nobody gets two.
-5. Give US$ 1, refund it, and check that the receipt corrects itself.
+4. Apple Pay shows by itself on Stripe's page (once or repeating) when it is on under Payment methods. For donations, Apple first asks
+   a US nonprofit for a Candid Seal of Transparency, so **keep Apple Pay off in Stripe until the church has it**. Then turn it on, tick
+   the Apple Pay box in **Página de ofertas**, and try it on an iPhone. Test keys work with a real card in Wallet, without charging it.
+   See https://developer.apple.com/apple-pay/nonprofits/ and https://docs.stripe.com/apple-pay.
+5. Turn off Stripe's own receipt emails, so nobody gets two.
+6. Give US$ 1, refund it, and check that the receipt corrects itself.
 
 How it works: the donor pays on Stripe's page, so card numbers never reach this site. A notice from Stripe only says where to
 look; the amount and the state are read again from Stripe before anything is written. Each payment is written once, however

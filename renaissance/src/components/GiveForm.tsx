@@ -9,10 +9,10 @@ import { Digits } from "./Digits";
 import { Field } from "./Forms";
 import { Paper } from "./Paper";
 
-type Props = { t: Dictionary; lang: Lang; funds: Fund[]; percent: number; fixed: number; works: boolean; today: string; start: string; issuer: { name: string; ein?: string }; children?: React.ReactNode };
+type Props = { t: Dictionary; lang: Lang; funds: Fund[]; percent: number; fixed: number; works: boolean; applePay: boolean; today: string; start: string; issuer: { name: string; ein?: string }; children?: React.ReactNode };
 type Status = "idle" | "sending" | "failed" | "tooMany" | "closed" | "network";
 
-export function GiveForm({ t, lang, funds, percent, fixed, works, today, start, issuer, children }: Props) {
+export function GiveForm({ t, lang, funds, percent, fixed, works, applePay, today, start, issuer, children }: Props) {
   const g = t.give, id = useId();
   const [v, setV] = useState({ fund: funds[0]?.id ?? "", typed: start, rhythm: "once" as GiftInput["rhythm"], fees: false, name: "", email: "" });
   const [bad, setBad] = useState<GiftProblems>({});
@@ -99,6 +99,7 @@ export function GiveForm({ t, lang, funds, percent, fixed, works, today, start, 
           <p role="alert" className="form-alert">{note}</p>
           <button className="btn give-pay" disabled={!works || status === "sending"}>{status === "sending" ? g.going : g.pay}{total && status !== "sending" ? <b>{money(total, lang)}</b> : null}</button>
         </Paper>
+        {applePay ? <p className="stage-note stage-wallet">{g.applePay}</p> : null}
         <p className="stage-note">{works ? g.secure : g.closed}</p>
         {children}
       </div>

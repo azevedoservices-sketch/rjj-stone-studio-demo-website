@@ -12,7 +12,7 @@ import { giftDate, giftDay, money, net, type Gift } from "@/lib/giving";
 import type { Mine } from "@/lib/gifts";
 import { href } from "@/lib/routes";
 
-const NEED = "Conta Stripe da igreja, nome legal, EIN e o texto do recibo conferido pelo contador";
+const NEED = "Conta Stripe da igreja, nome legal, EIN, o texto do recibo conferido pelo contador e a aprovação para receber com Apple Pay";
 
 /** The stage: the wall of lights, with the amount or the thanks on it, and the ticket. */
 const Stage = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => <section className={`stage ${className}`}><Wall /><Tick /><DigitSheet />{children}</section>;
@@ -23,7 +23,7 @@ export function GivePage({ site, now, start = "" }: { site: Site; now: Date; sta
   return (
     <Shell site={site} here={{ key: "give" }} over>
       <Stage>
-        <GiveForm t={t} lang={lang} funds={giving.funds} percent={giving.feePercent} fixed={giving.feeFixed} works={giving.works} today={now.toISOString()} start={start} issuer={{ name: giving.legalName, ein: giving.ein }}>
+        <GiveForm t={t} lang={lang} funds={giving.funds} percent={giving.feePercent} fixed={giving.feeFixed} works={giving.works} applePay={giving.applePay} today={now.toISOString()} start={start} issuer={{ name: giving.legalName, ein: giving.ein }}>
           <p className="actions"><a className="btn-text" href={href(lang, "mine")}>{t.give.have} {t.nav.mine}</a>{giving.works ? null : <a className="btn-text" href={href(lang, "receipt")}>{t.receipt.seeSample}</a>}</p>
           <Flag show={giving.unconfirmed} need={NEED} />
         </GiveForm>

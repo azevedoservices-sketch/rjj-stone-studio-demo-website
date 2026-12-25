@@ -40,7 +40,7 @@ export const en: Dictionary = {
     rhythm: "How often", rhythms: { once: "One time", week: "Every week", fortnight: "Every two weeks", month: "Every month" },
     fees: "Add {fee} to cover the card fee", feesWhy: "This way the church receives your full gift.", feesLine: "Help with the fee",
     who: "Your details for the receipt", name: "Full name", email: "Email", emailWhy: "Your receipt goes to this address.",
-    pay: "Go to payment", going: "Opening payment…", secure: "You pay on Stripe's secure page, with the payment methods shown there. Your card number never passes through this website.",
+    pay: "Go to payment", going: "Opening payment…", applePay: "Have Apple Pay on your device? Choose it on the next screen.", secure: "You pay on Stripe's secure page, with the payment methods shown there. Your card number never passes through this website.",
     repeat: "The first gift is made today and repeats until you cancel. You can change or cancel it anytime in My receipts.",
     closed: "Payment is still off: the church's Stripe account is not connected yet.", failed: "The payment page did not open and nothing was charged. Please try again.",
     choose: "Choose an option.", low: "The minimum is {min}.", high: "For amounts above {max}, please talk to the church.", amountBad: "Enter an amount, such as 50 or 50.00.", noscript: "Giving on this website needs JavaScript. You can also talk to the church.",

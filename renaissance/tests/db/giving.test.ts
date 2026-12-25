@@ -63,6 +63,9 @@ test("closed until the church fills in everything, and then open", async () => {
   expect((await site()).giving).toMatchObject({ visible: false, works: false, legalName: "", funds: [] });
   await set({ textoConferido: true });
   expect((await site()).giving).toMatchObject({ visible: true, works: true, legalName: "Igreja Teste Inc", funds: [{ id: "dizimo", name: "Dízimo" }, { id: "oferta", name: "Oferta" }] });
+  expect((await site()).giving.applePay).toBe(false);
+  await set({ applePay: true });
+  expect((await site()).giving.applePay).toBe(true);
   expect(resolveChurch(await fromCms(payload), "public").giving.visible).toBe(false);
   await expect(set({ ein: "123" })).rejects.toThrow();
 });
@@ -71,6 +74,8 @@ describe("what is sent to Stripe", () => {
   test("one gift, a repeating gift, and the fee as its own line", async () => {
     const once = checkoutParams(gift(), DIZIMO, FEE, "pt", "https://igreja.test");
     expect(once).toMatchObject({ mode: "payment", submit_type: "donate", locale: "pt-BR", customer_email: "ana@example.com", success_url: "https://igreja.test/pt/ofertar/recibo?sessao={CHECKOUT_SESSION_ID}" });
+    // Naming the ways to pay here would hide Apple Pay and the others that the church turns on in Stripe.
+    for (const k of ["payment_method_types", "excluded_payment_method_types", "ui_mode", "wallet_options"]) expect(once).not.toHaveProperty(k);
     const month = checkoutParams(gift({ rhythm: "fortnight", fees: true }), DIZIMO, FEE, "es", "https://igreja.test");
     expect(month).toMatchObject({ mode: "subscription", locale: "es-419" });
     expect(month.line_items!.map((l) => [l.price_data!.unit_amount, l.price_data!.recurring])).toEqual([[5000, { interval: "week", interval_count: 2 }], [181, { interval: "week", interval_count: 2 }]]);

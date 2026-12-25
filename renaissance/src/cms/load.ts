@@ -90,7 +90,7 @@ export async function fromCms(payload: BasePayload, now = new Date()): Promise<C
     events: eventos.map((e) => fact(approved(e.publicacao, e.foto), { slug: e.slug, kind: e.tipo, title: words(e.titulo) ?? "", text: words(e.texto) ?? "", startsAt: e.inicio, endsAt: e.fim, place: e.local || undefined, photo: picture(e.foto) ?? undefined } as EventItem, `Evento: ${e.titulo?.pt}`)),
     about: fact(f("sobre").confirmado, f("sobre").texto?.pt ? { paragraphs: lines(f("sobre").texto) } : null, "Texto sobre a igreja"),
     forms: { connect: fact(forms.privacidadeAprovada && forms.conexao, true as const, "Cartão de conexão: aprovar a privacidade"), prayer: fact(forms.privacidadeAprovada && forms.oracao, true as const, "Pedidos de oração: aprovar a privacidade") },
-    giving: fact(forms.privacidadeAprovada && of.aberta && of.nomeLegal && of.ein && of.textoConferido && funds.length > 0, { legalName: of.nomeLegal ?? "", ein: of.ein || undefined, funds, feePercent: of.taxaPercentual ?? 0, feeFixed: of.taxaFixa ?? 0 }, "Ofertas: conta Stripe da igreja, nome legal, EIN e texto do recibo conferido"),
+    giving: fact(forms.privacidadeAprovada && of.aberta && of.nomeLegal && of.ein && of.textoConferido && funds.length > 0, { legalName: of.nomeLegal ?? "", ein: of.ein || undefined, funds, feePercent: of.taxaPercentual ?? 0, feeFixed: of.taxaFixa ?? 0, applePay: Boolean(of.applePay) }, "Ofertas: conta Stripe da igreja, nome legal, EIN e texto do recibo conferido"),
     zelle: fact(of.zelle?.confirmado, of.zelle?.texto || null, "Zelle da igreja, se ela usa"),
     retentionDays: forms.dias ?? 90,
     translations: { en: fact(ig.ingles, true as const, "Inglês lido por alguém da igreja"), es: fact(ig.espanhol, true as const, "Espanhol lido por alguém da igreja") },

@@ -39,7 +39,7 @@ export const pt = {
     rhythm: "Com que frequência", rhythms: { once: "Uma vez", week: "Toda semana", fortnight: "A cada 15 dias", month: "Todo mês" },
     fees: "Somar {fee} para cobrir a taxa do cartão", feesWhy: "Assim a igreja recebe o valor inteiro da sua oferta.", feesLine: "Ajuda com a taxa",
     who: "Seus dados para o recibo", name: "Nome completo", email: "E-mail", emailWhy: "O recibo vai para este endereço.",
-    pay: "Ir para o pagamento", going: "Abrindo o pagamento…", secure: "Você paga na página segura do Stripe, com as formas de pagamento que aparecerem lá. O número do cartão nunca passa por este site.",
+    pay: "Ir para o pagamento", going: "Abrindo o pagamento…", applePay: "Tem Apple Pay no seu aparelho? Escolha essa opção na próxima tela.", secure: "Você paga na página segura do Stripe, com as formas de pagamento que aparecerem lá. O número do cartão nunca passa por este site.",
     repeat: "A primeira contribuição é feita hoje e se repete até você cancelar. Você muda ou cancela quando quiser em Meus recibos.",
     closed: "Pagamento ainda desligado: falta ligar a conta Stripe da igreja.", failed: "O pagamento não abriu e nada foi cobrado. Tente de novo.",
     choose: "Escolha uma opção.", low: "O valor mínimo é {min}.", high: "Para valores acima de {max}, fale com a igreja.", amountBad: "Escreva um valor, como 50 ou 50,00.", noscript: "Para ofertar pelo site é preciso JavaScript. Você também pode falar com a igreja.",

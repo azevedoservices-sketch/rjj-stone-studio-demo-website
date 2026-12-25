@@ -35,7 +35,7 @@ export type EventItem = { slug: string; kind: "evento" | "aviso"; title: Text; t
 export type Ministry = { id: string; kind: "ministerio" | "grupo"; title: Text; text: Text; photo?: Photo };
 export type Welcome = { paragraphs: Text[]; name: string; role?: Text; signature?: Photo; videoId?: string; transcript?: string[] };
 /** Name and EIN go on every receipt, so the page stays closed without them. */
-export type Giving = { legalName: string; ein?: string; funds: (Omit<Fund, "name"> & { name: Text })[]; feePercent: number; feeFixed: number };
+export type Giving = { legalName: string; ein?: string; funds: (Omit<Fund, "name"> & { name: Text })[]; feePercent: number; feeFixed: number; applePay: boolean };
 export type JourneyStep = { id: string; title: Text; need: string; text: Fact<Text>; photo?: Fact<Photo> };
 
 export type Church = {
@@ -168,7 +168,7 @@ export function resolveChurch(church: Church, audience: Audience, lang: Lang = "
     about: map(show(church.about), (a) => a.paragraphs.map((p) => say(p, lang))),
     live: church.live && Date.parse(church.live.until) > now.getTime() ? church.live : null,
     forms: { connect: form(church.forms.connect, can.connect), prayer: form(church.forms.prayer, can.prayer) },
-    giving: { visible: mayGive, works: can.giving && church.giving.confirmed, email: can.email, unconfirmed: giving.unconfirmed, ...(mayGive && giving.value ? { ...giving.value, funds: giving.value.funds.map((f) => ({ ...f, name: say(f.name, lang) })) } : { legalName: "", ein: undefined, funds: [] as Fund[], feePercent: 0, feeFixed: 0 }) },
+    giving: { visible: mayGive, works: can.giving && church.giving.confirmed, email: can.email, unconfirmed: giving.unconfirmed, ...(mayGive && giving.value ? { ...giving.value, funds: giving.value.funds.map((f) => ({ ...f, name: say(f.name, lang) })) } : { legalName: "", ein: undefined, funds: [] as Fund[], feePercent: 0, feeFixed: 0, applePay: false }) },
     zelle: mayGive ? show(church.zelle) : { value: null, unconfirmed: false },
     retentionDays: church.retentionDays,
     languages: (["pt", "en", "es"] as const).filter((l) => l === "pt" || preview || church.translations[l].confirmed),

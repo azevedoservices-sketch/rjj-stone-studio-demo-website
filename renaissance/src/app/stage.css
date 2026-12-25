@@ -190,6 +190,7 @@
 .switch input:focus-visible { outline: 3px solid #4fd3d8; outline-offset: 4px; }
 .switch small { display: block; font-size: 0.9375rem; font-weight: 400; color: #cfc7e6; }
 .stage-note { padding: 10px 14px; background: #0a0814; color: #cfc7e6; font-size: 0.9375rem; line-height: 1.45; }
+.stage-wallet { color: #f4ede3; font-size: 1.0625rem; font-weight: 700; border-left: 4px solid #4fd3d8; }
 .stage .actions { gap: 0 24px; margin: 0; } .stage-ticket .actions { padding-inline: 14px; background: #0a0814; }
 .give-note { font-size: 0.9375rem; line-height: 1.45; color: #574f68; }
 .give-pay, .tease .btn { justify-content: space-between; gap: 18px; min-height: 68px; font-size: 1.125rem; font-weight: 700; cursor: pointer; }

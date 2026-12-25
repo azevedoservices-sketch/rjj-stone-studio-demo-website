@@ -49,6 +49,8 @@ Só a **Tesouraria** vê quem ofertou e quanto. O Responsável configura a pági
 
 **Antes de abrir**, em **Página de ofertas**: nome legal, EIN e o texto do recibo conferido pelo contador. Sem isso a página não abre.
 
+**Apple Pay**: a Apple pede o Selo de Transparência da Candid (gratuito) antes de uma igreja receber doações assim. Depois do selo, ligue o Apple Pay no Stripe e marque a opção em **Página de ofertas**.
+
 - **Cartão e banco**: entram sozinhos, com recibo por e-mail.
 - **Zelle, cheque ou dinheiro**: na primeira tela, **Registrar Zelle, cheque ou dinheiro**. Com e-mail, o recibo vai sozinho. Sem e-mail, abra o registro e use **Abrir o recibo em PDF**.
 - **Errou um registro?** Não dá para reescrever um recibo. Mude a situação para **Anulada** e registre de novo.

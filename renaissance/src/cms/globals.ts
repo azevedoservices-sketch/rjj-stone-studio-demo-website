@@ -56,6 +56,7 @@ const Ofertas: GlobalConfig = {
     { name: "nomeLegal", type: "text", label: "Nome legal da igreja, como no registro (sai no recibo)" },
     { name: "ein", type: "text", label: "EIN (sai no recibo)", validate: (v: unknown) => !v || /^\d{2}-\d{7}$/.test(String(v)) || "Use o formato 12-3456789." },
     { name: "textoConferido", type: "checkbox", label: "O contador ou a tesouraria conferiu o texto do recibo", defaultValue: false },
+    { name: "applePay", type: "checkbox", label: "A igreja está aprovada para receber doações com Apple Pay", defaultValue: false, admin: { description: "A Apple pede que igrejas nos EUA tenham o Selo de Transparência da Candid (gratuito) antes de receber doações com Apple Pay. Marque só depois disso e de ligar o Apple Pay na conta Stripe. A página passa a avisar que ele é aceito." } },
     { name: "taxaPercentual", type: "number", label: "Taxa do cartão no Stripe, em %", defaultValue: 2.9, min: 0, max: 10, admin: { description: "Usada só na opção de cobrir a taxa. Confira os números da conta da igreja. Zero nos dois esconde a opção." } },
     { name: "taxaFixa", type: "number", label: "Taxa fixa por pagamento, em centavos", defaultValue: 30, min: 0, max: 100 },
     fact("zelle", "Zelle", { name: "texto", type: "text", label: "Telefone ou e-mail do Zelle da igreja" }),
