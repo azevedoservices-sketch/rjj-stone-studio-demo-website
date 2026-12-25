@@ -40,7 +40,7 @@ export const es: Dictionary = {
     rhythm: "Con qué frecuencia", rhythms: { once: "Una vez", week: "Cada semana", fortnight: "Cada dos semanas", month: "Cada mes" },
     fees: "Sumar {fee} para cubrir la comisión de la tarjeta", feesWhy: "Así la iglesia recibe el monto completo de tu ofrenda.", feesLine: "Ayuda con la comisión",
     who: "Tus datos para el recibo", name: "Nombre completo", email: "Correo electrónico", emailWhy: "El recibo llega a esta dirección.",
-    pay: "Ir al pago", going: "Abriendo el pago…", applePay: "¿Tienes Apple Pay en tu dispositivo? Elígelo en la próxima pantalla.", secure: "Pagas en la página segura de Stripe, con las formas de pago que aparezcan allí. El número de tu tarjeta nunca pasa por este sitio.",
+    pay: "Ir al pago", going: "Abriendo el pago…", direct: "Pagar sin rellenar nada", applePay: "Abre la página segura de Stripe con el monto listo. Allí, toca Apple Pay. El recibo usa el nombre y el correo del pago.", secure: "Pagas en la página segura de Stripe, con las formas de pago que aparezcan allí. El número de tu tarjeta nunca pasa por este sitio.",
     repeat: "La primera contribución se hace hoy y se repite hasta que la canceles. Puedes cambiarla o cancelarla cuando quieras en Mis recibos.",
     closed: "Pago todavía apagado: falta conectar la cuenta Stripe de la iglesia.", failed: "El pago no se abrió y no se cobró nada. Inténtalo de nuevo.",
     choose: "Elige una opción.", low: "El monto mínimo es {min}.", high: "Para montos mayores de {max}, habla con la iglesia.", amountBad: "Escribe un monto, como 50 o 50.00.", noscript: "Para ofrendar en este sitio se necesita JavaScript. También puedes hablar con la iglesia.",

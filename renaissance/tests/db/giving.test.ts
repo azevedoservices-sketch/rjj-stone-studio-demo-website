@@ -81,6 +81,13 @@ describe("what is sent to Stripe", () => {
     expect(month.line_items!.map((l) => [l.price_data!.unit_amount, l.price_data!.recurring])).toEqual([[5000, { interval: "week", interval_count: 2 }], [181, { interval: "week", interval_count: 2 }]]);
     expect(month).not.toHaveProperty("submit_type");
   });
+  test("by the direct link, the name and the email come from the payment, once or repeating", async () => {
+    const none = { name: "", email: "" };
+    expect(checkoutParams(gift(none), DIZIMO, FEE, "pt", "https://igreja.test")).not.toHaveProperty("customer_email");
+    for (const rhythm of ["once", "month"]) expect((await paid({ ...none, rhythm })).gift).toMatchObject({ name: "Carla Pagadora", email: "carla@example.com", cents: 5000, rhythm });
+    // What someone wrote on the ticket still wins.
+    expect((await paid()).gift).toMatchObject({ name: "Ana Lima", email: "ana@example.com" });
+  });
   test("the same press twice opens one page; another amount opens another", async () => {
     const key = crypto.randomUUID();
     expect(await open({}, key)).toBe(await open({}, key));

@@ -51,6 +51,8 @@ Só a **Tesouraria** vê quem ofertou e quanto. O Responsável configura a pági
 
 **Apple Pay**: a Apple pede o Selo de Transparência da Candid (gratuito) antes de uma igreja receber doações assim. Depois do selo, ligue o Apple Pay no Stripe e marque a opção em **Página de ofertas**.
 
+**Link direto**: envie `/pagar/50` (com o endereço do site na frente) por WhatsApp ou em um QR code. Ele abre o pagamento de US$ 50, e a pessoa só toca em Apple Pay. Troque o 50 pelo valor.
+
 - **Cartão e banco**: entram sozinhos, com recibo por e-mail.
 - **Zelle, cheque ou dinheiro**: na primeira tela, **Registrar Zelle, cheque ou dinheiro**. Com e-mail, o recibo vai sozinho. Sem e-mail, abra o registro e use **Abrir o recibo em PDF**.
 - **Errou um registro?** Não dá para reescrever um recibo. Mude a situação para **Anulada** e registre de novo.

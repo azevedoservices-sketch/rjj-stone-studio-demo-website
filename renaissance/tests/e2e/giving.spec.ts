@@ -16,7 +16,7 @@ test("the page is announced, and says what is missing where it is missing", asyn
   await expect(page).toHaveURL("/pt/ofertar");
   expect(await (await request.get("/sitemap.xml")).text()).toMatch(/\/pt\/ofertar<\/loc>/);
   await expect(page.getByText("zelle@example.com")).toBeVisible();
-  await expect(page.getByText("Tem Apple Pay no seu aparelho?")).toBeVisible();
+  await expect(page.getByText("Lá, toque em Apple Pay.")).toBeVisible();
   await go(page);
   await expect(page.getByLabel("Outro valor")).toBeFocused();
   await expect(page.getByText("Escreva um valor, como 50")).toBeVisible();
@@ -76,6 +76,30 @@ test("every month with the fee: the total is right, and the donor can manage it"
   await expect(page).toHaveTitle("Portal");
 });
 
+test("the direct link: from the button or from a message, straight to the payment and to the receipt", async ({ page, request }) => {
+  await page.goto("/pt/ofertar");
+  const direct = page.getByRole("button", { name: "Pagar sem preencher nada" });
+  await direct.click();
+  await expect(page.getByLabel("Outro valor")).toBeFocused();
+  await page.getByRole("button", { name: "$100" }).click();
+  await page.getByRole("radio", { name: "Todo mês" }).check();
+  await page.getByRole("checkbox").check();
+  await direct.click();
+  await expect(page).toHaveTitle("Stripe");
+  await expect(page.getByRole("heading")).toHaveText("10330");
+  await page.goto("/pagar/50?destino=oferta");
+  await expect(page.getByRole("heading")).toHaveText("5000");
+  await page.getByRole("button", { name: "Pay" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Obrigado, Carla.");
+  await expect(page.locator(".paper")).toContainText("Carla Pagadora");
+  // Wrong links go to the giving page. Links opened ahead of time never start a payment.
+  const to = async (path: string, headers = {}) => (await request.get(path, { maxRedirects: 0, headers })).headers().location;
+  expect(await to("/pagar/abc")).toBe("/pt/ofertar");
+  expect(await to("/pagar/50?destino=outro")).toBe("/pt/ofertar?valor=50");
+  expect(await to("/pagar/99999")).toBe("/pt/ofertar?valor=99999");
+  expect(await to("/pagar/50", { "sec-purpose": "prefetch;prerender" })).toBe("/pt/ofertar?valor=50");
+});
+
 test("a broken link or an unknown payment explains itself", async ({ page, request }) => {
   await page.goto("/pt/ofertar/meus-recibos?chave=abc");
   await expect(page.getByText("Este link venceu")).toBeVisible();
@@ -102,7 +126,7 @@ test("the treasurer signs in, sees the totals, and gives a receipt for cash", as
   await page.getByLabel("Código de seis números").fill(totp((await page.locator("code").first().textContent())!, Math.floor(Date.now() / 30_000)));
   await page.getByRole("button", { name: "Confirmar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Ofertas", exact: true }).first()).toBeVisible();
-  await expect(page.getByText("US$\u00a0153,30").first()).toBeVisible();
+  await expect(page.getByText("US$\u00a0203,30").first()).toBeVisible();
   await expect(page.getByText("modo de teste")).toBeVisible();
   await page.getByRole("link", { name: "Registrar Zelle, cheque ou dinheiro" }).click();
   await page.locator("input[name=nome]").fill("José da Silva");
@@ -115,5 +139,5 @@ test("the treasurer signs in, sees the totals, and gives a receipt for cash", as
   expect((await (await page.request.get((await link.getAttribute("href"))!)).body()).subarray(0, 5).toString()).toBe("%PDF-");
   await page.goto("/admin");
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, fullPage: true });
-  await expect(page.getByText("US$\u00a0233,30").first()).toBeVisible();
+  await expect(page.getByText("US$\u00a0283,30").first()).toBeVisible();
 });

@@ -32,12 +32,12 @@ export function checkoutParams(v: GiftInput, fund: Fund, fee: { percent: number;
   const recurring = v.rhythm === "once" ? undefined : { interval: PERIOD[v.rhythm][0], interval_count: PERIOD[v.rhythm][1] };
   const line = (name: string, unit_amount: number) => ({ quantity: 1, price_data: { currency: "usd", unit_amount, product_data: { name }, recurring } });
   const extra = v.fees ? feeFor(v.amount, fee.percent, fee.fixed) : 0;
-  const metadata = { origem: MARK, fundo: fund.id, fundo_nome: fund.name, tipo: fund.kind, ritmo: v.rhythm, nome: v.name, email: v.email, idioma: lang };
+  const metadata = { origem: MARK, fundo: fund.id, fundo_nome: fund.name, tipo: fund.kind, ritmo: v.rhythm, idioma: lang, ...(v.name ? { nome: v.name } : {}), ...(v.email ? { email: v.email } : {}) };
   const back = origin + href(lang, "give");
   return {
     mode: recurring ? "subscription" : "payment",
     line_items: [line(fund.name, v.amount), ...(extra ? [line(fee.label, extra)] : [])],
-    customer_email: v.email, locale: lang === "pt" ? "pt-BR" : lang === "es" ? "es-419" : "en",
+    ...(v.email ? { customer_email: v.email } : {}), locale: lang === "pt" ? "pt-BR" : lang === "es" ? "es-419" : "en",
     success_url: `${origin}${href(lang, "receipt")}?sessao={CHECKOUT_SESSION_ID}`, cancel_url: back, metadata,
     ...(recurring ? { subscription_data: { metadata } } : { submit_type: fund.kind === "oferta" ? ("donate" as const) : ("pay" as const), payment_intent_data: { metadata, description: fund.name } }),
   };
@@ -50,11 +50,12 @@ export async function openCheckout(params: Stripe.Checkout.SessionCreateParams, 
 }
 
 /* ---------- Writing down what Stripe confirms ---------- */
-type Paid = { key: string; intent: string | null; cents: number; at: number; way: string; customer: string | null; subscription: string | null; meta: Record<string, string> };
+type Paid = { key: string; intent: string | null; cents: number; at: number; way: string; customer: string | null; subscription: string | null; meta: Record<string, string>; who?: { name?: string | null; email?: string | null } | null };
 async function save(payload: BasePayload, p: Paid) {
   const known = await one(payload, "chave", p.key);
   if (known) return toGift(known);
-  const m = p.meta;
+  // Someone who came by the direct link typed nothing here, so the name and email are the ones given with the payment.
+  const m: Record<string, string> = { ...p.meta, nome: p.meta.nome || p.who?.name?.trim().slice(0, 120) || "", email: p.meta.email || normalEmail(p.who?.email ?? "") };
   const fund = (await payload.find({ collection: "fundos", where: { slug: { equals: m.fundo ?? "" } }, limit: 1, depth: 0, overrideAccess: true })).docs[0];
   try {
     const doc = await payload.create({ collection: "contribuicoes", overrideAccess: true, showHiddenFields: true, depth: 0, context: quiet, data: {
@@ -80,7 +81,7 @@ export async function recordSession(payload: BasePayload, id: string): Promise<G
   if (s.payment_status !== "paid") return s.status === "complete" ? "waiting" : null;
   const intent = s.payment_intent as Stripe.PaymentIntent;
   const charge = intent.latest_charge as Stripe.Charge | null;
-  return save(payload, { key: intent.id, intent: intent.id, cents: s.amount_total!, at: charge?.created ?? intent.created, way: wayOf(charge), customer: idOf(s.customer), subscription: null, meta: s.metadata });
+  return save(payload, { key: intent.id, intent: intent.id, cents: s.amount_total!, at: charge?.created ?? intent.created, way: wayOf(charge), customer: idOf(s.customer), subscription: null, meta: s.metadata, who: { name: s.customer_details?.name ?? charge?.billing_details?.name, email: s.customer_details?.email ?? charge?.billing_details?.email } });
 }
 export async function recordInvoice(payload: BasePayload, id: string): Promise<Gift | "waiting" | null> {
   const inv = await stripe().invoices.retrieve(id, { expand: ["payments"] });
@@ -91,7 +92,7 @@ export async function recordInvoice(payload: BasePayload, id: string): Promise<G
   if (!inv.amount_paid) return null;
   const intent = idOf(inv.payments?.data.find((p) => p.status === "paid")?.payment.payment_intent);
   const full = intent ? await stripe().paymentIntents.retrieve(intent, { expand: ["latest_charge"] }) : null;
-  return save(payload, { key: inv.id!, intent, cents: inv.amount_paid, at: inv.status_transitions.paid_at ?? inv.created, way: wayOf((full?.latest_charge ?? null) as Stripe.Charge | null), customer: idOf(inv.customer), subscription: idOf(sub?.subscription), meta });
+  return save(payload, { key: inv.id!, intent, cents: inv.amount_paid, at: inv.status_transitions.paid_at ?? inv.created, way: wayOf((full?.latest_charge ?? null) as Stripe.Charge | null), customer: idOf(inv.customer), subscription: idOf(sub?.subscription), meta, who: { name: inv.customer_name, email: inv.customer_email } });
 }
 /** Refunds and disputes. The receipt already sent must stop being true, so a corrected one goes out. */
 export async function updateCharge(payload: BasePayload, id: string) {

@@ -54,6 +54,8 @@ Setting up Stripe, in the church's own account (first in test mode, then again i
    a US nonprofit for a Candid Seal of Transparency, so **keep Apple Pay off in Stripe until the church has it**. Then turn it on, tick
    the Apple Pay box in **Página de ofertas**, and try it on an iPhone. Test keys work with a real card in Wallet, without charging it.
    See https://developer.apple.com/apple-pay/nonprofits/ and https://docs.stripe.com/apple-pay.
+   Links such as `/pagar/50` or `/pagar/50?destino=oferta&ritmo=month` go straight to Stripe's page. Apple Pay then needs one tap:
+   Apple does not let any site open it alone.
 5. Turn off Stripe's own receipt emails, so nobody gets two.
 6. Give US$ 1, refund it, and check that the receipt corrects itself.
 

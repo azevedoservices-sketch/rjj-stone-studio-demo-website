@@ -277,6 +277,10 @@ test("the poster digits always show the amount that will be charged", async ({ p
   }
 });
 
+test("the direct payment link gives nothing away while giving is closed", async ({ request }) => {
+  expect((await request.get("/pagar/50", { maxRedirects: 0 })).headers().location).toBe("/pt");
+});
+
 test("reduced motion: still, short and complete", async ({ browser, baseURL }, info) => {
   const page = await browser.newPage({ viewport: info.project.use.viewport!, reducedMotion: "reduce" });
   await page.goto(`${baseURL}/pt`);

@@ -29,7 +29,7 @@ export function fakeStripe() {
 
   function bill(sub: string, at = now()) {
     const s = db[sub], pi = intent(s.amount, {}, at);
-    const inv = put({ id: id("in"), object: "invoice", status: "paid", amount_paid: s.amount, created: at, customer: s.customer, status_transitions: { paid_at: at }, parent: { type: "subscription_details", subscription_details: { subscription: sub, metadata: s.metadata } } });
+    const inv = put({ id: id("in"), object: "invoice", status: "paid", amount_paid: s.amount, created: at, customer: s.customer, customer_name: db[s.customer].name, customer_email: db[s.customer].email, status_transitions: { paid_at: at }, parent: { type: "subscription_details", subscription_details: { subscription: sub, metadata: s.metadata } } });
     inv.payments = list([put({ id: id("inpay"), object: "invoice_payment", invoice: inv.id, status: "paid", payment: { type: "payment_intent", payment_intent: pi.id } })]);
     return inv;
   }
@@ -38,9 +38,10 @@ export function fakeStripe() {
     const s = db[session];
     if (s.status === "complete") throw new Error("already paid");
     s.status = "complete"; s.payment_status = clears ? "paid" : "unpaid";
+    s.customer_details = { name: "Carla Pagadora", email: s.customer_email ?? "Carla@Example.com" };
     if (s.mode === "payment") s.payment_intent = intent(s.amount_total, s.payment_intent_data?.metadata ?? {}, at, type).id;
     else {
-      s.customer = put({ id: id("cus"), object: "customer" }).id;
+      s.customer = put({ id: id("cus"), object: "customer", ...s.customer_details }).id;
       const sub = put({ id: id("sub"), object: "subscription", status: "active", customer: s.customer, metadata: s.subscription_data.metadata, amount: s.amount_total, cancel_at_period_end: false, cancel_at: null, items: list(s.line_items.map((l: Any) => ({ quantity: Number(l.quantity), current_period_end: at + 30 * 86400, price: { unit_amount: Number(l.price_data.unit_amount) } }))) });
       s.subscription = sub.id; s.invoice = bill(sub.id, at).id;
     }

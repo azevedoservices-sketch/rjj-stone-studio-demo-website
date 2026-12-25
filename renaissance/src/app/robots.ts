@@ -5,6 +5,6 @@ export const dynamic = "force-dynamic";
 export default function robots(): MetadataRoute.Robots {
   const site = process.env.SITE_URL;
   return site
-    ? { rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api/", "/preview", "/reservado/", "/enviar/", "/tarefas"] }, sitemap: `${site}/sitemap.xml` }
+    ? { rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api/", "/preview", "/reservado/", "/enviar/", "/pagar/", "/tarefas"] }, sitemap: `${site}/sitemap.xml` }
     : { rules: { userAgent: "*", disallow: "/" } };
 }

@@ -56,6 +56,13 @@ export function GiveForm({ t, lang, funds, percent, fixed, works, applePay, toda
       setStatus(res.status === 429 ? "tooMany" : res.status === 503 ? "closed" : "failed");
     } catch { setStatus("network"); }
   }
+  /** Straight to Stripe's page, where Apple Pay is one tap. */
+  function direct() {
+    const { fund: f, amount: a } = checkGift({ fund: v.fund, amount, rhythm: "once", fees: false, name: "", email: "" }, funds);
+    setBad({ ...(f ? { fund: f } : {}), ...(a ? { amount: a } : {}) });
+    if (f || a) return void requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("[aria-invalid], [data-bad]")?.focus());
+    location.assign(`/pagar/${(amount / 100).toFixed(2)}?${new URLSearchParams({ destino: v.fund, ritmo: buys ? "once" : v.rhythm, taxa: v.fees ? "1" : "0", lang })}`);
+  }
   const note = { idle: "", sending: "", failed: g.failed, tooMany: t.form.tooMany, closed: g.closed, network: g.failed }[status];
   const text = fund?.price ? money(fund.price, lang).replace(/[^\d.,]/g, "") : v.typed || "0";
   return (
@@ -87,6 +94,7 @@ export function GiveForm({ t, lang, funds, percent, fixed, works, applePay, toda
           </fieldset>
         )}
         {fee > 0 ? <label className="switch"><input type="checkbox" checked={v.fees} onChange={(e) => set({ fees: e.target.checked })} /><span>{fill(g.fees, { fee: money(fee, lang) })}<small>{g.feesWhy}</small></span></label> : null}
+        {applePay ? <div className="direct"><button type="button" className="btn btn-give" disabled={!works || status === "sending"} onClick={direct}>{g.direct}{total ? <b>{money(total, lang)}</b> : null}</button><p>{g.applePay}</p></div> : null}
       </div>
       <div className="stage-ticket">
         <Paper t={t} lang={lang} title={t.receipt.draft} issuer={issuer} gift={{ cents: total, refunded: 0, fund: fund?.name ?? "", kind: fund?.kind ?? "oferta", rhythm: buys ? "once" : v.rhythm, state: "paga", date: today }}>
@@ -99,7 +107,6 @@ export function GiveForm({ t, lang, funds, percent, fixed, works, applePay, toda
           <p role="alert" className="form-alert">{note}</p>
           <button className="btn give-pay" disabled={!works || status === "sending"}>{status === "sending" ? g.going : g.pay}{total && status !== "sending" ? <b>{money(total, lang)}</b> : null}</button>
         </Paper>
-        {applePay ? <p className="stage-note stage-wallet">{g.applePay}</p> : null}
         <p className="stage-note">{works ? g.secure : g.closed}</p>
         {children}
       </div>
