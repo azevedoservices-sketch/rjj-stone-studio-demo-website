@@ -1,11 +1,12 @@
 # Demo websites
 
-Two separate websites. Neither takes payment itself. Classic Pizza version 2 sends customers to the restaurant's own online ordering or phone.
+Three separate websites. None takes payment itself. Classic Pizza version 2 sends customers to the restaurant's own online ordering or phone.
 
 | Folder | What it is |
 | --- | --- |
 | `rjj/` | RJJ Marble and Granite: the improved front end. Its backend (`/api/rjj/*`) is not included. See `rjj/CHANGES.md`. |
 | `classicpizza/` | Classic Pizza: the approved page, its opening film, and version 2. |
+| `massbuilders/` | Mass Builders, Colorado: a new site that builds a house in 3D as you scroll. See `massbuilders/README.md`. |
 
 ## Classic Pizza
 

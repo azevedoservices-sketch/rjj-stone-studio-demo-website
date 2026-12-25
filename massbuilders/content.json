@@ -1,0 +1,56 @@
+{
+  "site": "https://massbuildersco.com",
+  "quoteEndpoint": "/api/quote",
+  "phone": "",
+  "email": "",
+  "partners": [
+    { "name": "", "role": "" },
+    { "name": "", "role": "" }
+  ],
+  "towns": [],
+  "registration": "",
+  "licenses": "",
+  "insurance": "",
+  "social": { "Facebook": "", "Instagram": "" },
+  "photoPlaces": "",
+  "promises": {
+    "approved": false,
+    "items": [
+      ["Photos of every layer", "Before anything gets covered up, you get pictures of what’s behind it."],
+      ["The price in writing first", "Scope, materials and cost on paper before work starts."],
+      ["The permit question answered", "We tell you if your job needs one, and who pulls it."],
+      ["The same two people", "The friends you meet at the quote are the ones who answer the phone."]
+    ]
+  },
+  "projects": [
+    { "t": "Cedar, vertical tongue and groove", "k": "siding", "p": ["p09", "p08", "p07", "p10"] },
+    { "t": "New deck on an existing home", "k": "decks", "p": ["p18", "p17"], "n": ["Finished", "Framed"] },
+    { "t": "New building, foundation to finish", "k": "new", "p": ["p01", "p02"] },
+    { "t": "Full deck renovation", "k": "decks", "p": ["p16"] },
+    { "t": "Interior stair railings", "k": "interior", "p": ["p14", "p15"] },
+    { "t": "Hardie plank siding", "k": "siding", "p": ["p06"] },
+    { "t": "Custom cabinets, designed, made and installed", "k": "interior", "p": ["p20", "p19", "p21", "p22", "p23"] },
+    { "t": "Exterior door, replaced and painted", "k": "doors", "p": ["p13"] },
+    { "t": "Hardie panels and siding on a Dunkin' store", "k": "siding", "p": ["p11"] },
+    { "t": "Cedar clapboard siding, replaced", "k": "siding", "p": ["p03", "p04"] },
+    { "t": "Vinyl siding", "k": "siding", "p": ["p05"] },
+    { "t": "Exterior door, replaced", "k": "doors", "p": ["p12"] },
+    { "t": "PVC trim, replaced", "k": "siding", "p": ["p00"] }
+  ],
+  "services": {
+    "Exterior": [
+      ["Decks and outdoor living", "Custom decks, rebuilds, repairs, stairs, railings and outdoor living spaces."],
+      ["Siding", "Full installation and replacement, for looks, protection and energy use."],
+      ["Roofing", "Replacements, repairs and flashing."],
+      ["Windows", "Replacement and new installation."],
+      ["Doors", "Entry, patio, interior and custom doors."],
+      ["Exterior repairs", "Trim and the other fixes that keep the outside sound."]
+    ],
+    "Interior": [
+      ["Finish and trim", "Finish carpentry, baseboards, crown molding and doors."],
+      ["Kitchens", "Anything from new counters to a full renovation: cabinets, floors, finishes."],
+      ["Bathrooms", "Showers, tubs, vanities, tile, floors, fixtures and finish work."],
+      ["Basements", "Unfinished or dated basements turned into bedrooms, offices and living space."]
+    ]
+  }
+}

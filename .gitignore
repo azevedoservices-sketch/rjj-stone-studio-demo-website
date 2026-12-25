@@ -36,3 +36,8 @@ classicpizza/v2/render/out/*
 !classicpizza/v2/render/out/track/
 classicpizza/v2/render/out/track/*
 !classicpizza/v2/render/out/track/*.json
+
+# Mass Builders builds: npm run build makes them again
+massbuilders/dist/
+massbuilders/launch/
+massbuilders/massbuilders-preview.html
