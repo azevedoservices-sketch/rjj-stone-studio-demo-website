@@ -38,7 +38,7 @@ const SC = {
   sound: { say: "Low Power Mode, Sound tapped", js: REFUSE, by: "page", tap: 1 },
   soundagain: { say: "Low Power Mode, Sound on, off and on", js: REFUSE, by: "page", tap: 3 },
   soundcalm: { say: "Reduce Motion, Low Power, Sound tapped", js: CALM + REFUSE, by: "page", film: "-calm", tap: 1 },
-  soundlost: { say: "Sound tapped, the sound file is missing", js: REFUSE, by: "page", tap: 1, lost: /m4a$/ },
+  soundlost: { say: "Sound tapped, the sound file is missing", js: REFUSE, by: "page", tap: 1, lost: /mp3$/ },
 };
 const T = {
   ".html": "text/html",

@@ -374,7 +374,7 @@
     window.VideoDecoder && window.EncodedVideoChunk && /mp4$/.test(source.u)
       ? reel(size(source.u), playerCanvas)
       : null;
-  const track = soundtrack(/-calm/.test(source.u) ? "intro-sound-calm.m4a" : "intro-sound.m4a");
+  const track = soundtrack(/-calm/.test(source.u) ? "intro-sound-calm.mp3" : "intro-sound.mp3");
   // fade up from black as soon as the first picture is there, and let it be seen for a beat before it moves
   let fadeUp;
   const fadedUp = new Promise(k => {
