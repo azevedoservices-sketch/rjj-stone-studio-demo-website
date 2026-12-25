@@ -35,7 +35,7 @@ export const pt = {
   connect: { title: "Quero me conectar", lead: "Três passos curtos. Nada é obrigatório para visitar a igreja.", what: "O que traz você aqui?", interests: { visita: "Quero visitar pela primeira vez", conhecer: "Quero conhecer a igreja", jesus: "Quero seguir Jesus", servir: "Quero servir" }, who: "Como podemos falar com você?", name: "Seu nome", way: "Melhor forma de contato", ways: { telefone: "Telefone", email: "E-mail" }, contact: "Seu telefone ou e-mail", extra: "Quer contar mais alguma coisa? (opcional)", sms: "Aceito receber SMS", whatsapp: "Aceito receber WhatsApp", privacy: "Li a página de privacidade e concordo que a igreja use estes dados para falar comigo.", next: "Continuar", back: "Voltar", send: "Enviar", done: "Recebemos o seu contato.", doneText: "Suas respostas foram guardadas.", step: "Passo {n} de 3" },
   give: {
     title: "Dízimos e ofertas", lead: "Escolha, confira e receba o seu recibo.", open: "Ofertar agora", have: "Já ofertou?",
-    fund: "Para onde vai", amount: "Valor", other: "Outro valor", fixed: "Valor deste pagamento",
+    fund: "Para onde vai", amount: "Valor", other: "Outro valor: toque no número e digite", fixed: "Valor deste pagamento",
     rhythm: "Com que frequência", rhythms: { once: "Uma vez", week: "Toda semana", fortnight: "A cada 15 dias", month: "Todo mês" },
     fees: "Somar {fee} para cobrir a taxa do cartão", feesWhy: "Assim a igreja recebe o valor inteiro da sua oferta.", feesLine: "Ajuda com a taxa",
     who: "Seus dados para o recibo", name: "Nome completo", email: "E-mail", emailWhy: "O recibo vai para este endereço.",

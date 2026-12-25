@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 const file = `file://${resolve(process.argv[2] ?? "demo/index.html")}`;
 const browser = await chromium.launch();
 const bad = [];
-const name = (to) => to.replace("?convite=", "__convite__").slice(1).replaceAll("/", "--");
+const name = (to) => to.replace("?convite=", "__convite__").replace("?valor=", "__valor__").slice(1).replaceAll("/", "--");
 await Promise.all([[390, 844], [1440, 900]].map(async ([width, height]) => {
   const ctx = await browser.newContext({ viewport: { width, height } });
   await ctx.route(/^https?:/, (r) => r.fulfill({ body: "ok" }));

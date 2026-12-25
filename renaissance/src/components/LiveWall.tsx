@@ -33,10 +33,12 @@ export function LiveWall() {
       wall.append(canvas);
       size();
     };
-    const place = (e: PointerEvent) => { const b = wall.getBoundingClientRect(); return { x: (e.clientX - b.left) / LIGHT, y: (b.bottom - e.clientY) / LIGHT }; };
+    const place = (e: { clientX: number; clientY: number }) => { const b = wall.getBoundingClientRect(); return { x: (e.clientX - b.left) / LIGHT, y: (b.bottom - e.clientY) / LIGHT }; };
     const move = (e: PointerEvent) => { if (e.pointerType === "mouse") give?.({ to: "aim", near: true, ...place(e) }); };
     const leave = () => give?.({ to: "aim", near: false, x: 0, y: 0 });
     const press = (e: PointerEvent) => give?.({ to: "wave", ...place(e) });
+
+    const wave = (e: Event) => { const d = (e as CustomEvent<{ clientX: number; clientY: number }>).detail; give?.({ to: "wave", ...place(d) }); };
 
     // The opening wall stays pinned while the next section covers it, so a mark that does scroll says when it is out of sight.
     const mark = wall.closest(".opening")?.querySelector("[data-wall-mark]") ?? wall;
@@ -48,6 +50,7 @@ export function LiveWall() {
     section.addEventListener("pointermove", move);
     section.addEventListener("pointerleave", leave);
     section.addEventListener("pointerdown", press);
+    section.addEventListener("wall-wave", wave);
     document.addEventListener("visibilitychange", run);
     return () => {
       gone = true;
@@ -56,7 +59,7 @@ export function LiveWall() {
       canvas?.remove();
       delete wall.dataset.live;
       removeEventListener("load", idle); document.removeEventListener("visibilitychange", run);
-      section.removeEventListener("pointermove", move); section.removeEventListener("pointerleave", leave); section.removeEventListener("pointerdown", press);
+      section.removeEventListener("pointermove", move); section.removeEventListener("pointerleave", leave); section.removeEventListener("pointerdown", press); section.removeEventListener("wall-wave", wave);
     };
   }, []);
   return <span ref={ref} hidden />;

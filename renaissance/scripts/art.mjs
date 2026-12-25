@@ -10,7 +10,7 @@ const TRACK = -14, EDGE = 35;
 /* Letters that stretch like the church's posters: only the stems grow, so the strokes keep their weight. */
 const zone = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 const soft = (t) => { t = zone(t, 0.13, 0.87); return t * t * (3 - 2 * t); };
-const lift = (t, ch) => ("MNVYJ".includes(ch) ? t : "SCÇO".includes(ch) ? soft(t) : (zone(t, 0.22, 0.42) + zone(t, 0.6, 0.8)) / 2);
+const lift = (t, ch) => ("MNVYJ17".includes(ch) ? t : "SCÇO02345689".includes(ch) ? soft(t) : (zone(t, 0.22, 0.42) + zone(t, 0.6, 0.8)) / 2);
 // Curves are cut into short pieces first, so that they stay smooth when they stretch.
 for (const g of Object.values(F.g)) {
   let x = 0, y = 0;
@@ -86,4 +86,7 @@ for (const text of ["MENSAGENS", "MESSAGES", "MENSAJES"]) save(text.toLowerCase(
 const T = "RECOMEÇOS", full = measure(T);
 const title = (ratio) => { const H = Math.round(full / ratio); return { h: H, letters: [...T].map((ch, i) => ({ w: F.g[ch].w + TRACK - (i === 0 || i === T.length - 1 ? EDGE : 0) + (i === T.length - 1 ? -TRACK : 0), d: letter(ch, i === 0 ? -EDGE : 0, H) })) }; };
 writeFileSync("src/art/title.json", JSON.stringify({ wide: title(2.8), tall: title(1.08) }));
+/* The ten digits, one under the other, for the amount in giving. Every digit has the same width, so nothing jumps when they roll. */
+const slot = 500, tall = 1180;
+writeFileSync("src/art/digits.json", JSON.stringify({ w: slot, h: tall, d: [..."0123456789"].map((ch) => letter(ch, (slot - F.g[ch].w) / 2, tall)) }));
 console.log("letters and walls drawn");

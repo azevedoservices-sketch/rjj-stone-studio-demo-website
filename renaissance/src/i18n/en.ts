@@ -36,7 +36,7 @@ export const en: Dictionary = {
   connect: { title: "Get connected", lead: "Three short steps. None of this is required to visit.", what: "What brings you here?", interests: { visita: "I want to visit for the first time", conhecer: "I want to get to know the church", jesus: "I want to follow Jesus", servir: "I want to serve" }, who: "How can we reach you?", name: "Your name", way: "Best way to reach you", ways: { telefone: "Phone", email: "Email" }, contact: "Your phone or email", extra: "Anything else you'd like to share? (optional)", sms: "I agree to receive SMS", whatsapp: "I agree to receive WhatsApp messages", privacy: "I read the privacy page and agree that the church may use this information to contact me.", next: "Continue", back: "Back", send: "Send", done: "We received your card.", doneText: "Your answers were saved.", step: "Step {n} of 3" },
   give: {
     title: "Tithes and offerings", lead: "Choose, review and get your receipt.", open: "Give now", have: "Already gave?",
-    fund: "Where it goes", amount: "Amount", other: "Other amount", fixed: "Amount of this payment",
+    fund: "Where it goes", amount: "Amount", other: "Another amount: tap the number and type", fixed: "Amount of this payment",
     rhythm: "How often", rhythms: { once: "One time", week: "Every week", fortnight: "Every two weeks", month: "Every month" },
     fees: "Add {fee} to cover the card fee", feesWhy: "This way the church receives your full gift.", feesLine: "Help with the fee",
     who: "Your details for the receipt", name: "Full name", email: "Email", emailWhy: "Your receipt goes to this address.",

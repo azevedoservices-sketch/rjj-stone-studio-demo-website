@@ -5,8 +5,6 @@
 .btn-light:hover { background: #4fd3d8; }
 .btn-give { background: #4fd3d8; color: #0a0814; border: 0; }
 .btn-give:hover { background: #f4ede3; }
-:is(.give, .paper) .btn-give { background: #5b21c9; color: #fff; }
-:is(.give, .paper) .btn-give:hover { background: #0a0814; }
 .btn-text { display: inline-flex; align-items: center; min-height: 48px; color: inherit; font-weight: 500; text-underline-offset: 0.35em; text-decoration-thickness: 1px; }
 .btn-text:hover { text-decoration-thickness: 2px; }
 /* ---------- Header parts and menu ---------- */

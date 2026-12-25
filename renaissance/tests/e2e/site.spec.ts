@@ -230,13 +230,51 @@ test("giving, before the church opens it: everything can be tried, nothing can b
   await page.getByRole("checkbox").check();
   await page.getByLabel("Nome completo").fill("Ana Lima");
   const paper = page.locator(".paper");
-  for (const text of ["US$\u00a0103,30", "Ana Lima", "Todo mês", "Dízimo"]) await expect(paper).toContainText(text);
+  await expect(page.getByLabel("Nome completo")).toHaveValue("Ana Lima");
+  for (const text of ["US$\u00a0103,30", "Todo mês", "Dízimo"]) await expect(paper).toContainText(text);
   await page.getByLabel("Outro valor").fill("1.234,56");
   await expect(paper).toContainText("US$\u00a01.271,75");
   await expect(page.getByRole("button", { name: "Ir para o pagamento" })).toBeDisabled();
   await page.getByRole("link", { name: "Ver um recibo de exemplo" }).click();
   await expect(page.getByText("Não vale como recibo")).toBeVisible();
   await expect(page.locator(".paper-stamp")).toHaveText("Exemplo");
+});
+
+test("the amount chosen on the home page opens on the giving page, by tap, ruler, keyboard or typing", async ({ page }) => {
+  await openPreview(page);
+  await page.goto("/pt");
+  await page.locator(".tease").getByRole("button", { name: "$250" }).click();
+  await page.locator(".tease").getByRole("link", { name: /Ofertar agora/ }).click();
+  await expect(page).toHaveURL("/pt/ofertar?valor=250");
+  const typed = page.getByLabel("Outro valor"), ruler = page.getByRole("slider", { name: "Valor" });
+  await expect(typed).toHaveValue("250");
+  await expect(ruler).toHaveAttribute("aria-valuetext", "US$\u00a0250,00");
+  await ruler.press("ArrowRight");
+  await expect(typed).toHaveValue("300");
+  await ruler.press("Home");
+  await expect(typed).toHaveValue("");
+  // Browsers ignore the mouse while one page turns into the next.
+  await page.waitForFunction(() => !document.getAnimations().some((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition")));
+  // The middle lies between two stops.
+  await ruler.click();
+  await expect(typed).toHaveValue(/^1(25|50)$/);
+  await typed.fill("12x3,4");
+  await expect(typed).toHaveValue("123,4");
+  await expect(page.locator(".paper .sr").first()).toHaveText("Total: US$\u00a0123,40");
+  // Only whole dollars within the limits are taken from the address.
+  for (const [v, shown] of [["25000", "25000"], ["25001", ""], ["-5", ""], ["1e3", ""], ["%3Cb%3E", ""]]) { await page.goto(`/pt/ofertar?valor=${v}`); await expect(typed).toHaveValue(shown); }
+});
+
+test("the poster digits always show the amount that will be charged", async ({ page }) => {
+  await openPreview(page);
+  await page.goto("/pt/ofertar");
+  const shown = () => page.locator(".sum-box .digits").evaluate((d) => [...d.children].slice(1).map((c) => (c.tagName === "svg" ? -new DOMMatrix((c.querySelector("g") as SVGGElement).style.transform).f / 1240 : c.className === "digits-comma" ? "," : ".")).join(""));
+  for (const v of ["5", "50", "98,76", "1.234,50", "2.500,00"]) {
+    await page.getByLabel("Outro valor").fill(v);
+    await expect.poll(shown).toBe(v);
+    const room = await page.locator(".sum-box").evaluate((b) => b.getBoundingClientRect().right - b.querySelector(".digits")!.lastElementChild!.getBoundingClientRect().right);
+    expect(room).toBeGreaterThanOrEqual(-1);
+  }
 });
 
 test("reduced motion: still, short and complete", async ({ browser, baseURL }, info) => {

@@ -5,6 +5,10 @@ export const RHYTHMS = ["once", "week", "fortnight", "month"] as const;
 export type Rhythm = (typeof RHYTHMS)[number];
 export const MIN = 100, MAX = 2_500_000;
 export const QUICK = [2500, 5000, 10000, 25000];
+/** The stops of the ruler. Any other amount can be typed. */
+export const STOPS = [0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 200, 250, 300, 400, 500, 600, 750, 1000, 1500, 2000, 2500, 5000].map((d) => d * 100);
+/** The amount chosen on the home page travels in the address, in whole dollars. Anything else is ignored. */
+export const startAmount = (v: unknown) => (typeof v === "string" && /^[1-9]\d{0,4}$/.test(v) && Number(v) * 100 <= MAX ? v : "");
 
 /** "oferta" is a gift. "pagamento" buys something, such as a retreat, and never gets a donation receipt. */
 export type Fund = { id: string; name: string; kind: "oferta" | "pagamento"; price?: number };

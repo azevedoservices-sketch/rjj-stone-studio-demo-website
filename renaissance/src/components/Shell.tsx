@@ -121,15 +121,16 @@ export function Footer({ site, here }: { site: Site; here: Here }) {
 }
 
 /** Every page except the home page, which has its own opening. */
-export function Shell({ site, here, tone, children }: { site: Site; here: Here; tone?: "dark"; children: React.ReactNode }) {
+export function Shell({ site, here, tone, over, children }: { site: Site; here: Here; tone?: "dark"; over?: boolean; children: React.ReactNode }) {
   return (
     <>
       <PreviewBar site={site} />
-      <div className={`cap${tone ? " cap-dark" : ""}`}>
+      {/* A page that brings its own wall gets only the header, on top of it. */}
+      {over ? <div className="header-anchor"><Header site={site} here={here} over /></div> : <div className={`cap${tone ? " cap-dark" : ""}`}>
         <Wall />
         <Tick />
         <Header site={site} here={here} />
-      </div>
+      </div>}
       <main id="conteudo" className={tone ? "dark-page" : undefined}>{children}</main>
       <Footer site={site} here={here} />
       <MobileBar site={site} />

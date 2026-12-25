@@ -6,6 +6,6 @@ test-results/
 playwright-report/
 .env*
 !.env.example
-demo/
+/demo/
 media/
 private/

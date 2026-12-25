@@ -2,17 +2,19 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/pt";
 import { fill } from "@/lib/format";
-import { checkGift, feeFor, MAX, MIN, money, QUICK, RHYTHMS, toCents, type Fund, type GiftInput, type GiftProblems } from "@/lib/giving";
+import { checkGift, feeFor, MAX, MIN, money, RHYTHMS, toCents, type Fund, type GiftInput, type GiftProblems } from "@/lib/giving";
 import type { Lang } from "@/lib/routes";
+import { Dial } from "./Dial";
+import { Digits } from "./Digits";
 import { Field } from "./Forms";
 import { Paper } from "./Paper";
 
-type Props = { t: Dictionary; lang: Lang; funds: Fund[]; percent: number; fixed: number; works: boolean; today: string; issuer: { name: string; ein?: string }; children?: React.ReactNode };
+type Props = { t: Dictionary; lang: Lang; funds: Fund[]; percent: number; fixed: number; works: boolean; today: string; start: string; issuer: { name: string; ein?: string }; children?: React.ReactNode };
 type Status = "idle" | "sending" | "failed" | "tooMany" | "closed" | "network";
 
-export function GiveForm({ t, lang, funds, percent, fixed, works, today, issuer, children }: Props) {
+export function GiveForm({ t, lang, funds, percent, fixed, works, today, start, issuer, children }: Props) {
   const g = t.give, id = useId();
-  const [v, setV] = useState({ fund: funds[0]?.id ?? "", typed: "", rhythm: "once" as GiftInput["rhythm"], fees: false, name: "", email: "" });
+  const [v, setV] = useState({ fund: funds[0]?.id ?? "", typed: start, rhythm: "once" as GiftInput["rhythm"], fees: false, name: "", email: "" });
   const [bad, setBad] = useState<GiftProblems>({});
   const [status, setStatus] = useState<Status>("idle");
   const form = useRef<HTMLFormElement>(null), key = useRef(""), trap = useRef("");
@@ -55,44 +57,49 @@ export function GiveForm({ t, lang, funds, percent, fixed, works, today, issuer,
     } catch { setStatus("network"); }
   }
   const note = { idle: "", sending: "", failed: g.failed, tooMany: t.form.tooMany, closed: g.closed, network: g.failed }[status];
+  const text = fund?.price ? money(fund.price, lang).replace(/[^\d.,]/g, "") : v.typed || "0";
   return (
-    <form ref={form} className="give-form" noValidate onSubmit={submit}>
-      <div className="give-fields">
-        <fieldset><legend>{g.fund}</legend>
-          <div className="picks">{funds.map((f) => <label key={f.id} className="pick"><input type="radio" name="fund" checked={v.fund === f.id} data-bad={bad.fund ? true : undefined} onChange={() => set({ fund: f.id })} /><span>{f.name}</span></label>)}</div>
+    <form ref={form} className="stage-form wrap" noValidate onSubmit={submit}>
+      <div className="stage-pick">
+        <h1>{g.title}</h1>
+        <fieldset className="seg"><legend className="sr">{g.fund}</legend>
+          <div>{funds.map((f) => <label key={f.id}><input type="radio" name="fund" checked={v.fund === f.id} data-bad={bad.fund ? true : undefined} onChange={() => set({ fund: f.id })} /><span>{f.name}</span></label>)}</div>
           {bad.fund ? <p className="field-error">{say("fund")}</p> : null}
         </fieldset>
-        <fieldset><legend>{fund?.price ? g.fixed : g.amount}</legend>
-          {fund?.price ? <p className="give-price">{money(fund.price, lang)}</p> : (
+        <fieldset className="sum"><legend className="sr">{fund?.price ? g.fixed : g.amount}</legend>
+          {fund?.price ? <p className="sum-box"><span className="sr">{money(fund.price, lang)}</span><Digits text={text} /></p> : (
             <>
-              <div className="picks picks-money">{QUICK.map((c) => <button key={c} type="button" className="pick-money" aria-pressed={amount === c} onClick={() => set({ typed: String(c / 100) })}>${c / 100}</button>)}</div>
-              <div className="field give-amount">
-                <label htmlFor={`${id}a`}>{g.other}</label>
-                <div><span aria-hidden="true">$</span><input id={`${id}a`} type="text" inputMode="decimal" autoComplete="off" maxLength={12} value={v.typed} aria-invalid={bad.amount ? true : undefined} aria-describedby={bad.amount ? `${id}ae` : undefined} onChange={(e) => set({ typed: e.target.value })} /></div>
-                {bad.amount ? <p className="field-error" id={`${id}ae`}>{say("amount")}</p> : null}
+              {/* The number itself is the field: tap it and type. */}
+              <div className="sum-box" data-empty={amount ? undefined : ""}>
+                <Digits text={text} />
+                <input id={`${id}a`} type="text" inputMode="decimal" autoComplete="off" maxLength={9} value={v.typed} aria-invalid={bad.amount ? true : undefined} aria-describedby={bad.amount ? `${id}ae` : undefined} onChange={(e) => set({ typed: e.target.value.replace(/[^\d.,]/g, "") })} />
               </div>
+              {bad.amount ? <p className="field-error" id={`${id}ae`}>{say("amount")}</p> : null}
+              <label className="sum-hint" htmlFor={`${id}a`}>{g.other}</label>
+              <div className="console"><Dial cents={amount} lang={lang} label={g.amount} onPick={(c) => set({ typed: c ? String(c / 100) : "" })} /></div>
             </>
           )}
-          {fee > 0 ? <label className="choice give-fee"><input type="checkbox" checked={v.fees} onChange={(e) => set({ fees: e.target.checked })} /><span>{fill(g.fees, { fee: money(fee, lang) })}<small>{g.feesWhy}</small></span></label> : null}
         </fieldset>
         {buys ? null : (
-          <fieldset><legend>{g.rhythm}</legend>
-            <div className="picks">{RHYTHMS.map((r) => <label key={r} className="pick"><input type="radio" name="rhythm" checked={v.rhythm === r} onChange={() => set({ rhythm: r })} /><span>{g.rhythms[r]}</span></label>)}</div>
-            {v.rhythm === "once" ? null : <p className="give-note">{g.repeat}</p>}
+          <fieldset className="seg seg-four"><legend>{g.rhythm}</legend>
+            <div>{RHYTHMS.map((r) => <label key={r}><input type="radio" name="rhythm" checked={v.rhythm === r} onChange={() => set({ rhythm: r })} /><span>{g.rhythms[r]}</span></label>)}</div>
+            {v.rhythm === "once" ? null : <p className="stage-note">{g.repeat}</p>}
           </fieldset>
         )}
-        <fieldset className="give-who"><legend>{g.who}</legend>
-          <Field label={g.name} value={v.name} autoComplete="name" maxLength={120} error={say("name")} onChange={(e) => set({ name: e.target.value })} />
-          <Field label={g.email} value={v.email} type="email" inputMode="email" autoComplete="email" maxLength={160} error={say("email")} onChange={(e) => set({ email: e.target.value })} />
-          <p className="give-note">{g.emailWhy}</p>
-          <div className="trap" aria-hidden="true"><label>Site<input tabIndex={-1} autoComplete="off" onChange={(e) => { trap.current = e.target.value; }} /></label></div>
-        </fieldset>
+        {fee > 0 ? <label className="switch"><input type="checkbox" checked={v.fees} onChange={(e) => set({ fees: e.target.checked })} /><span>{fill(g.fees, { fee: money(fee, lang) })}<small>{g.feesWhy}</small></span></label> : null}
       </div>
-      <div className="give-side">
-        <Paper t={t} lang={lang} title={t.receipt.draft} issuer={issuer} gift={{ cents: total, refunded: 0, fund: fund?.name ?? "", kind: fund?.kind ?? "oferta", rhythm: buys ? "once" : v.rhythm, state: "paga", name: v.name, date: today }} />
-        <p role="alert" className="form-alert">{note}</p>
-        <button className="btn btn-give give-pay" disabled={!works || status === "sending"}>{status === "sending" ? g.going : g.pay}</button>
-        <p className="give-note">{works ? g.secure : g.closed}</p>
+      <div className="stage-ticket">
+        <Paper t={t} lang={lang} title={t.receipt.draft} issuer={issuer} gift={{ cents: total, refunded: 0, fund: fund?.name ?? "", kind: fund?.kind ?? "oferta", rhythm: buys ? "once" : v.rhythm, state: "paga", date: today }}>
+          <fieldset className="sign"><legend className="sr">{g.who}</legend>
+            <Field label={g.name} value={v.name} autoComplete="name" maxLength={120} error={say("name")} onChange={(e) => set({ name: e.target.value })} />
+            <Field label={g.email} value={v.email} type="email" inputMode="email" autoComplete="email" maxLength={160} error={say("email")} onChange={(e) => set({ email: e.target.value })} />
+            <p className="give-note">{g.emailWhy}</p>
+            <div className="trap" aria-hidden="true"><label>Site<input tabIndex={-1} autoComplete="off" onChange={(e) => { trap.current = e.target.value; }} /></label></div>
+          </fieldset>
+          <p role="alert" className="form-alert">{note}</p>
+          <button className="btn give-pay" disabled={!works || status === "sending"}>{status === "sending" ? g.going : g.pay}{total && status !== "sending" ? <b>{money(total, lang)}</b> : null}</button>
+        </Paper>
+        <p className="stage-note">{works ? g.secure : g.closed}</p>
         {children}
       </div>
     </form>

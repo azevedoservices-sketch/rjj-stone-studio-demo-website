@@ -107,6 +107,8 @@ sent from it, and photos that still need permission are left out.
 - `src/lib/wall.ts` draws the stage wall with WebGL, one pixel per light (5 CSS pixels), so it is a very small picture. It runs
   in a background thread, starts after the page has loaded, draws 30 times a second and rests when it is out of sight. Without WebGL
   the still picture stays. `Kinetic.tsx` stretches the title's letters near the pointer.
+- Giving: `Digits.tsx` rolls the poster digits (drawn by `scripts/art.mjs`), `Dial.tsx` is the ruler, `Paper.tsx` is the ticket
+  used before paying, after paying and as the sample. The PDF (`src/cms/pdf.ts`) carries the same top.
 - Search (`src/lib/find.ts`) runs in the page, over the same list of open pages the menu uses. `/` or Ctrl+K opens it.
 - Moving between pages uses the browser's own view transitions. Browsers without them just open the page.
 - `node scripts/art.mjs` draws the poster letters (`public/letras`, `src/art/title.json`) once, as files.

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { formatVenue, formatWhen, fill } from "@/lib/format";
 import { href, isLang, LOCALE, match } from "@/lib/routes";
 import { getSite } from "@/lib/site";
+import { startAmount } from "@/lib/giving";
 import { giftAfterPaying, myGifts } from "@/lib/gifts";
 import { GivePage, MinePage, ReceiptPage } from "@/views/Give";
 import { Home } from "@/views/Home";
@@ -10,7 +11,7 @@ import { Live, MessagePage, Messages } from "@/views/Messages";
 import { AboutPage, CommunityPage, ConnectPage, ContactPage, EventsPage, PrayerPage, PrivacyPage } from "@/views/Pages";
 import { Arrival, resolveInvite, Visit } from "@/views/Visit";
 
-type Props = { params: Promise<{ lang: string; path?: string[] }>; searchParams: Promise<{ convite?: string | string[]; sessao?: string | string[]; chave?: string | string[] }> };
+type Props = { params: Promise<{ lang: string; path?: string[] }>; searchParams: Promise<{ convite?: string | string[]; sessao?: string | string[]; chave?: string | string[]; valor?: string | string[] }> };
 
 async function load(props: Props) {
   const { lang, path } = await props.params;
@@ -19,9 +20,9 @@ async function load(props: Props) {
   const data = await getSite(lang);
   // A language that nobody has reviewed stays in the private preview.
   if (!data.site.languages.includes(lang)) notFound();
-  const { convite, sessao, chave } = await props.searchParams;
+  const { convite, sessao, chave, valor } = await props.searchParams;
   const text = (v: unknown) => (typeof v === "string" ? v : null);
-  return { ...data, ...route, lang, invite: text(convite), session: text(sessao), access: text(chave) };
+  return { ...data, ...route, lang, invite: text(convite), session: text(sessao), access: text(chave), start: startAmount(valor) };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -54,7 +55,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function Page(props: Props) {
-  const { site, now, origin, key, item, invite, session, access } = await load(props);
+  const { site, now, origin, key, item, invite, session, access, start } = await load(props);
   switch (key) {
     case "home": return <Home site={site} now={now} />;
     case "visit": return <Visit site={site} now={now} origin={origin} invite={invite} />;
@@ -65,7 +66,7 @@ export default async function Page(props: Props) {
     case "community": return <CommunityPage site={site} />;
     case "connect": return <ConnectPage site={site} />;
     case "prayer": return <PrayerPage site={site} />;
-    case "give": return <GivePage site={site} now={now} />;
+    case "give": return <GivePage site={site} now={now} start={start} />;
     case "receipt": return <ReceiptPage site={site} now={now} result={session ? await giftAfterPaying(session) : "none"} />;
     case "mine": return <MinePage site={site} asked={Boolean(access)} mine={access ? await myGifts(access) : null} />;
     case "about": return <AboutPage site={site} />;

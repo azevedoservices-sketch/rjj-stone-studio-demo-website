@@ -36,7 +36,7 @@ export const es: Dictionary = {
   connect: { title: "Quiero conectarme", lead: "Tres pasos cortos. Nada de esto es necesario para visitarnos.", what: "¿Qué te trae aquí?", interests: { visita: "Quiero visitar por primera vez", conhecer: "Quiero conocer la iglesia", jesus: "Quiero seguir a Jesús", servir: "Quiero servir" }, who: "¿Cómo podemos hablar contigo?", name: "Tu nombre", way: "Mejor forma de contacto", ways: { telefone: "Teléfono", email: "Correo" }, contact: "Tu teléfono o correo", extra: "¿Quieres contarnos algo más? (opcional)", sms: "Acepto recibir SMS", whatsapp: "Acepto recibir WhatsApp", privacy: "Leí la página de privacidad y acepto que la iglesia use estos datos para hablar conmigo.", next: "Continuar", back: "Volver", send: "Enviar", done: "Recibimos tu contacto.", doneText: "Tus respuestas se guardaron.", step: "Paso {n} de 3" },
   give: {
     title: "Diezmos y ofrendas", lead: "Elige, revisa y recibe tu recibo.", open: "Ofrendar ahora", have: "¿Ya ofrendaste?",
-    fund: "A dónde va", amount: "Monto", other: "Otro monto", fixed: "Monto de este pago",
+    fund: "A dónde va", amount: "Monto", other: "Otro monto: toca el número y escribe", fixed: "Monto de este pago",
     rhythm: "Con qué frecuencia", rhythms: { once: "Una vez", week: "Cada semana", fortnight: "Cada dos semanas", month: "Cada mes" },
     fees: "Sumar {fee} para cubrir la comisión de la tarjeta", feesWhy: "Así la iglesia recibe el monto completo de tu ofrenda.", feesLine: "Ayuda con la comisión",
     who: "Tus datos para el recibo", name: "Nombre completo", email: "Correo electrónico", emailWhy: "El recibo llega a esta dirección.",

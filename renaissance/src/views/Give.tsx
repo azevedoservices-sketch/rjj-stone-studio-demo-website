@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
 import { Flag } from "@/components/Flag";
+import { DigitSheet } from "@/components/Digits";
+import { GivePick } from "@/components/GivePick";
 import { GiveForm, Manage, MineForm } from "@/components/GiveForm";
 import { Paper } from "@/components/Paper";
 import { Shell } from "@/components/Shell";
+import { Tick, Wall } from "@/components/Stage";
 import type { Site } from "@/lib/facts";
 import { fill } from "@/lib/format";
 import { giftDate, giftDay, money, net, type Gift } from "@/lib/giving";
@@ -11,25 +14,22 @@ import { href } from "@/lib/routes";
 
 const NEED = "Conta Stripe da igreja, nome legal, EIN e o texto do recibo conferido pelo contador";
 
-export function GivePage({ site, now }: { site: Site; now: Date }) {
+/** The stage: the wall of lights, with the amount or the thanks on it, and the ticket. */
+const Stage = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => <section className={`stage ${className}`}><Wall /><Tick /><DigitSheet />{children}</section>;
+
+export function GivePage({ site, now, start = "" }: { site: Site; now: Date; start?: string }) {
   const { t, lang, giving, zelle } = site;
   if (!giving.visible) notFound();
   return (
-    <Shell site={site} here={{ key: "give" }}>
-      <div className="give">
-        <div className="wrap give-head">
-          <h1>{t.give.title}</h1>
-          <p>{t.give.lead} <a className="btn-text" href={href(lang, "mine")}>{t.give.have} {t.nav.mine}</a></p>
+    <Shell site={site} here={{ key: "give" }} over>
+      <Stage>
+        <GiveForm t={t} lang={lang} funds={giving.funds} percent={giving.feePercent} fixed={giving.feeFixed} works={giving.works} today={now.toISOString()} start={start} issuer={{ name: giving.legalName, ein: giving.ein }}>
+          <p className="actions"><a className="btn-text" href={href(lang, "mine")}>{t.give.have} {t.nav.mine}</a>{giving.works ? null : <a className="btn-text" href={href(lang, "receipt")}>{t.receipt.seeSample}</a>}</p>
           <Flag show={giving.unconfirmed} need={NEED} />
-        </div>
-        <div className="wrap">
-          <GiveForm t={t} lang={lang} funds={giving.funds} percent={giving.feePercent} fixed={giving.feeFixed} works={giving.works} today={now.toISOString()} issuer={{ name: giving.legalName, ein: giving.ein }}>
-            {giving.works ? null : <a className="btn-text" href={href(lang, "receipt")}>{t.receipt.seeSample}</a>}
-          </GiveForm>
-          <noscript><p className="form-closed">{t.give.noscript}</p></noscript>
-          {zelle.value || zelle.unconfirmed ? <section className="give-zelle"><h2>{t.give.zelle}</h2><p>{t.give.zelleText}</p>{zelle.value ? <p className="give-zelle-to">{zelle.value}</p> : null}<Flag show={zelle.unconfirmed} need="Telefone ou e-mail do Zelle, se a igreja usa" /></section> : null}
-        </div>
-      </div>
+        </GiveForm>
+        <noscript><p className="form-closed wrap">{t.give.noscript}</p></noscript>
+      </Stage>
+      {zelle.value || zelle.unconfirmed ? <section className="give-zelle"><div className="wrap"><h2>{t.give.zelle}</h2><p>{t.give.zelleText}</p>{zelle.value ? <p className="give-zelle-to">{zelle.value}</p> : null}<Flag show={zelle.unconfirmed} need="Telefone ou e-mail do Zelle, se a igreja usa" /></div></section> : null}
     </Shell>
   );
 }
@@ -42,9 +42,9 @@ export function ReceiptPage({ site, now, result }: { site: Site; now: Date; resu
     // Someone who only wants to see what it looks like, while payments are still off.
     if (!giving.visible || giving.works) notFound();
     return (
-      <Shell site={site} here={{ key: "receipt" }}>
-        <div className="give give-one wrap"><div><h1>{r.titleGift}</h1><p className="form-closed">{r.sampleText}</p><p className="actions"><a className="btn-text" href={href(lang, "give")}>{t.give.title}</a></p></div>
-          <Paper t={t} lang={lang} title={r.titleGift} headed="h2" stamp={r.sample} issuer={issuer} gift={{ ...SAMPLE, fund: giving.funds[0]?.name ?? "", name: "Maria Exemplo", date: now.toISOString() }}><p className="paper-legal">{r.legal}</p></Paper></div>
+      <Shell site={site} here={{ key: "receipt" }} over>
+        <Stage><div className="stage-one wrap"><div><h1>{r.titleGift}</h1><p className="form-closed">{r.sampleText}</p><p className="actions"><a className="btn-text" href={href(lang, "give")}>{t.give.title}</a></p></div>
+          <Paper t={t} lang={lang} title={r.titleGift} headed="h2" stamp={r.sample} issuer={issuer} gift={{ ...SAMPLE, fund: giving.funds[0]?.name ?? "", name: "Maria Exemplo", date: now.toISOString() }}><p className="paper-legal">{r.legal}</p></Paper></div></Stage>
       </Shell>
     );
   }
@@ -55,17 +55,17 @@ export function ReceiptPage({ site, now, result }: { site: Site; now: Date; resu
   );
   const g = result, gift = g.kind === "oferta";
   return (
-    <Shell site={site} here={{ key: "receipt" }}>
-      <div className="give give-one wrap">
+    <Shell site={site} here={{ key: "receipt" }} over>
+      <Stage className="stage-issued"><div className="stage-one wrap">
         <div>
           <h1>{fill(r.thanks, { name: g.name.split(" ")[0] })}</h1>
           <p className="give-big">{gift ? r.saved : r.savedPay}</p>
           <p className="actions"><a className="btn btn-give" href={`/recibo/${g.token}`}>{r.pdf}</a></p>
-          <p className="give-note">{giving.email ? fill(r.mail, { email: g.email }) : r.mailSoon}</p>
-          {g.rhythm === "once" ? null : <p className="give-note">{t.give.repeat} <a className="btn-text" href={href(lang, "mine")}>{t.nav.mine}</a></p>}
+          <p className="stage-note">{giving.email ? fill(r.mail, { email: g.email }) : r.mailSoon}</p>
+          {g.rhythm === "once" ? null : <p className="stage-note">{t.give.repeat} <a className="btn-text" href={href(lang, "mine")}>{t.nav.mine}</a></p>}
         </div>
         <Paper t={t} lang={lang} title={gift ? r.titleGift : r.titlePay} headed="h2" stamp={r.states[g.state]} issuer={issuer} gift={g}><p className="paper-legal">{gift ? r.legal : r.legalPay}</p></Paper>
-      </div>
+      </div></Stage>
     </Shell>
   );
 }
@@ -117,12 +117,10 @@ export function GiveTeaser({ site, now }: { site: Site; now: Date }) {
   if (!giving.visible) return null;
   return (
     <section className="tease" aria-labelledby="t-ofertar">
-      <div className="wrap tease-grid">
-        <div><h2 id="t-ofertar">{t.give.title}</h2><p>{t.give.lead}</p>
-          <p className="actions"><a className="btn btn-give" href={href(lang, "give")}>{t.give.open}</a><a className="btn-text" href={href(lang, "mine")}>{t.nav.mine}</a></p>
-          <Flag show={giving.unconfirmed} need={NEED} /></div>
-        <div aria-hidden="true"><Paper t={t} lang={lang} title={t.receipt.draft} issuer={{ name: giving.legalName, ein: giving.ein }} gift={{ ...SAMPLE, number: undefined, way: undefined, cents: 0, rhythm: "once", fund: giving.funds.map((f) => f.name).join(" · "), name: "", date: now.toISOString() }} /></div>
-      </div>
+      <DigitSheet />
+      <GivePick t={t} lang={lang} to={href(lang, "give")} mine={href(lang, "mine")} issuer={{ name: giving.legalName, ein: giving.ein }} gift={{ cents: 5000, refunded: 0, kind: "oferta", state: "paga", rhythm: "once", fund: giving.funds.map((f) => f.name).join(" · "), date: now.toISOString() }}>
+        <Flag show={giving.unconfirmed} need={NEED} />
+      </GivePick>
     </section>
   );
 }
