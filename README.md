@@ -70,3 +70,4 @@ Put `DIST=intro/dist` in front of `cit_v2.js` or `lock_v2.js` to test the approv
 
 The pictures and films are already rendered, so this is only needed to change the 3D scenes. The scripts in `film/` and
 `v2/render/` need Blender's Python module and the free 3D files they name, placed in `film/3d/`. The raw frames are not kept here.
+The chef is made in this order: `chef_build.py`, `chef_dress.py`, then `hand.py export` (closes the hand round the peel).

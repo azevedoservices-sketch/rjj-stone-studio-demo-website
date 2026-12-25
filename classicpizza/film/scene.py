@@ -375,7 +375,7 @@ def peel():
     out+=[(.245,-.034),(.275,-.022),(.33,-.0165),(.46,-.0165),(.5,-.021),(.515,-.012),(.515,.012),(.5,.021),(.46,.0165),(.33,.0165),(.275,.022),(.245,.034)]
     k=len(out);T=.009;V=[(x,y,0) for x,y in out]+[(x,y,-T) for x,y in out];F=[tuple(range(k)),tuple(range(2*k-1,k-1,-1))]+[(i,i+k,(i+1)%k+k,(i+1)%k) for i in range(k)];o=ob('peelm',V,F,mat('peelwood',(196,142,84),.52,coat=.08,var=.2,vscale=3,bump=.0005,bscale=16,stretch=(2,16,16)),parent=e);b=o.modifiers.new('b','BEVEL');b.width=.003;b.segments=2;b.limit_method='ANGLE';o.data.shade_smooth();o.modifiers.new('w','WEIGHTED_NORMAL')
     # rounded grip
-    pr=[(.0,.0),(.0125,.003),(.0155,.02),(.015,.14),(.0175,.19),(.0135,.205),(0,.21)];g=lathe('grip',pr,o.data.materials[0],32,parent=e);g.rotation_euler=(0,math.radians(90),0);g.location=(.305,0,-.0045);return e
+    pr=[(.0,.0),(.003,.002),(.0062,.02),(.0105,.045),(.014,.07),(.0154,.09),(.015,.14),(.0175,.19),(.0135,.205),(0,.21)];g=lathe('grip',pr,o.data.materials[0],32,parent=e);g.rotation_euler=(0,math.radians(90),0);g.location=(.305,0,-.0045);return e
 PEEL=peel()
 # ------------------------------------------------------------------ world
 def world():

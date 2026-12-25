@@ -38,6 +38,24 @@ N1, N2 = fbm(1024, 1024, 3), fbm(1024, 1024, 8)
 
 S1, S2 = (cv2.GaussianBlur(q, (0, 0), 16) for q in (N1, N2))
 
+def cream(a, k, hs=8.5, ss=.38):
+    """Close to the pizza: lemon yellows become warm, creamy melted cheese. Reds, blacks, crust and wood stay put."""
+    st = lambda x, p, q: (lambda t: t * t * (3 - 2 * t))(np.clip((x - p) / (q - p), 0, 1))
+    mx, mn = a.max(2), a.min(2)
+    d = mx - mn + 1e-6
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+    s = d / (mx + 1e-6)
+    w = st(h, 38, 47) * st(h, 80, 68) * st(s, .18, .4) * k
+    h2 = h - hs * w * st(h, 42, 54)
+    v = mx * (1 + .03 * w)
+    c = v * s * (1 - ss * w)
+    x, m, z = c * (1 - np.abs((h2 / 60) % 2 - 1)), v - c, np.zeros_like(c)
+    i = np.floor(h2 / 60).astype(int) % 6
+    o = np.stack([np.choose(i, q) for q in ([c, x, z, z, x, c], [x, c, c, x, z, z], [z, z, x, c, c, x])], 2) + m[..., None]
+    return np.clip(np.where(w[..., None] > 0, o, a), 0, 1).astype(np.float32)
+
+
 def samp(N, u, v):
     return cv2.remap(N, ((u * 1023) % 1023).astype(np.float32), ((v * 1023) % 1023).astype(np.float32), cv2.INTER_LINEAR)
 
@@ -55,6 +73,9 @@ for f in range(a, b + 1):
     near = ease(2.7, 3.0, t) * (1 - ease(3.9, 4.6, t)) if FLY else 0
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
     pz, pe, om, oe, ot = T[f - 1][:5]
+    ck = ease(2.3, 2.8, t) * (1 - ease(4.3, 5.0, t)) if FLY else 0     # gone before the landing, where the pizza must equal the page's
+    if ck > 0:
+        im = cream(im, ck)
     lin = to_lin(im).astype(np.float32)
     # --- heat shimmer: only the air in front of and above the oven mouth
     amt = ease(1.9, 3.0, t) * (1 - ease(4.2, 4.7, t))
