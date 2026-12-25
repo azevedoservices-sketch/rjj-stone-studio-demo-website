@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS stone_usage (
+  bucket TEXT PRIMARY KEY,
+  count INTEGER NOT NULL DEFAULT 0,
+  expires INTEGER NOT NULL
+);

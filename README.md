@@ -1,10 +1,11 @@
 # Demo websites
 
-Two separate websites. Neither takes payment itself. Classic Pizza version 2 sends customers to the restaurant's own online ordering or phone.
+Two businesses. Neither takes payment itself. Classic Pizza version 2 sends customers to the restaurant's own online ordering or phone.
 
 | Folder | What it is |
 | --- | --- |
 | `rjj/` | RJJ Marble and Granite: the improved front end. Its backend (`/api/rjj/*`) is not included. See `rjj/CHANGES.md`. |
+| `rjj-v15/` | RJJ version 15: the full v14 project plus real-time stone. Newer than `rjj/`. See `rjj-v15/CHANGES-v15.md`. |
 | `classicpizza/` | Classic Pizza: the approved page, its opening film, and version 2. |
 
 ## Classic Pizza

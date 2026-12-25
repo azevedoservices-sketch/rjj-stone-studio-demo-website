@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>RJJ | Stone Studio Pro</title>
+<link rel="stylesheet" href="/pro.css">
+<link rel="stylesheet" href="/controls.css">
+<script defer src="/brief.js"></script>
+<script defer src="/pro.js?v=14"></script>
+</head>
+<body class="studio-pro">
+<header class="top">
+  <a class="mark" href="/"><strong>RJJ<span>.</span></strong><small>MARBLE &amp;<br>GRANITE</small></a>
+  <a class="subtle" id="homeStudio" href="/#studio">Back to RJJ</a>
+  <a class="gold" href="tel:+17817690504">Call showroom</a>
+</header>
+<main class="shell">
+  <div class="intro-pro">
+    <h1>Stone Studio <span>Pro</span></h1>
+    <p id="introNote">Explore a sample island or trace a countertop in your own photo.</p>
+  </div>
+  <nav class="tabs" aria-label="Studio services">
+    <button data-view="design" aria-pressed="true" aria-controls="design" aria-label="Visualizer"><span>Visualizer</span><span>Design</span></button>
+    <button data-view="showroom" aria-controls="showroom" aria-label="Slab showroom"><span>Slab showroom</span><span>Slabs</span></button>
+    <button data-view="estimate" aria-controls="estimate" aria-label="Project estimate"><span>Project estimate</span><span>Estimate</span></button>
+    <button data-view="request" aria-controls="request" aria-label="Consultation"><span>Consultation</span><span>Request</span></button>
+    <button data-view="tracking" aria-controls="tracking" aria-label="Track project"><span>Track project</span><span>Track</span></button>
+  </nav>
+  <section id="design" class="view" aria-label="Visualizer">
+    <div class="work-grid">
+      <div class="visual">
+        <div class="panel-head">
+          <span id="sourceLabel">Sample kitchen · AI illustration</span>
+          <label class="button file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5h16v14H4ZM4 16l5-6 5 6 2-3 4 4"/><circle cx="15.5" cy="9" r="1.25"/></svg>Upload photo<input id="spacePhoto" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload kitchen photo"></label>
+          <button id="useSample" hidden>Use sample</button>
+        </div>
+        <div class="canvas-area">
+          <canvas id="scene" width="1600" height="800" aria-label="Kitchen preview. Use Outline surface to select the corners of a countertop."></canvas>
+          <div id="canvasMessage" class="canvas-message" hidden>Tap at least three corners in order, then apply.</div>
+        </div>
+        <div class="compare-row">
+          <span>Concept</span><input type="range" id="reveal" min="0" max="100" value="0" aria-label="Reveal original photograph"><span>Original</span>
+        </div>
+        <div class="actions" id="traceTools" hidden>
+          <button id="cancelTrace">Cancel</button>
+          <button id="undo" disabled>Undo point</button>
+          <button id="apply" class="gold" disabled>Apply outline</button>
+        </div>
+        <div class="quick-actions">
+          <button id="saveVariant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-5-6 5Z"/></svg>Save current</button>
+          <button id="downloadImage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></svg>Download image</button>
+        </div>
+      </div>
+      <aside class="config">
+        <span class="kicker">Material</span>
+        <h2 id="chosenStone" aria-live="polite">Taj-style quartzite</h2>
+        <div id="swatches" class="swatches"></div>
+        <p id="designStatus" class="muted" role="status">Loading sample kitchen…</p>
+        <div class="design-fields">
+          <label class="field">Finish<select id="finishPro"><option>Polished</option><option>Honed</option><option>Leathered</option><option>Not sure yet</option></select></label>
+          <label class="field">Edge preference<select id="edgePro"><option>Eased / straight</option><option>Beveled</option><option>Bullnose</option><option>Mitered / waterfall</option></select></label>
+        </div>
+        <div class="design-actions">
+          <button class="gold" id="estimateDesign">Estimate this design</button>
+          <button class="dark" id="quoteDesign">Request a quote</button>
+        </div>
+        <button id="downloadSpec" class="full export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l5 5v15H5ZM14 2v5h5M8 12h8M8 16h5"/></svg>Download design PDF</button>
+        <p id="specStatus" role="status" class="muted"></p>
+        <details id="surfaceControls" class="fold">
+          <summary>Custom slab &amp; outlines</summary>
+          <label class="button outline file full">Upload a slab photograph<input id="slabPhoto" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Custom slab photograph"></label>
+          <p class="muted">A custom slab covers the sample island. For your own room, select a surface and mark each corner in the photo.</p>
+          <label class="field">Surface label<select id="zoneType"><option>Countertop</option><option>Waterfall face</option><option>Backsplash</option><option>Vanity</option><option>Other surface</option></select></label>
+          <div class="draw-actions"><button id="trace" class="dark">Outline surface</button><button id="clearZones">Clear outlines</button></div>
+          <div id="zoneList" class="zone-list"></div>
+        </details>
+        <details class="fold">
+          <summary>Veining &amp; intensity</summary>
+          <p id="patternNote" class="muted" hidden>Rotation and scale apply to custom slabs and surfaces you outline.</p>
+          <label class="field slider">Vein rotation <output id="rotationOut">0°</output><input id="rotation" type="range" min="-180" max="180" value="0"></label>
+          <label class="field slider">Pattern scale <output id="scaleOut">100%</output><input id="scale" type="range" min="50" max="200" value="100"></label>
+          <label class="field slider">Material intensity <output id="intensityOut">100%</output><input id="intensity" type="range" min="0" max="100" value="100"></label>
+        </details>
+        <details class="fold">
+          <summary>Design notes</summary>
+          <label class="field">Include in your brief<textarea id="designNotes" maxlength="800" placeholder="Backsplash, layout, access or other preferences"></textarea></label>
+        </details>
+        <p class="muted private-note">Photos stay on your device. The sample previews illustrate color and veining. Your finish and edge preferences appear in the brief.</p>
+      </aside>
+      <div class="saved">
+        <div class="panel-head"><div><h3>Design board</h3><p>Compare up to three concepts in this session.</p></div><span id="boardCount" aria-live="polite">0 / 3</span></div>
+        <div id="variants" class="variant-grid"></div>
+      </div>
+    </div>
+  </section>
+  <section id="showroom" class="view" hidden>
+    <div class="section-intro"><h2>Slab showroom</h2><p>Save favorites and try a material in the visualizer. Ask RJJ to confirm the exact slab, size and finish.</p></div>
+    <div class="filter-row">
+      <input id="slabSearch" placeholder="Search name, finish or material" aria-label="Search slabs">
+      <select id="slabFilter" aria-label="Filter material"><option>All materials</option><option>Quartzite</option><option>Marble</option><option>Granite</option><option>Quartz</option><option>Other</option></select>
+      <label class="check"><input type="checkbox" id="favoritesOnly"> Favorites only</label>
+    </div>
+    <p id="showroomStatus" class="muted" role="status">Loading inventory…</p>
+    <div id="slabCards" class="slab-grid"></div>
+  </section>
+  <section id="estimate" class="view" hidden>
+    <div class="section-intro"><h2>Plan your budget</h2><p><strong>Example rates, not RJJ pricing.</strong> Start with the sample kitchen below or enter your own measurements and assumptions.</p></div>
+    <div class="estimate-grid">
+      <div class="panel">
+        <h3>Surface measurements</h3>
+        <p class="muted">Enter rectangular areas in inches. Count each corner only once.</p>
+        <div class="measurement-actions">
+          <button id="emptyRuns">Start blank</button>
+          <button id="sampleRuns">Use sample sizes</button>
+        </div>
+        <div id="runs"></div>
+        <button class="outline" id="addRun">Add surface</button>
+        <div class="form-grid">
+          <label class="field">Material<select id="estimateMaterial"><option>Quartzite</option><option>Marble</option><option>Granite</option><option>Quartz</option><option>Other</option></select></label>
+          <label class="field">Illustrative installed rate ($/sq ft)<input id="rate" type="number" required min=".01" max="1000" step=".01" placeholder="Enter a rate"></label>
+        </div>
+        <p class="muted" id="rateStatus"></p>
+        <details class="fold">
+          <summary>Cutouts &amp; allowances</summary>
+          <div class="form-grid">
+            <label class="field">Waste / contingency (%)<input id="waste" type="number" required step="any" min="0" max="100" value="12"></label>
+            <label class="field">Sink cutouts<input id="sinks" type="number" required min="0" max="20" value="1"></label>
+            <label class="field">Assumed cost per cutout ($)<input id="cutoutRate" type="number" required step=".01" min="0" max="5000" value="200"></label>
+            <label class="field">Other allowances ($)<input id="extras" type="number" required step=".01" min="0" max="100000" value="0"></label>
+          </div>
+        </details>
+      </div>
+      <aside class="panel estimate-total">
+        <p class="kicker">Illustrative project range</p>
+        <p class="example-rates"><strong>Example rates, not RJJ pricing.</strong> RJJ will confirm your actual quote.</p>
+        <h2 id="estimateRange" aria-live="polite"></h2>
+        <p id="estimateArea"></p>
+        <div id="estimateBreakdown"></div>
+        <p class="muted">This range allows 15% above and below the model total. Taxes, removal and unlisted work are excluded. RJJ will confirm measurements, material availability and pricing.</p>
+        <button class="gold full" id="quoteEstimate">Review consultation request</button>
+        <button class="outline full" id="downloadEstimate">Download estimate PDF</button>
+        <p id="estimateStatus" role="status" class="muted"></p>
+      </aside>
+    </div>
+  </section>
+  <section id="request" class="view" hidden>
+    <div class="section-intro"><h2 id="requestTitle">Request a quote</h2><p id="requestInfo">Share the location, dimensions and preferences for your project. RJJ will review the details before confirming pricing.</p></div>
+    <form id="requestForm" class="panel request-panel">
+      <label class="field">Request type<select name="kind" id="requestKind"><option>Quote</option><option>Showroom</option><option>Trade</option></select></label>
+      <div class="form-grid">
+        <label class="field">Full name<input name="name" required maxlength="100" autocomplete="name"></label>
+        <label class="field">Email<input name="email" type="email" required maxlength="160" autocomplete="email"></label>
+        <label class="field">Phone (optional)<input name="phone" type="tel" maxlength="50" autocomplete="tel"></label>
+        <label class="field" id="dateField" hidden>Preferred date<input id="visitDatePro" type="date"></label>
+        <label class="field" id="timeField" hidden>Preferred time<select id="visitTimePro"><option>Morning</option><option>Afternoon</option></select></label>
+      </div>
+      <label class="field">Project details<textarea name="details" id="requestDetails" autocomplete="off" required maxlength="5500" rows="6" placeholder="Where is the project? What are you looking for?"></textarea></label>
+      <label class="field" id="quoteNotesField" hidden>Location and notes (optional)<textarea id="quoteNotes" rows="2" maxlength="5500" placeholder="Project town, timing or anything else RJJ should know"></textarea></label>
+      <label class="check"><input name="consent" autocomplete="off" required type="checkbox"> I agree to save these details in RJJ’s private workspace for follow up. Photos stay on this device.</label>
+      <p class="muted" id="receiptHint">No account required. Keep the private tracking code shown after submission.</p>
+      <button class="gold full" type="submit">Submit request</button>
+      <p class="muted" role="status" id="requestStatus"></p>
+      <div id="requestReceipt" hidden></div>
+    </form>
+  </section>
+  <section id="tracking" class="view" hidden>
+    <div class="section-intro"><h2>Track your project</h2><p>Enter the private code from your request. RJJ updates the status as the project progresses.</p></div>
+    <form class="panel request-panel" id="trackForm">
+      <label class="field">Tracking code<input id="trackCode" required maxlength="32" placeholder="32-character code" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <button type="submit" class="dark full">Find project</button><div id="trackResult" role="status"></div>
+    </form>
+  </section>
+</main>
+<footer class="bottom"><a href="/">RJJ Marble &amp; Granite</a><span>Norwood, Massachusetts</span></footer>
+</body>
+</html>

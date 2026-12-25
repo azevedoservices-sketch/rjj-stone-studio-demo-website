@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>RJJ | Project desk</title><link rel="stylesheet" href="/pro.css"><link rel="stylesheet" href="/controls.css"><style>
+#ops .intro-pro{align-items:center;padding-block:clamp(24px,3vw,44px)}
+#ops h1{font-size:clamp(40px,5vw,74px)}
+#ops .intro-pro>p{max-width:35ch}
+#ops .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-color:#c5beae}
+#ops .tabs button{min-width:0;white-space:normal}
+#ops .tabs button[aria-pressed=true]{background:#eee8dd;color:#24251f}
+#ops .stats{gap:0;background:#20231e;color:#faf6ed;margin-bottom:0}
+#ops .stat{background:transparent;color:inherit;display:flex;flex-flow:column;align-items:flex-start;text-align:left;padding:clamp(14px,2vw,28px);border:none;border-right:1px solid #ffffff29;gap:6px}
+#ops .stat small{font-size:14px;line-height:1.25}
+#ops .stat strong{color:#e7c79b;font-size:clamp(32px,3vw,44px);font-variant-numeric:lining-nums tabular-nums;line-height:1.15}
+#ops .stat:hover{background:#33372f}#ops .stat:focus-visible{outline-color:#e4c498;outline-offset:-4px}
+#ops .inbox{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 28px;padding:10px 16px;background:#ebe5d9}
+#ops .inbox-copy{min-width:0;padding-left:18px;position:relative;font-size:14px}
+#ops .inbox-copy::before{content:'';position:absolute;top:.52em;left:0;width:7px;height:7px;border-radius:50%;background:#446548}
+#ops .inbox[data-stale] .inbox-copy::before{background:#a15221}
+#ops .inbox button{font-size:14px;border-color:#afa897;flex-shrink:0;padding:8px 14px}
+#ops .inbox button[aria-pressed=true]{background:#304432;color:white}
+#ops .inbox .muted{display:block;font-size:13px;color:#51544b}
+#ops #inboxNotice{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#f8efde;border:1px solid #c9b290;padding:12px 16px;margin:-12px 0 20px}
+#ops .record{padding:clamp(16px,2vw,28px)}
+#ops .record h3{line-height:1.25}
+#ops .record .status-chip[data-new]{background:#deebdc;color:#2c462b}
+#ops .record details{border-block:1px solid #d9d3c7;padding-block:5px}
+#ops .record pre{font-size:15px;line-height:1.7}
+#ops .record .panel-head>div{min-width:0}
+#ops .filter-row>*{flex:1 1 140px}#ops .filter-row input{flex-grow:3;max-width:none}
+#ops .filter-row a,#ops .filter-row button{flex-grow:0}
+#ops .ops-grid h3{overflow-wrap:anywhere}
+#ops .record-list{grid-template-columns:minmax(0,1fr)}
+@media(max-width:900px){#ops .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}#ops .stat:nth-child(-n+2){border-bottom:1px solid #ffffff29}}
+@media(max-width:560px){#ops .tabs button{font-size:14px}#ops .inbox{flex-wrap:wrap;gap:8px;margin-bottom:20px;padding:14px}#ops .inbox button{width:100%}#ops .filter-row>*{flex-basis:100%}#ops .stat{justify-content:space-between}}
+</style><script defer src="/operations.js"></script></head><body id="ops"><header class="top"><a class="mark" href="/"><strong>RJJ<span>.</span></strong><small>MARBLE &amp;<br>GRANITE</small></a><a class="subtle" href="/">Website</a><a class="gold" href="/studio-pro.html">Stone Studio</a></header><main class="shell"><div class="intro-pro"><div><p class="kicker">RJJ · PRIVATE WORKSPACE</p><h1>Project desk</h1></div><p>Review new inquiries, schedule visits and keep customers informed as their stone moves through the shop.</p></div><p id="opsStatus" role="status">Checking owner access…</p><button id="retryLoad" class="outline" hidden>Retry</button><div id="opsBody" hidden><div class="stats" id="stats" aria-label="Filter by category"></div>
+<div class="inbox" id="inbox">
+ <div class="inbox-copy"><span id="syncStatus">Checking for inquiries…</span><span class="muted" id="syncHelp">Leave this workspace open for new request alerts.</span></div>
+ <button type="button" class="outline" aria-pressed="false" id="alertsToggle" hidden>Enable browser alerts</button>
+</div>
+<div id="inboxNotice" hidden><span id="arrivalCount" role="status"></span><button id="viewArrivals" class="dark" type="button">Review inquiries</button></div>
+<nav class="tabs" aria-label="Owner tools"><button data-ops="pipeline" aria-pressed="true">All inquiries</button><button data-ops="booking">Showroom visits</button><button data-ops="trade">Trade inquiries</button><button data-ops="inventory">Slab inventory</button></nav><section id="requestsView"><div class="filter-row"><input id="searchRequests" placeholder="Search requests" type="search" aria-label="Search requests"><select id="statusFilter" aria-label="Filter status"><option>All statuses</option></select><button id="refresh" class="outline">Refresh</button><a class="dark" href="/studio-pro.html?view=request">Create request</a></div><p class="muted" id="listSummary"></p><div id="records" class="record-list"></div></section><section id="inventoryView" hidden><div class="ops-grid"><form id="slabForm" class="panel"><h3 id="slabTitle">Add verified slab</h3><input name="id" type="hidden"><label class="field">Slab name / SKU<input name="name" required maxlength="120" pattern=".*\S.*" title="Enter a slab name or SKU"></label><div class="form-grid"><label class="field">Material<select name="material"><option>Quartzite</option><option>Marble</option><option>Granite</option><option>Quartz</option><option>Other</option></select></label><label class="field">Dimensions / lot<input name="dimensions" maxlength="100" placeholder="e.g. 125 × 76 in"></label><label class="field">Finish<input name="finish" maxlength="80" placeholder="e.g. polished"></label><label class="field">Availability<select name="availability"><option>Available</option><option>Reserved</option><option>Sold</option><option>On order</option><option>Verify availability</option></select></label></div><label class="field">Showroom notes (public)<textarea name="notes" maxlength="1000"></textarea></label><label class="field">Actual slab photo (optional)<input id="inventoryPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><p class="muted">Add only verified RJJ inventory with permission to display the photograph. Photos are resized before upload.</p><button class="gold full" type="submit">Save slab</button><button class="outline full" type="button" id="newSlab">New slab</button><p id="slabSaveStatus" role="status" class="muted"></p></form><div class="panel"><h3>Slab inventory</h3><p class="muted">Sold slabs remain in the owner workspace but are removed from the showroom.</p><div id="inventoryList"></div></div></div></section></div></main><footer class="bottom"><a href="/">RJJ Marble &amp; Granite</a><span>Norwood, Massachusetts</span><a href="/studio-pro.html?view=tracking">Customer tracking</a></footer></body></html>

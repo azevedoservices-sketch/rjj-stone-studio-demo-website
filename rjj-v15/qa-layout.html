@@ -1,0 +1,98 @@
+<!doctype html><meta charset="utf-8"><title>RJJ layout inspection</title><style>*{box-sizing:border-box}body{background:#555;margin:0;font:14px system-ui}#result{background:#fff;margin:0;white-space:pre-wrap}main{display:flex;gap:10px;align-items:start}iframe{border:0;flex-shrink:0}</style><pre id="result">Running</pre><main></main><script>
+const p=new URLSearchParams(location.search),all=p.has('check'),page=p.get('page')||'home',mode=p.get('mode')||'hero';
+const scrub=p.get('check')==='scroll';
+const widths=scrub?[[1440,900],[390,844],[320,568],[844,390],[768,1024]]:all?[[320,568],[375,667],[390,844],[480,720],[568,320],[768,1024],[821,1180],[844,390],[1024,768],[1280,720],[1366,768],[1440,900],[1536,864],[1920,1080],[2560,1440]]:[[Number(p.get('width'))||390,Number(p.get('height'))||844]];
+if(!all&&!p.has('width'))widths.push([320,568],[568,320])
+const src={home:'/',studio:'/studio-pro.html',ops:'/operations.html'}[page];
+if(!p.has('intro'))sessionStorage.setItem('rjj-intro','1');else sessionStorage.removeItem('rjj-intro');
+const sleep=t=>new Promise(resolve=>setTimeout(resolve,t));
+let report=[];
+(async()=>{for(const [width,height] of widths){const f=document.createElement('iframe');f.width=width;f.height=height;f.title=width+' '+page;await new Promise(resolve=>{f.onload=resolve;f.src=src;document.querySelector('main').append(f)});
+const w=f.contentWindow,d=f.contentDocument,$=s=>d.querySelector(s),rect=s=>$(s).getBoundingClientRect(),collides=(a,b)=>a.bottom>b.top&&a.top<b.bottom&&a.right>b.left&&a.left<b.right;
+await d.fonts.ready;
+if(!p.has('intro'))$('#skipIntro')?.click();
+const issues=[],check=(k,v)=>{if(!v)issues.push(k)};
+if(page==='home'){
+const jump=id=>{const top=rect(id).top+w.scrollY-rect('header').height;w.scrollTo({top,behavior:'instant'})};
+const overlap=()=>{const btn=rect('.hero-actions .btn:last-child');check('hero CTAs collide with footer',btn.bottom<rect('.hero-bottom').top-3);check('hero controls clipped',btn.bottom<=rect('.hero').bottom);check('chat covers discover',!collides(rect('#chatBtn'),rect('.scroll-mark')));check('hero actions under chat',!collides(rect('#chatBtn'),btn));check('hero headline clips',rect('h1 em').right<=d.documentElement.clientWidth);check('header overflow',rect('.header-inner').right<=d.documentElement.clientWidth+1&&$('.header-inner').scrollWidth<=$('.header-inner').clientWidth+1)};
+overlap();
+const fitsWithin=(node,outer)=>{const a=node.getBoundingClientRect(),b=outer.getBoundingClientRect();return a.left>=b.left-1&&a.top>=b.top-1&&a.right<=b.right+1&&a.bottom<=b.bottom+1};
+for(const b of d.querySelectorAll('.plan-space'))check('plan control',fitsWithin(b,b.closest('.space-card'))&&b.offsetHeight>=44&&!collides(b.getBoundingClientRect(),b.parentNode.querySelector('h3').getBoundingClientRect()));
+for(const card of d.querySelectorAll('.material-card'))check('material detail icon',fitsWithin(card.querySelector('.detail-cue'),card)&&!collides(card.querySelector('strong').getBoundingClientRect(),card.querySelector('.detail-cue').getBoundingClientRect()));
+for(const b of d.querySelectorAll('.text-link,.portfolio-controls button'))if(b.offsetWidth)check('link overflow '+b.textContent,b.getBoundingClientRect().right<=d.documentElement.clientWidth+1&&b.scrollWidth<=b.clientWidth+1);
+if(scrub||(!all&&['craft','waterfall'].includes(mode)&&p.has('position'))){
+ const section=$('#craft'),wrap=$('.craft-wrap'),drawing=$('#waterfallDiagram');
+ const frame=()=>new Promise(resolve=>w.requestAnimationFrame(resolve));
+ const reduced=w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ await frame();await frame();
+ const range=section.offsetHeight-wrap.offsetHeight;
+ const pin=parseFloat(w.getComputedStyle(wrap).top);
+ const start=rect('#craft').top+w.scrollY-(Number.isFinite(pin)?pin:rect('header').height);
+ const move=async position=>{
+  w.scrollTo({top:start+position*range,behavior:'instant'});
+  await frame();await sleep(340);await frame();await frame();
+ };
+ if(reduced){
+  jump('#craft');
+  for(const b of d.querySelectorAll('#chapters button[data-phase]')){
+   b.click();check('reduced motion manual stage '+b.dataset.phase,drawing.dataset.phase===b.dataset.phase);
+  }
+ }else if(!scrub){
+  await move(Math.max(0,Math.min(1,Number(p.get('position'))||0)));
+ }else{
+  check('missing sticky scroll range',range>0&&Number.isFinite(pin)&&w.getComputedStyle(wrap).position==='sticky');
+  const cuts=[...drawing.querySelectorAll('.cut-line')];
+  const gap=()=>{
+   // Read seam separation in drawing coordinates even while the island is zooming.
+   const [a,b]=cuts.map(c=>c.getBoundingClientRect()),m=$('.island-assembly').getScreenCTM();
+   return Math.hypot(a.left-b.left,a.top-b.top)/Math.hypot(m.a,m.b);
+  };
+  let openGap=0;
+  for(const [position,phase] of [[.04,0],[.40,1],[.55,1],[.70,null],[.95,2],[1+100/range,null],[.46,1],[.04,0]]){
+   await move(position);
+   if(position>1){check('sticky section did not release',rect('.craft-wrap').top<pin-50);continue}
+   check('sticky position '+position,Math.abs(rect('.craft-wrap').top-pin)<2);
+   if(phase!==null)check('automatic stage '+position,drawing.dataset.phase===String(phase)&&$('#chapters [aria-pressed="true"]')?.dataset.phase===String(phase));
+   if(position===.04){openGap=gap();check('exploded island',openGap>1)}
+   if(position===.40||position===.46){
+    const detail=$('.joint-detail'),labels=[...detail.querySelectorAll('text')];
+    check('visible 45° detail',Number(w.getComputedStyle(detail).opacity)>.9&&labels.length===2&&labels.every(t=>{
+     const r=t.getBoundingClientRect();
+     return t.textContent.trim()==='45°'&&r.width>0&&r.left>=0&&r.right<=width&&r.top>=rect('header').bottom-1&&r.bottom<=height;
+    }));
+   }
+   if(position===.55){
+    const [a,b]=[...drawing.querySelectorAll('.bevel-pair')].map(c=>c.getBoundingClientRect());
+    check('45 degree inset faces coincide',Math.abs(a.width-a.height)<.5&&['left','top','right','bottom'].every(edge=>Math.abs(a[edge]-b[edge])<.5));
+   }
+   check('controls clipped '+position,rect('.steps .text-link').bottom<=height+1&&rect('#waterfallDiagram svg').top>=rect('header').bottom-1);
+   check('phone text touches CTA '+position,rect('#chapters [aria-pressed=true] small').bottom<=rect('.steps .text-link').top+1);
+   if(position===.70)check('pieces partway together',gap()>.5&&gap()<openGap-.5);
+   if(position===.95){
+    const [a,b]=cuts.map(c=>c.getBoundingClientRect());
+    check('installed cuts coincide',a.width>0&&['left','top','right','bottom'].every(edge=>Math.abs(a[edge]-b[edge])<.5));
+   }
+  }
+ }
+}else if(all){$('#chatBtn').click();check('chat exceeds screen',rect('#concierge').top>=0);$('#closeChat').click();if(w.innerWidth<=820){$('#menuBtn').click();check('menu exceeds screen',rect('#nav').bottom<=height+1);$('#menuBtn').click()}
+for(const selector of ['.craft-plan','.steps','.film-copy','.film-bottom','.studio-controls','.studio-shell','.statement','.material-grid','.contact-inner','.trade','.footer-inner','.hero-content','.header-inner']){const x=$(selector);check(selector+' overflow',x.scrollWidth<=x.clientWidth+2)}
+check('film controls overlap copy',rect('.film-copy').bottom<=rect('.film-bottom').top);
+const diagram=$('#waterfallDiagram');
+check('waterfall drawing within site',rect('#waterfallDiagram').left>=0&&rect('#waterfallDiagram').right<=d.documentElement.clientWidth+1);
+for(const b of d.querySelectorAll('#chapters button[data-phase]')){
+ b.click();
+ check('waterfall stage '+b.dataset.phase,diagram.dataset.phase===b.dataset.phase);
+ check('waterfall overflow '+b.dataset.phase,diagram.scrollWidth<=diagram.clientWidth+2&&$('#chapters').scrollWidth<=$('#chapters').clientWidth+2);
+ check('waterfall control '+b.dataset.phase,b.offsetHeight>=44&&fitsWithin(b,$('#chapters')));
+}
+check('waterfall drawing overlaps text',!collides(rect('#waterfallDiagram'),rect('.steps')));
+$('.material-card').click();check('modal horizontal overflow',$('#detailDialog').scrollWidth<=$('#detailDialog').clientWidth+1);$('#detailDialog').close();check('document overflow',d.documentElement.scrollWidth<=d.documentElement.clientWidth+1);
+}else if(mode==='modal')$('.material-card').click();else if(mode==='project')jump('#portfolio');else if(mode==='craft'||mode==='waterfall'){
+ const phase=p.get('phase')||'0';
+ if(/^[012]$/.test(phase))$('#chapters button[data-phase="'+phase+'"]').click();
+ jump(mode==='waterfall'?'#waterfallDiagram':'#craft');
+}else if(mode==='chat')$('#chatBtn').click();else if(mode==='menu')$('#menuBtn').click();else if(mode!=='hero')jump('#'+mode.replace(/^#/,''));
+}else if(mode!=='hero'){const b=$('[data-view="'+mode+'"],[data-ops="'+mode+'"]');b?.click()}
+report.push([width,height,issues,d.documentElement.scrollHeight]);if(all)f.remove();else document.getElementById('result').hidden=true
+}document.getElementById('result').textContent=JSON.stringify(report)})().catch(e=>document.getElementById('result').textContent=JSON.stringify({report,error:e.message}));
+</script>

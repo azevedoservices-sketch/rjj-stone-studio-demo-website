@@ -1,0 +1,266 @@
+<!doctype html><meta charset="utf-8"><title>RJJ Stone Studio Pro QA</title><style>body{font:14px monospace;background:#ece9e1}iframe{display:block;border:1px solid #333;margin:10px 0}pre{white-space:pre-wrap;background:white;padding:12px}</style><h1>RJJ Studio Pro · Local QA</h1><pre id="result">Running…</pre><div id="frames"></div><script>
+// This fixture runs only in the local preview backed by isolated SQLite.
+if(!['localhost','127.0.0.1','[::1]'].includes(location.hostname)) throw Error('Local QA only');
+const options=new URLSearchParams(location.search);
+const widths=options.get('width')?[Math.max(300,Math.min(2560,Number(options.get('width'))||390))]:[1440,390,320];
+const height=Math.max(300,Math.min(1800,Number(options.get('height'))||844));
+const wait=async (fn,limit=125)=>{for(let i=0;i<limit;i++){if(fn())return true;await new Promise(r=>setTimeout(r,60))}return false};
+const openFrame=(src,width,title)=>new Promise(resolve=>{const f=document.createElement('iframe');f.width=width;f.height=height;f.title=title;f.onload=()=>{f.scrollIntoView({behavior:"instant"});resolve(f)};f.src=src;document.getElementById('frames').append(f)});
+// ?check=quote only exercises the UI. ?check=quote-delivery also verifies
+// a round trip through the preview server's in-memory owner inbox.
+async function quoteJourney(width,check,fits,observed){
+ const f=await openFrame('/studio-pro.html?qa=quote'+width,width,'Quote '+width);
+ try{
+  let d=f.contentDocument;
+  const w=f.contentWindow,q=s=>d.querySelector(s),click=s=>q(s).click();
+  const reload=async()=>{
+   await new Promise((resolve,reject)=>{
+    const guard=setTimeout(()=>reject(new Error('Quote reload timed out')),20000);
+    f.onload=()=>{clearTimeout(guard);resolve()};
+    w.location.reload();
+   });
+   d=f.contentDocument;
+   await new Promise(resolve=>w.requestAnimationFrame(resolve));
+  };
+  const field=(s,value)=>{
+   const node=q(s);node.value=value;
+   for(const type of ['input','change'])node.dispatchEvent(new w.Event(type,{bubbles:true}));
+  };
+  const tab=name=>click('[data-view="'+name+'"]');
+  const stone=id=>click('[data-stone="'+id+'"]');
+  const details=()=>q('#requestDetails').value;
+  const visible=()=>!q('#request').hidden&&q('#requestKind').value==='Quote';
+  w.addEventListener('error',e=>check('quote error: '+e.message,false));
+  w.addEventListener('unhandledrejection',e=>check('quote rejection: '+e.reason,false));
+  check('quote controls ready',await wait(()=>q('[data-stone=granite]')&&!q('#quoteDesign').disabled));
+  stone('granite');click('#quoteDesign');
+  check('initial quote is black granite',visible()&&details().includes('Black granite'));
+  q('[name=consent]').checked=true;
+  tab('design');stone('marble');
+  check('stone immediately replaces granite',details().includes('marble')&&!/granite/i.test(details()));
+  tab('request');
+  const current=q('#chosenStone').textContent;
+  observed.revisedMaterial=details().split('\n').find(line=>line.startsWith('Material: '));
+  check('Consultation follows marble selection',visible()&&/marble/i.test(current)&&details().includes(current)&&!/granite/i.test(details()));
+  check('revised quote needs fresh consent',!q('[name=consent]').checked);
+  fits(d,'revised quote');
+  const beforeReload=details();
+  await reload();
+  check('refresh retains the revised marble design',visible()&&details()===beforeReload&&q('#requestDetails').readOnly);
+  q('#requestDetails').value='Material: Black granite';
+  tab('request');
+  check('reopening current tab repairs stale specifications',details()===beforeReload);
+  tab('design');
+  await wait(()=>!q('#quoteDesign').disabled);
+  stone('granite');click('#quoteDesign');tab('estimate');
+  field('#estimateMaterial','Other');tab('request');
+  check('other without rate cannot reuse granite',visible()&&details()==='');
+  tab('estimate');field('#rate','92');field('.length','121');tab('request');
+  const other=details();
+  check('other uses current estimate only',other.includes('Material: Other')&&other.includes('121 in')&&other.includes('$92.00')&&!/granite/i.test(other));
+  check('other request URL drops granite',!w.location.search.includes('granite'));
+  await reload();
+  check('refresh restores actual worksheet, not sample sizes',visible()&&details()===other);
+  tab('design');await wait(()=>!q('#quoteDesign').disabled);
+  stone('marble');click('#quoteDesign');
+
+  const note='Please measure in Norwood on Friday.';
+  check('generated brief is separate from editable notes',q('#requestDetails').readOnly&&q('#quoteNotes')?.offsetWidth>0&&!q('#quoteNotes').readOnly);
+  field('#quoteNotes',note);
+  tab('design');field('#finishPro','Leathered');field('#edgePro','Mitered / waterfall');
+  field('#designNotes','Match the backsplash.');tab('request');
+  check('revised finish and edge',details().includes('Finish: Leathered')&&details().includes('Edge: Mitered / waterfall'));
+  check('design notes follow edits',details().includes('Match the backsplash.'));
+  check('typed consultation notes retained exactly once',q('#quoteNotes').value===note&&!details().includes(note));
+  field('#requestKind','Trade');
+  check('no specifications leaked into trade',!details()&&!q('#requestDetails').readOnly&&!q('#quoteNotes').offsetWidth);
+  field('#requestDetails','Trade only');
+  field('#requestKind','Showroom');
+  check('showroom has its own draft',!details()&&!q('#requestDetails').required);
+  field('#requestKind','Quote');
+  check('return restores quote notes and current design',q('#quoteNotes').value===note&&details().includes(current)&&!details().includes('Trade only'));
+
+  tab('estimate');click('#sampleRuns');click('#quoteEstimate');
+  const oldRange=q('#estimateRange').textContent;
+  check('estimate handoff includes current range',visible()&&details().includes(oldRange));
+  tab('design');stone('granite');tab('estimate');field('.run .length','125');
+  const range=q('#estimateRange').textContent;
+  tab('request');
+  check('worksheet and design use same updated stone',visible()&&details().includes('Material: Granite')&&details().includes('Black granite')&&!/marble/i.test(details()));
+  check('worksheet refreshes measurements and pricing',range!==oldRange&&details().includes('125 in')&&details().includes(range)&&!details().includes(oldRange));
+  fits(d,'revised estimate quote');
+  tab('estimate');click('#emptyRuns');tab('request');
+  check('no stale numbers after clearing sizes',!details()&&!details().includes(range));
+  tab('design');stone('granite');click('#quoteDesign');
+  tab('design');stone('marble');tab('request');
+  check('new design quote removes worksheet',!details().includes('WORKSHEET')&&details().includes(current)&&q('#quoteNotes').value===note);
+  if(options.get('check')==='quote-delivery'){
+   const id='Local QA '+width+' '+Date.now();
+   field('[name=name]',id);field('[name=email]','local'+width+'@example.test');
+   const consent=q('[name=consent]'),send=()=>{consent.checked=true;q('#requestForm').requestSubmit()};
+   q('#requestDetails').value='Material: Black granite';
+   send();
+   check('stale submission stopped before saving',!consent.checked&&details().includes(current)&&q('#requestStatus').textContent.includes('Review'));
+   const expected=details()+'\n\nLocation and notes: '+note;
+   send();
+   check('receipt issued',await wait(()=>!q('#requestReceipt').hidden));
+   const inbox=await (await fetch('/api/rjj/owner')).json();
+   const received=inbox.requests.filter(r=>r.name===id);
+   check('owner gets only the current marble brief and notes, once',received.length===1&&received[0].details===expected&&!/granite/i.test(expected));
+   check('no residual quote after success',!details()&&!q('#quoteNotes').value);
+  }
+ }finally{f.remove()}
+}
+(async()=>{const result=[];for(const width of widths){const runID=width+' '+Date.now(),tests=[],issues=[],observed={};
+const report=stage=>document.getElementById('result').textContent=JSON.stringify({result,width,height,stage,checks:tests.length,issues,observed},null,2);
+report('opening');
+
+const fits=(doc,name)=>{
+ const limit=doc.documentElement.clientWidth;
+ const clipped=[...doc.querySelectorAll('main :is(button, a, input, textarea, select, canvas, img, .panel, .receipt, .record, .slab-card, .config, .visual)')].filter(x=>{
+  if(x.closest('.tabs'))return false;
+  const r=x.getBoundingClientRect();return r.width>0&&(r.right>limit+1||r.left< -1);
+ });
+ check(name+' layout'+(clipped.length?' '+clipped.map(x=>x.id||x.className||x.tagName).join(', '):''),!clipped.length&&doc.documentElement.scrollWidth<=limit+1);
+};const check=(name,v)=>{tests.push(name);if(!v)issues.push(name)};try{
+report('quote handoff');
+await quoteJourney(width,check,fits,observed);
+if(['quote','quote-delivery'].includes(options.get('check')))continue;
+// Direct estimator entry is a separate document. This catches stale rates
+// when the customer changes material before visiting the visualizer.
+const fresh=await openFrame('/studio-pro.html?view=estimate&qa=direct'+width,width,'Estimator '+width);
+const fq=s=>fresh.contentDocument.querySelector(s);
+if(!fq('.run .length')?.value)fq('#sampleRuns').click();
+const chooseMaterial=(q,value)=>{
+ const input=q('#estimateMaterial'); input.value=value;
+ input.dispatchEvent(new input.ownerDocument.defaultView.Event('change',{bubbles:true}));
+};
+const samplePrice=q=>q('#estimateRange').textContent.replace(/[^0-9]/g,'');
+for(const [name,rate] of [['Marble',100],['Quartz',85],['Quartzite',110],['Granite',75]]){
+ chooseMaterial(fq,name);check(name+' direct rate',Number(fq('#rate').value)===rate);
+}
+observed.direct=fq('#estimateRange').textContent;
+check('direct granite range',samplePrice(fq)==='26453579');
+check('granite has honed finish',fq('#finishPro').value==='Honed');
+fresh.remove();
+report('island');
+const f=await openFrame('/studio-pro.html?qa='+width,width,'Studio '+width),d=f.contentDocument,w=f.contentWindow,Q=s=>d.querySelector(s),A=s=>[...d.querySelectorAll(s)],fire=(e,t)=>e.dispatchEvent(new w.Event(t,{bubbles:true}));
+await d.fonts.ready;check('sample ready',await wait(()=>Q('#scene').width>1000&&!Q('#trace').disabled&&Q('#sourceLabel').textContent.includes('Sample kitchen')));
+check('no horizontal overflow',d.documentElement.scrollWidth<=d.documentElement.clientWidth+1);
+const can=Q('#scene'),ctx=can.getContext('2d',{willReadFrequently:true}),before=Array.from(ctx.getImageData(Math.round(can.width*.2),Math.round(can.height*.75),1,1).data).join(',');
+w.addEventListener('error',e=>issues.push(e.message));w.addEventListener('unhandledrejection',e=>issues.push(String(e.reason)));
+check('customer footer',!d.querySelector('footer [href*="operations"]')&&!/owner workspace/i.test(Q('footer').textContent));
+const frame=()=>new Promise(resolve=>w.requestAnimationFrame(resolve));
+const testPDF=async(id,label)=>{
+ // Inspect real generated Blob and cancel only the download. The PDF
+ // generator, canvas renderer, and button event handlers run unchanged.
+ const urls=new Map(),original=w.URL.createObjectURL;
+ let clicked=null;
+ const observe=e=>{
+  const link=e.target.closest('a[download]');
+  if(link){e.preventDefault();clicked={name:link.download,blob:urls.get(link.href)};}
+ };
+ try{
+  w.URL.createObjectURL=function(blob){const url=original.call(w.URL,blob);urls.set(url,blob);return url};
+  d.addEventListener('click',observe,true);
+  Q('#'+id).click();
+  const ready=await wait(()=>!!clicked,300);
+  check(label+' PDF link',ready&&/\.pdf$/i.test(clicked.name));
+  const pdf=clicked?.blob;
+  observed[label+'Bytes']=pdf?.size||0;
+  check(label+' PDF MIME type',pdf?.type==='application/pdf'&&pdf.size>8000);
+  if(pdf){
+   const head=await pdf.slice(0,10).text(),tail=await pdf.slice(-128).text();
+   check(label+' PDF structure',head.startsWith('%PDF-')&&tail.includes('startxref')&&tail.trim().endsWith('%%EOF'));
+  }
+ } finally {d.removeEventListener('click',observe,true);w.URL.createObjectURL=original}
+};
+const patches=[[.23,.74],[.355,.57],[.49,.73],[.73,.52]],read=()=>patches.map(([x,y])=>ctx.getImageData(Math.round(x*can.width)-8,Math.round(y*can.height)-8,16,16).data);
+const base=read(),meanDiff=(a,b)=>Math.round(a.reduce((t,v,i)=>t+Math.abs(v-b[i]),0)/192/4);
+const stoneReady=async id=>{
+ Q('[data-stone='+id+']').click();
+ check(id+' loads',await wait(()=>!Q('#reveal').disabled && Q('[data-stone='+id+']').getAttribute('aria-pressed')==='true'));
+ await new Promise(go=>w.requestAnimationFrame(go));
+ const delta=read().map((p,i)=>meanDiff(p,base[i]));
+ observed[id]=delta;check(id+' changed end, top, front, far top',delta.every(n=>n>1));
+};
+await stoneReady('granite');
+check('default finish is honed',Q('#finishPro').value==='Honed');
+if(width<=900&&height>550){
+ const swatches=Q('#swatches');swatches.scrollIntoView({behavior:'instant',block:'end'});await frame();
+ const box=can.getBoundingClientRect(), swatch=swatches.getBoundingClientRect();
+ observed.mobileLayout=[box.top,box.bottom,swatch.top,swatch.bottom].map(Math.round);
+ check('preview visible alongside swatches',box.top>=-1&&box.bottom<=swatch.top+1&&swatch.bottom<=height+1);
+}
+report('design document');
+await testPDF('downloadSpec','design');
+check('stone selected' ,Q('#chosenStone').textContent.includes('granite'));let after=Array.from(ctx.getImageData(Math.round(can.width*.2),Math.round(can.height*.75),1,1).data).join(',');check('texture changes pixels',before!==after);
+Q('#reveal').value=100;fire(Q('#reveal'),'input');await new Promise(resolve=>w.requestAnimationFrame(resolve));const orig=Array.from(ctx.getImageData(Math.round(can.width*.2),Math.round(can.height*.75),1,1).data).join(',');check('original slider changes pixels',orig!==after);Q('#reveal').value=0;fire(Q('#reveal'),'input');await new Promise(resolve=>w.requestAnimationFrame(resolve));
+Q('#saveVariant').click();await stoneReady('marble');Q('#saveVariant').click();await stoneReady('quartz');Q('#saveVariant').click();check('three concepts',await wait(()=>A('.variant img').length===3&&A('.variant img').every(im=>im.complete&&im.naturalWidth>0)&&A('.variant a[href^="blob:"]').length===3&&Q('#saveVariant').disabled));fits(d,'saved designs');Q('.variant button').click();check('remove variant',A('.variant img').length===2&&!Q('#saveVariant').disabled);
+check('default sample hides texture controls',Q('#rotation').disabled&&Q('#scale').disabled);
+Q('#surfaceControls').open=true;
+Q('#trace').click();let r=can.getBoundingClientRect();for(const [x,y] of [[.2,.15],[.5,.15],[.5,.33],[.2,.33]])can.dispatchEvent(new w.MouseEvent('click',{bubbles:true,clientX:r.left+r.width*x,clientY:r.top+r.height*y}));
+check('outline enabled',!Q('#apply').disabled);Q('#apply').click();check('first manual zone',A('#zoneList button').length===1);
+check('traced texture controls',!Q('#rotation').disabled&&!Q('#scale').disabled);
+Q('#rotation').value=60;fire(Q('#rotation'),'input');check('rotate output',Q('#rotationOut').value==='60°');Q('#scale').value=150;fire(Q('#scale'),'input');check('scale output',Q('#scaleOut').value==='150%');
+Q('#zoneList button').click();check('zone selection',Q('#zoneList button').getAttribute('aria-pressed')==='true');A('#zoneList button').at(-1).click();check('remove selected outline',A('#zoneList button').length===0);
+report('uploads');
+const blob=await (await w.fetch('/assets/hero.webp')).blob(),dt=new w.DataTransfer();dt.items.add(new w.File([blob],'qa.webp',{type:'image/webp'}));Q('#spacePhoto').files=dt.files;fire(Q('#spacePhoto'),'change');check('upload local kitchen',await wait(()=>Q('#sourceLabel').textContent.includes('Your kitchen')));check('upload resets masks',A('#zoneList button').length===0);const dt2=new w.DataTransfer();dt2.items.add(new w.File([blob],'slab.webp',{type:'image/webp'}));Q('#slabPhoto').files=dt2.files;fire(Q('#slabPhoto'),'change');check('custom slab',await wait(()=>Q('#chosenStone').textContent.includes('Custom slab')));Q('#useSample').click();check('sample reset',await wait(()=>Q('#sourceLabel').textContent.includes('Sample kitchen')&&!Q('#reveal').disabled));
+await frame();
+const slabDiff=read().map((p,i)=>meanDiff(p,base[i]));observed.slab=slabDiff;
+check('custom slab on entire island',slabDiff.every(n=>n>1)&&!Q('#rotation').disabled);
+report('estimate');
+
+Q('[data-view=showroom]').click();check('samples shown',await wait(()=>A('.slab-card').length>=4));fits(d,'showroom');Q('#slabFilter').value='Granite';fire(Q('#slabFilter'),'input');check('filter',A('.slab-card').length>=1&&A('.slab-card').every(a=>a.textContent.includes('Granite')));if(Q('.slab-card .actions button:nth-child(2)').textContent==='Favorite')Q('.slab-card .actions button:nth-child(2)').click();Q('#favoritesOnly').checked=true;fire(Q('#favoritesOnly'),'input');check('favorite filter',A('.slab-card').length>=1);Q('.slab-card .actions button').click();check('showroom handoff',await wait(()=>!Q('#design').hidden&&Q('#chosenStone').textContent.includes('granite')));
+await wait(()=>!Q('#reveal').disabled);Q('#estimateDesign').click();if(!Q('.run .length')?.value)Q('#sampleRuns').click();check('estimate handoff',!Q('#estimate').hidden);fits(d,'estimate');observed.rates=Q('#estimate .example-rates strong')?.innerText;check('rates text visible',observed.rates==='Example rates, not RJJ pricing.'&&Q('#estimate .example-rates').offsetHeight>0);
+observed.fromStudio=Q('#estimateRange').textContent;
+check('granite calculations agree',observed.fromStudio===observed.direct&&Number(Q('#rate').value)===75);
+check('granite quote has consistent finish',Q('#finishPro').value==='Honed'&&!/honed granite/i.test(Q('#chosenStone').textContent));
+Q('#emptyRuns').click();check('blank project is unpriced',Q('#downloadEstimate').disabled&&Q('#quoteEstimate').disabled&&!Q('#estimateRange').textContent.includes('$'));
+Q('#sampleRuns').click();check('sample sizes restored',samplePrice(Q)==='26453579');
+await testPDF('downloadEstimate','estimate');
+Q('#rate').value=-10;fire(Q('#rate'),'input');check('invalid estimate disabled',Q('#quoteEstimate').disabled&&Q('#downloadEstimate').disabled);Q('#rate').value=75;fire(Q('#rate'),'input');check('area correct',Q('#estimateArea').textContent.includes('34.7'));Q('#addRun').click();const last=A('.run').at(-1);last.querySelector('.length').value=144;last.querySelector('.depth').value=12;fire(last.querySelector('.depth'),'input');check('added area',Q('#estimateArea').textContent.includes('46.7'));last.querySelector('button').click();check('removed area',Q('#estimateArea').textContent.includes('34.7'));Q('#rate').value=99;fire(Q('#rate'),'input');check('estimate calculated',Q('#estimateRange').textContent.includes('$'));
+report('request');
+Q('#quoteEstimate').click();check('quote choices',/granite/i.test(Q('#requestDetails').value)&&/Finish: Honed/i.test(Q('#requestDetails').value));check('quote handoff',!Q('#request').hidden&&Q('#requestDetails').value.includes('ESTIMATE WORKSHEET'));Q('[name=name]').value='QA Studio '+runID;Q('[name=email]').value='qa@example.test';Q('[name=consent]').checked=true;Q('#requestForm').requestSubmit();check('request saved',await wait(()=>!Q('#requestReceipt').hidden));fits(d,'request receipt');Q('#requestReceipt button').click();check('tracking lookup',await wait(()=>Q('#trackResult').textContent.includes('New')));fits(d,'tracking');check('tracking no personal information',!Q('#trackResult').textContent.includes('qa@example.test'));
+Q('[data-view=request]').click();Q('#requestKind').value='Showroom';fire(Q('#requestKind'),'change');check('booking fields',!Q('#dateField').hidden&&Q('#visitDatePro').required);fits(d,'booking');
+const vdate=Q('#visitDatePro'),bookDay=new Date(vdate.min+'T12:00:00Z');
+bookDay.setUTCDate(bookDay.getUTCDate()+7-bookDay.getUTCDay());
+vdate.value=bookDay.toISOString().slice(0,10);fire(vdate,'input');check('Sunday closed',!vdate.checkValidity());
+bookDay.setUTCDate(bookDay.getUTCDate()+6);vdate.value=bookDay.toISOString().slice(0,10);fire(vdate,'input');check('Saturday morning only',Q('#visitTimePro').options[1].disabled&&vdate.checkValidity());
+check('visit details optional',!Q('#requestDetails').required);
+Q('#requestKind').value='Trade';fire(Q('#requestKind'),'change');check('trade fields',Q('#dateField').hidden&&!Q('#visitDatePro').required);
+check('final studio overflow',d.documentElement.scrollWidth<=d.documentElement.clientWidth+1);
+report('owner');
+const fo=await openFrame('/operations.html?qa='+width,width,'Owner '+width),od=fo.contentDocument,ow=fo.contentWindow,O=s=>od.querySelector(s),OA=s=>[...od.querySelectorAll(s)];check('owner dashboard',await wait(()=>!O('#opsBody').hidden));check('owner sees request',await wait(()=>OA('.record').some(x=>x.textContent.includes('QA Studio '+runID))));const record=OA('.record').find(x=>x.textContent.includes('QA Studio '+runID));fits(od,'owner pipeline');check('new status',record.querySelector('.status-chip').textContent==='New');record.querySelector('select').value='Fabrication';record.querySelector('textarea').value='QA finishing';record.querySelector('.save').click();check('progress saved',await wait(()=>OA('.record').some(x=>x.textContent.includes('QA Studio '+runID)&&x.querySelector('.status-chip')?.textContent==='Fabrication')));Q('[data-view=tracking]').click();Q('#trackForm').requestSubmit();check('tracking reflects progress',await wait(()=>Q('#trackResult').textContent.includes('QA finishing')));
+O('[data-ops=inventory]').click();O('[name=name]').value='QA quartz '+runID;O('[name=material]').value='Quartz';O('[name=dimensions]').value='120 × 70';O('#slabForm').requestSubmit();check('owner creates slab',await wait(()=>O('#inventoryList').textContent.includes('QA quartz '+runID)));const item=OA('.inventory-item').find(a=>a.textContent.includes('QA quartz '+runID));item.querySelector('button').click();check('owner edit slab',O('[name=name]').value==='QA quartz '+runID);const fdata=new ow.DataTransfer();fdata.items.add(new ow.File([blob],'qa.webp',{type:'image/webp'}));O('#inventoryPhoto').files=fdata.files;O('#slabForm').requestSubmit();check('slab photo saved',await wait(()=>O('#slabSaveStatus').textContent.includes('saved to showroom')&&OA('.inventory-item').some(x=>x.textContent.includes('QA quartz '+runID)&&x.querySelector('img'))));fits(od,'owner inventory');
+report('incoming guest request');
+const localName='QA trade '+runID;O('#slabForm [name=name]').value='Unsubmitted '+runID;
+Q('[data-view=request]').click();Q('#requestKind').value='Trade';fire(Q('#requestKind'),'change');
+Q('[name=name]').value=localName;Q('[name=email]').value='trade@example.test';Q('#requestDetails').value='QA only, isolated preview';Q('[name=consent]').checked=true;
+Q('#requestForm').requestSubmit();
+check('trade submitted',await wait(()=>!Q('#requestReceipt').hidden&&Q('#requestStatus').textContent.includes('saved')));
+ow.dispatchEvent(new ow.Event('online'));
+check('inbox alert on sync',await wait(()=>!O('#inboxNotice').hidden&&OA('.record').some(x=>x.textContent.includes(localName))));
+check('owner draft intact after inbox refresh',O('#slabForm [name=name]').value==='Unsubmitted '+runID);
+report('photo handoff');
+// Reproduce the same tab payload the homepage sends to Studio Pro.
+const transferKey='rjj-studio-transfer',previous=sessionStorage.getItem(transferKey);
+try{
+ sessionStorage.setItem(transferKey,JSON.stringify({photo:can.toDataURL('image/jpeg',.87),points:[[.2,.2],[.6,.2],[.6,.55],[.2,.55]]}));
+ const incoming=await openFrame('/studio-pro.html?stone=granite&finish=Leathered&intensity=72&photo=1',width,'Photo '+width);
+ const iq=s=>incoming.contentDocument.querySelector(s);
+ check('photo and outline restored',await wait(()=>iq('#sourceLabel').textContent.includes('Your kitchen')&&iq('#zoneList button')&&!iq('#reveal').disabled));
+ check('transfer consumed locally',!sessionStorage.getItem(transferKey));
+ check('stone, preference and intensity transferred',iq('[data-stone=granite]').getAttribute('aria-pressed')==='true'&&iq('#finishPro').value==='Leathered'&&iq('#intensity').value==='72');
+ const home=new URL(iq('#homeStudio').href);
+ check('return to homepage retains selections',home.searchParams.get('stone')==='granite'&&home.searchParams.get('finish')==='Leathered'&&home.searchParams.get('intensity')==='72');
+ incoming.remove();
+}finally{if(previous===null)sessionStorage.removeItem(transferKey);else sessionStorage.setItem(transferKey,previous)}
+if(widths.length>1){fo.remove();f.remove()}
+}catch(e){issues.push('Exception: '+e.message+' at '+e.stack?.split('\n')[1])}
+finally{
+ result.push({width,height,checks:tests.length,observed,issues});
+ document.getElementById('result').textContent=JSON.stringify({result},null,2);
+}
+}document.getElementById('result').textContent=JSON.stringify({done:true,result},null,2)})();
+</script>

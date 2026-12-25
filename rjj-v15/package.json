@@ -1,0 +1,1 @@
+{"name":"rjj-stone-studio","private":true,"type":"module","scripts":{"build":"python build-worker.py","dev":"node preview.mjs","test":"node test-worker.mjs"}}

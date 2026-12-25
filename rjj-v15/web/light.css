@@ -1,0 +1,81 @@
+/* Real-time stone layer. Everything here enhances the version 14 pages and degrades to them. */
+.stone-light,.hero-alt,.film-light{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.hero-alt{background:center/cover no-repeat;opacity:0;transition:opacity .5s}
+.hero-alt.on{opacity:1}
+.stone-light{animation:lightIn .5s both}
+@keyframes lightIn{from{opacity:0}}
+
+.stone-dock{color:#f7f2e8}
+.stone-dock p{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin:0 0 9px;font-size:13px;line-height:1.4;max-width:none;color:#f7f2e8}
+.stone-dock p span{color:#dccdb0}
+.stone-dock p strong{font-weight:500}
+.stone-dock>div{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stone-dock button{position:relative;min-width:0;min-height:48px;padding:0;background:#141713;color:#fff;overflow:hidden;outline-offset:3px;display:grid;place-items:end start;transition:box-shadow .3s}
+.stone-dock .texture{position:absolute;inset:0;transition:transform .6s var(--cut-ease)}
+.stone-dock .texture:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0d0f0de0,#0d0f0d73 45%,transparent 85%)}
+.stone-dock b{position:relative;font-weight:500;font-size:12px;line-height:1;padding:0 0 8px 8px}
+.stone-dock button:after{content:"";position:absolute;inset:auto 0 0 0;height:3px;background:var(--champagne);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--cut-ease)}
+.stone-dock button[aria-pressed=true]:after{transform:none}
+.stone-dock button[aria-pressed=true]{box-shadow:0 0 0 1px var(--champagne)}
+@media(hover:hover){.stone-dock button:hover .texture{transform:scale(1.09)}}
+@media(min-width:821px){
+ .stone-dock{position:absolute;right:7.2vw;bottom:104px;width:clamp(330px,28vw,420px);padding:14px;background:#121511c7;backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+ .stone-dock button{min-height:62px}
+}
+@media(max-width:820px){
+ .stone-dock{margin-top:22px;max-width:430px;padding-right:0}
+ .hero{height:auto;min-height:max(570px,calc(86svh - 68px));max-height:none}
+ .hero-content{padding-block:44px 92px;padding-right:6vw;width:100%}
+}
+@media(max-width:480px){
+ .hero{min-height:max(530px,calc(94svh - 68px))}
+ .hero-content{padding-block:30px 78px}
+ .stone-dock{margin-top:18px}
+}
+/* Side by side actions leave room for the stone controls on a phone's first screen. */
+@media(min-width:360px) and (max-width:480px){
+ .hero-actions{display:grid;grid-template-columns:1fr 1fr}
+ .hero-actions .btn{max-width:none;font-size:13px;padding-inline:6px;letter-spacing:.01em}
+}
+
+/* Header: reading position and current section. */
+.header:after{content:"";position:absolute;inset:auto 0 -1px;height:2px;background:linear-gradient(90deg,#a68b5e,#ebcf9c);transform:scaleX(0);transform-origin:left;pointer-events:none}
+@supports(animation-timeline:scroll()){.header:after{animation:rule linear both;animation-timeline:scroll(root)}}
+.header nav a[aria-current]{color:var(--champagne)}
+.header nav a[aria-current]:after{transform:scaleX(1)}
+
+/* Material sample. */
+#detailDialog:has(.sample-stage){width:min(1040px,calc(100% - 24px));padding:0}
+#detailDialog .material-detail{grid-template-columns:1.12fr 1fr;gap:0}
+#detailDialog .material-detail>div:last-child{padding:clamp(24px,4vw,46px) clamp(20px,3.4vw,42px);align-self:center}
+.sample-stage{position:relative;min-height:560px;background:radial-gradient(ellipse at 50% 42%,#5a5c51,#262923 74%);overflow:hidden}
+.sample-stage .texture{position:absolute;inset:0;min-height:0}
+.sample-stage.live .texture{display:none}
+.sample-stage:before{content:"";position:absolute;left:18%;right:18%;bottom:19%;height:34px;background:radial-gradient(ellipse,#0009,transparent 70%)}
+.sample-canvas{position:absolute;inset:0 0 88px;width:100%;height:calc(100% - 88px);touch-action:pan-y;cursor:grab;outline-offset:-6px}
+.sample-canvas:active{cursor:grabbing}
+.sample-canvas:focus-visible{outline:2px solid var(--champagne)}
+.sample-hint{position:absolute;left:20px;top:20px;font-size:13px;color:#d9ccb1;pointer-events:none}
+.sample-finish{position:absolute;left:20px;right:20px;bottom:54px;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #d7c69f59}
+.sample-finish button{min-height:44px;background:#12151199;color:#ece6da;font-size:14px;padding:0 4px;outline-offset:-3px;transition:background-color .3s,color .3s}
+.sample-finish button+button{border-left:1px solid #d7c69f59}
+.sample-finish button[aria-pressed=true]{background:#e0c69b;color:#1b201b}
+.sample-finish button:focus-visible{outline-color:#fff}
+.sample-finish button[aria-pressed=true]:focus-visible{outline-color:#1b201b}
+#detailDialog .sample-note{position:absolute;left:20px;right:20px;bottom:0;margin:0;height:46px;display:flex;align-items:center;font-size:12px;line-height:1.35;color:#c9c4b6}
+@media(max-width:760px){
+ #detailDialog .material-detail{grid-template-columns:minmax(0,1fr)}
+ .sample-stage{min-height:390px}
+}
+
+/* Dialogs settle into place. Closing stays immediate. */
+@media(prefers-reduced-motion:no-preference){
+ .modal[open]{transition:opacity .38s,transform .52s var(--cut-ease)}
+ .modal[open]::backdrop{transition:opacity .38s}
+ @starting-style{.modal[open]{opacity:0;transform:translateY(26px)}.modal[open]::backdrop{opacity:0}}
+ /* Home and Stone Studio Pro behave as one application. */
+ @view-transition{navigation:auto}
+ ::view-transition-group(rjj-kitchen){animation-duration:.6s;animation-timing-function:cubic-bezier(.21,.7,.25,1)}
+ ::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}
+}
+html:has(#studio:target) .canvas-wrap{view-transition-name:rjj-kitchen}
