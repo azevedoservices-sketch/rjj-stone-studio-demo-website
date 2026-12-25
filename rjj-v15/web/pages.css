@@ -183,3 +183,11 @@ main :is(h1,h2):focus{outline:none}
 }
 @media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 @media(max-width:380px){.hours div{font-size:17px;gap:10px}.hours .today dt:after{margin-left:8px;padding:2px 6px;font-size:13px}}
+
+/* Nothing people need to read is smaller than 12px. The logo is artwork and keeps its size. */
+.hero-service,.hero .image-note,.film-credit,.image-note,.space-label>span,.studio-toolbar>span,.studio-toolbar button,.canvas-badge,.swatch,.studio-swatches .swatch,.chat-chips button,.micro,.issue-note,.drawing-meta,.scroll-assembly .drawing-meta,.scroll-assembly #chapters span,.scroll-assembly .steps .eyebrow,.hero .eyebrow,.film-bottom button{font-size:12px}
+@media(max-width:480px){.hero-service,.drawing-meta,.scroll-assembly .drawing-meta,.canvas-badge{letter-spacing:.02em}}
+.head-copy p{text-wrap:pretty}
+.text-link,.contact-email{min-height:32px}
+@media(min-width:821px){.page-head[data-page=projects] .head-photos i{height:100%}}
+@media(min-width:901px){.header nav a,.header-phone{padding-block:10px}}

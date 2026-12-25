@@ -15,8 +15,9 @@
 <header class="top">
   <a class="page-back" id="homeStudio" href="/materials#studio"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg><span>Back</span></a>
   <a class="mark" href="/"><strong>RJJ<span>.</span></strong><small>MARBLE &amp;<br>GRANITE</small></a>
-  <nav class="site-nav" aria-label="Main navigation"><a href="/materials">Materials</a><a href="/projects">Projects</a><a href="/craft">Our craft</a><a href="/studio-pro.html" aria-current="page">Stone Studio</a><a href="/visit">Visit</a></nav>
+  <nav class="site-nav" id="siteNav" aria-label="Main navigation"><a href="/materials">Materials</a><a href="/projects">Projects</a><a href="/craft">Our craft</a><a href="/studio-pro.html" aria-current="page">Stone Studio</a><a href="/visit">Visit</a></nav>
   <a class="gold" href="tel:+17817690504">Call showroom</a>
+  <button type="button" class="menu-pro" id="menuPro" aria-label="Open menu" aria-expanded="false" aria-controls="siteNav"><span></span><span></span></button>
 </header>
 <main class="shell">
   <div class="intro-pro">
@@ -81,9 +82,9 @@
         <details class="fold">
           <summary>Veining &amp; intensity</summary>
           <p id="patternNote" class="muted" hidden>Rotation and scale apply to custom slabs and surfaces you outline.</p>
-          <label class="field slider">Vein rotation <output id="rotationOut">0°</output><input id="rotation" type="range" min="-180" max="180" value="0"></label>
-          <label class="field slider">Pattern scale <output id="scaleOut">100%</output><input id="scale" type="range" min="50" max="200" value="100"></label>
-          <label class="field slider">Material intensity <output id="intensityOut">100%</output><input id="intensity" type="range" min="0" max="100" value="100"></label>
+          <label class="field slider" for="rotation">Vein rotation <output id="rotationOut">0°</output><input id="rotation" type="range" min="-180" max="180" value="0"></label>
+          <label class="field slider" for="scale">Pattern scale <output id="scaleOut">100%</output><input id="scale" type="range" min="50" max="200" value="100"></label>
+          <label class="field slider" for="intensity">Material intensity <output id="intensityOut">100%</output><input id="intensity" type="range" min="0" max="100" value="100"></label>
         </details>
         <details class="fold">
           <summary>Design notes</summary>

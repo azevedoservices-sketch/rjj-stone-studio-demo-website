@@ -29,6 +29,8 @@ Changed: `web/index.html`, `web/app.js`, `web/live-studio.js`, `web/pro.css`. `p
 - Back appears in the header and at the foot of every inner page. It returns to the same scroll position, closes an open
   window, steps back through the planner and through the tabs of Stone Studio Pro. The browser's Back does the same.
 - Stone Studio Pro has the website's menu and Back button. The chosen stone still travels both ways.
+- On phones and tablets the studio has the same drop-down menu as the other pages. Its sliders now have names for screen
+  readers, and reading text is never below 12px.
 - Projects opens photographs in a viewer with next, previous, arrow keys and swipe. The original post stays linked.
 - The drawn map, which was not a real map, was replaced by the published opening hours and the directions link.
 - Old links such as `/#studio` and `/#faq` open the page that now holds the section.

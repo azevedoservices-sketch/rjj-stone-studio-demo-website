@@ -111,6 +111,14 @@ function loadKitchen(){
 }
 // Where the visitor came from inside this website, if anywhere.
 const camefrom=(()=>{try{const r=new URL(document.referrer);return r.origin===location.origin&&r.pathname!==location.pathname&&!r.pathname.startsWith('/__')}catch{return false}})();
+const menu=open=>{
+ el('menuPro').setAttribute('aria-expanded',open);el('menuPro').setAttribute('aria-label',open?'Close menu':'Open menu');
+ el('siteNav').classList.toggle('open',open);
+};
+el('menuPro').onclick=()=>menu(el('menuPro').getAttribute('aria-expanded')!=='true');
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&el('siteNav').classList.contains('open')){menu(false);el('menuPro').focus()}});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.top'))menu(false)});
+addEventListener('pageshow',()=>menu(false));
 el('footBack').onclick=()=>el('homeStudio').click();
 el('homeStudio').addEventListener('click',e=>{
  // Earlier tab first. Stop here so the leaving checks below run only when leaving.
