@@ -10,7 +10,7 @@
   craft:["/craft","Craft","Our craft | RJJ Marble & Granite"],
   visit:["/visit","Visit","Visit | RJJ Marble & Granite"]
  };
- if(preview)PAGES.studio=["/studio-pro.html","Stone Studio","Stone Studio | RJJ Marble & Granite"];
+ if(preview)PAGES.pro=["/studio-pro.html","Stone Studio","Stone Studio | RJJ Marble & Granite"];
  const still=matchMedia("(prefers-reduced-motion: reduce)");
  const back=$("#pageBack"),backText=$("#pageBackText");
  const named=path=>Object.keys(PAGES).find(k=>PAGES[k][0]===path.replace(/(\/index)?\.html$|\/$/,"")||PAGES[k][0]===path);
@@ -27,10 +27,11 @@
  const patch=extra=>write("replaceState",{...history.state,...extra});
 
  let page="",depth=0,trail=[],running=null;
+ const door=name=>name==="pro"?"studio":name;
  function label(){
   // Without an earlier page in this visit, Back leads home.
-  const before=trail[depth-1]||(history.state?.outside?"studio":"home");
-  const text=before==="studio"?"Stone Studio":PAGES[before]?.[1]||"Home";
+  const before=trail[depth-1]||(history.state?.outside?"pro":"home");
+  const text=before==="pro"?"Stone Studio":PAGES[before]?.[1]||"Home";
   back.hidden=page==="home";
   backText.textContent="Back to "+text;back.setAttribute("aria-label","Back to "+text);
  }
@@ -38,7 +39,7 @@
   page=next;body.dataset.page=next;document.title=PAGES[next][2];
   trail[depth]=next;trail.length=depth+1;
   try{sessionStorage.setItem("rjj-trail",JSON.stringify(trail))}catch{}
-  for(const a of $$("#nav a"))a.dataset.nav===next?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");
+  for(const a of $$("#nav a"))a.dataset.nav===door(next)?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");
   label();
   if(target)target.scrollIntoView({block:"start",behavior:"instant"});
   else scrollTo({top:y||0,behavior:"instant"});
@@ -48,12 +49,12 @@
  // The picture a visitor touches becomes the opening of the page it leads to, and the reverse.
  const picture=(from,to)=>{
   if($("dialog[open]"))return null;
-  return $$('[data-door="'+to+'"] .door-media').find(visible)||(visible($('.page-head[data-page="'+from+'"] .head-media'))?$('.page-head[data-page="'+from+'"] .head-media'):null);
+  return $$('[data-door="'+door(to)+'"] .door-media').find(visible)||(visible($('.page-head[data-page="'+from+'"] .head-media'))?$('.page-head[data-page="'+from+'"] .head-media'):null);
  };
  const landing=(from,to)=>{
   const head=$('.page-head[data-page="'+to+'"] .head-media');
   if(visible(head))return head;
-  return $$('[data-door="'+from+'"] .door-media').find(visible)||null;
+  return $$('[data-door="'+door(from)+'"] .door-media').find(visible)||null;
  };
  function move(next,{target=null,y=0,direction="forward"}={}){
   const from=page;

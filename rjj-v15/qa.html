@@ -76,17 +76,17 @@
    test('three waterfall stages',chapters.length===3&&drawing.dataset.phase==='0');
    test('waterfall distinct from scroll film',drawing!==Q('#stoneFilm')&&Q('#craft').contains(drawing));
    for(const b of [...chapters,chapters[0]]){
-    b.click();
+    b.click();await wait(()=>drawing.dataset.phase===b.dataset.phase);
     test('drawing '+b.dataset.phase,drawing.dataset.phase===b.dataset.phase&&b.getAttribute('aria-pressed')==='true'&&A('#chapters button[aria-pressed=true]').length===1);
     test('drawing dedicated control '+b.dataset.phase,b.getAttribute('aria-controls')===drawing.id);
     test('film unaffected by drawing '+b.dataset.phase,Q('#filmTitle').textContent===beforeDrawing);
    }
    test('45 degree cut detail',/45\s*(°|degrees?)/i.test(Q('#craft').textContent));
-   click('#jointDetail');
+   click('#jointDetail');await wait(()=>drawing.dataset.phase==='1');
    test('detail shortcut opens Fabricate',drawing.dataset.phase==='1'&&Q('#jointDetail').getAttribute('aria-pressed')==='true');
    test('matching 45 degree sections',A('#waterfallDiagram .joint-detail text').filter(t=>t.textContent==='45°').length===2);
    test('seam endpoint agreement',A('#waterfallDiagram .cut-line').length===2&&new Set(A('#waterfallDiagram .cut-line').map(x=>x.getAttribute('d'))).size===1);
-   click('#jointDetail');test('return to measure',drawing.dataset.phase==='0');
+   click('#jointDetail');await wait(()=>drawing.dataset.phase==='0');test('return to measure',drawing.dataset.phase==='0');
    test('craft planner',!!Q('#craft [data-planner]'));click('#craft [data-planner]');test('craft CTA opens planner',Q('#planner').open);click('[data-close=planner]');
    for(const row of A('#faqList details')){row.querySelector('summary').click();test('FAQ opens',row.open);row.open=false}
    test('trade inquiry',Q('#trade a').href.includes('type=trade'));

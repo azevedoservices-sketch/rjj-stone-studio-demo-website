@@ -135,7 +135,9 @@ main :is(h1,h2):focus{outline:none}
 .hours div{display:flex;justify-content:space-between;gap:16px;padding:17px 2px;border-bottom:1px solid #4a5046;font-size:19px;color:#cfcabd}
 .hours .today{color:#fff}
 .hours .today dt:after{content:"Today";margin-left:12px;font-size:14px;color:#1b201b;background:#e0c69b;padding:2px 9px}
-.contact .hours>dl,.hours dd{margin:0;width:100%;padding:0}
+.contact .hours>dl{margin:0;width:100%;padding:0}
+.contact .hours dt,.contact .hours dd{margin:0;padding:0;white-space:nowrap}
+.contact .hours p{text-align:left;max-width:none;width:100%}
 .contact .hours>*{position:static}
 .hours p{font-size:16px;margin:16px 0 0}
 .hours .text-link{color:#f0d6a7;margin-top:14px;min-height:44px;font-size:17px}
@@ -180,3 +182,4 @@ main :is(h1,h2):focus{outline:none}
  @keyframes rjj-return{from{transform:translateX(-14%);filter:brightness(.55)}}
 }
 @media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+@media(max-width:380px){.hours div{font-size:17px;gap:10px}.hours .today dt:after{margin-left:8px;padding:2px 6px;font-size:13px}}

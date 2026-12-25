@@ -54,4 +54,4 @@ The build recreates dist/ from web/ and worker/. After edits, stop the preview w
 * http://127.0.0.1:3000/__layout?check=scroll checks the waterfall animation.
 * /__qa and /__qa-pro contain the broader local browser checks. Viewport simulations are distinct from physical phone tests.
 
-Homepage files include web/index.html, web/app.js, web/styles.css and web/atelier.css. Studio files include web/studio-pro.html, web/pro.js, web/pro.css and web/brief.js. Owner pages use web/operations.*. Worker logic is in worker/. The drizzle/ folder contains table definitions. Tests use synthetic fixtures. Do not use any test identity on a hosted site.
+Website pages come from web/index.html with web/router.js and web/pages.css (see CHANGES-v15.md). Other website files include web/app.js, web/styles.css and web/atelier.css. Studio files include web/studio-pro.html, web/pro.js, web/pro.css and web/brief.js. Owner pages use web/operations.*. Worker logic is in worker/. The drizzle/ folder contains table definitions. Tests use synthetic fixtures. Do not use any test identity on a hosted site.

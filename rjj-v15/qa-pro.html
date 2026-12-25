@@ -116,6 +116,8 @@ const report=stage=>document.getElementById('result').textContent=JSON.stringify
 report('opening');
 
 const fits=(doc,name)=>{
+ // Judge the settled layout, not a frame of the tab change.
+ for(const v of doc.querySelectorAll('.view'))for(const a of v.getAnimations())a.finish();
  const limit=doc.documentElement.clientWidth;
  const clipped=[...doc.querySelectorAll('main :is(button, a, input, textarea, select, canvas, img, .panel, .receipt, .record, .slab-card, .config, .visual)')].filter(x=>{
   if(x.closest('.tabs'))return false;

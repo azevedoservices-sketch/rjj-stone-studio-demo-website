@@ -14,8 +14,8 @@ if(!p.has('intro'))$('#skipIntro')?.click();
 const issues=[],check=(k,v)=>{if(!v)issues.push(k)};
 if(page==='home'){
 const jump=id=>{const top=rect(id).top+w.scrollY-rect('header').height;w.scrollTo({top,behavior:'instant'})};
-const overlap=()=>{const btn=rect('.hero-actions .btn:last-child');check('hero CTAs collide with footer',btn.bottom<rect('.hero-bottom').top-3);check('hero controls clipped',btn.bottom<=rect('.hero').bottom);check('chat covers discover',!collides(rect('#chatBtn'),rect('.scroll-mark')));check('hero actions under chat',!collides(rect('#chatBtn'),btn));check('hero headline clips',rect('h1 em').right<=d.documentElement.clientWidth);check('header overflow',rect('.header-inner').right<=d.documentElement.clientWidth+1&&$('.header-inner').scrollWidth<=$('.header-inner').clientWidth+1)};
-overlap();
+const overlap=()=>{const btn=rect('.hero-actions .btn:last-child');check('hero CTAs collide with footer',btn.bottom<rect('.hero-bottom').top-3);check('hero controls clipped',btn.bottom<=rect('.hero').bottom);check('chat covers discover',!collides(rect('#chatBtn'),rect('.scroll-mark')));check('hero actions under chat',w.getComputedStyle($('#chatBtn')).visibility==='hidden'||!collides(rect('#chatBtn'),btn));check('hero headline clips',rect('h1 em').right<=d.documentElement.clientWidth);check('header overflow',rect('.header-inner').right<=d.documentElement.clientWidth+1&&$('.header-inner').scrollWidth<=$('.header-inner').clientWidth+1)};
+for(let n=0;n<30&&w.getComputedStyle($('#chatBtn')).visibility!=='hidden'&&collides(rect('#chatBtn'),rect('.hero-actions .btn:last-child'));n++)await sleep(50);overlap();
 w.RJJgo('materials');const fitsWithin=(node,outer)=>{const a=node.getBoundingClientRect(),b=outer.getBoundingClientRect();return a.left>=b.left-1&&a.top>=b.top-1&&a.right<=b.right+1&&a.bottom<=b.bottom+1};
 for(const b of d.querySelectorAll('.plan-space'))check('plan control',fitsWithin(b,b.closest('.space-card'))&&b.offsetHeight>=44&&!collides(b.getBoundingClientRect(),b.parentNode.querySelector('h3').getBoundingClientRect()));
 for(const card of d.querySelectorAll('.material-card'))check('material detail icon',fitsWithin(card.querySelector('.detail-cue'),card)&&!collides(card.querySelector('strong').getBoundingClientRect(),card.querySelector('.detail-cue').getBoundingClientRect()));
@@ -80,7 +80,7 @@ w.RJJgo('home');check('film controls overlap copy',rect('.film-copy').bottom<=re
 const diagram=$('#waterfallDiagram');
 check('waterfall drawing within site',rect('#waterfallDiagram').left>=0&&rect('#waterfallDiagram').right<=d.documentElement.clientWidth+1);
 for(const b of d.querySelectorAll('#chapters button[data-phase]')){
- b.click();
+ b.click();for(let n=0;n<60&&diagram.dataset.phase!==b.dataset.phase;n++)await sleep(50);
  check('waterfall stage '+b.dataset.phase,diagram.dataset.phase===b.dataset.phase);
  check('waterfall overflow '+b.dataset.phase,diagram.scrollWidth<=diagram.clientWidth+2&&$('#chapters').scrollWidth<=$('#chapters').clientWidth+2);
  check('waterfall control '+b.dataset.phase,b.offsetHeight>=44&&fitsWithin(b,$('#chapters')));

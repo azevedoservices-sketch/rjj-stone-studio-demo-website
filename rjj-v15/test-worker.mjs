@@ -27,4 +27,10 @@ for(const id of ['DhDPEyDiNfk','Dg-FhQWiW6P','DgxNg3DkYst','DgkVjBKCvug','Dghwv3
  const bytes=Buffer.from(await response.arrayBuffer());check(bytes.equals(fs.readFileSync('web/assets/instagram/'+id+'.jpg')),'original image bytes preserved '+id);
  check(page.includes('https://www.instagram.com/rjjmarbleandgranite/p/'+id+'/'),'original post linked '+id);
 }
+// Every page has its own address, title and opening section.
+for(const [path,name,title] of [['/materials','materials','Materials |'],['/projects','projects','Projects |'],['/craft','craft','Our craft |'],['/visit','visit','Visit |']]){
+ const r=await worker.fetch(req(path),{ASSETS}),html=await r.text();
+ check(r.status===200,'page '+path);check(html.includes('<title>'+title),'title '+path);check(html.includes('<body data-page="'+name+'"'),'opening page '+path);check(/noindex/.test(html),'noindex '+path);
+}
+check((await worker.fetch(req('/no-such-page'),{ASSETS})).status===404,'unknown page is 404');
 console.log(tests+' server checks passed; provider transport simulated (not live).');
