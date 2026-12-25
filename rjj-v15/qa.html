@@ -53,14 +53,14 @@
     test('film '+filmLabels[chapter],Q('#filmTitle').textContent.includes(filmLabels[chapter])&&button.getAttribute('aria-current')==='true');
    }
    click('#motionToggle');test('resume film',Q('#motionToggle').getAttribute('aria-pressed')==='false');
-   section('spaces');
+   section('spaces');await sleep(120);w.RJJgo('materials');
    const spaces=A('#spaces .plan-space');
    test('three spaces',spaces.length===3);
    for(const button of spaces){
     button.click();test('plan '+button.dataset.space,Q('#planner').open&&Q('[name=space]:checked').value===button.dataset.space);
     click('[data-close=planner]');
    }
-   section('gallery');
+   section('gallery');await sleep(120);w.RJJgo('projects');
    const rail=Q('#portfolioTrack'),pieces=A('#portfolioTrack a.social-project'),photos=pieces.map(x=>x.querySelector('img').src);
    test('seven distinct projects',photos.length===7&&new Set(photos).size===7);
    for(const [i,card] of pieces.entries()){
@@ -68,12 +68,10 @@
     test('Instagram original '+(i+1),post&&photos[i].endsWith('/instagram/'+post[1]+'.jpg')&&card.target==='_blank');
    }
    test('single warehouse',A('.warehouse').length<=1);
-   rail.scrollIntoView({behavior:'instant',block:'center'});
-   test('rail start',Q('#portfolioPrev').disabled&&!Q('#portfolioNext').disabled);
-   const step=pieces[1].offsetLeft-pieces[0].offsetLeft;
-   click('#portfolioNext');test('advance gallery',await wait(()=>Math.abs(rail.scrollLeft-step)<=2));
-   click('#portfolioPrev');test('return gallery',await wait(()=>rail.scrollLeft<=1&&Q('#portfolioPrev').disabled));
-   section('waterfall detail');
+   pieces[1].click();const viewer=Q('#viewer');test('viewer opens',await wait(()=>viewer.open)&&Q('#viewerCount').textContent==='2 of 7'&&Q('#viewerPost').href===pieces[1].href);
+   click('#viewerNext');test('viewer next',Q('#viewerPhoto').src===photos[2]);click('#viewerPrev');click('#viewerPrev');click('#viewerPrev');test('viewer wraps',Q('#viewerPhoto').src===photos[6]);
+   click('[data-close=viewer]');test('viewer closes',!viewer.open);await sleep(150);
+   section('waterfall detail');await sleep(120);w.RJJgo('craft');
    const drawing=Q('#waterfallDiagram'),chapters=A('#chapters button[data-phase]'),beforeDrawing=Q('#filmTitle').textContent;
    test('three waterfall stages',chapters.length===3&&drawing.dataset.phase==='0');
    test('waterfall distinct from scroll film',drawing!==Q('#stoneFilm')&&Q('#craft').contains(drawing));
@@ -92,7 +90,7 @@
    test('craft planner',!!Q('#craft [data-planner]'));click('#craft [data-planner]');test('craft CTA opens planner',Q('#planner').open);click('[data-close=planner]');
    for(const row of A('#faqList details')){row.querySelector('summary').click();test('FAQ opens',row.open);row.open=false}
    test('trade inquiry',Q('#trade a').href.includes('type=trade'));
-   section('materials');
+   section('materials');await sleep(120);w.RJJgo('materials');
    test('four materials',A('[data-material]').length===4);
    for(const card of A('[data-material]')){
     card.click();test('material '+card.dataset.material,Q('#detailDialog').open&&Q('#detailContent h2').textContent===card.querySelector('strong').textContent);click('[data-close=detailDialog]');
@@ -119,7 +117,7 @@
    click('#storeBrief');test('consent required',Q('#storeBriefStatus').textContent.includes('consent'));
    click('#storeConsent');click('#storeBrief');test('duplicate lock',Q('#storeBrief').disabled);
    test('tracking receipt',await wait(()=>Q('#storeBriefStatus a[href*="view=tracking&code="]')));click('[data-close=planner]');
-   section('showroom');click('#visitBtn');test('showroom validation',Q('#visitDialog').open&&!Q('#visitForm').checkValidity());
+   section('showroom');await sleep(120);w.RJJgo('visit');click('#visitBtn');test('showroom validation',Q('#visitDialog').open&&!Q('#visitForm').checkValidity());
    const day=new Date(Q('#visitDate').min+'T12:00:00Z');day.setUTCDate(day.getUTCDate()+7-day.getUTCDay());
    const date=()=>day.toISOString().slice(0,10);
    set('#visitDate',date());test('Sunday closed',!Q('#visitDate').checkValidity());
@@ -128,10 +126,10 @@
    set('#visitForm [name=name]','Visit QA');set('#visitForm [name=email]','visit@example.test');click('#visitForm [name=consent]');
    Q('#visitForm').requestSubmit();test('visit receipt',await wait(()=>Q('#visitForm').hidden&&Q('#visitStatus').textContent.includes('Reference')));
    click('[data-close=visitDialog]');
-   section('concierge');w.scrollTo({top:0,behavior:'instant'});click('#chatBtn');test('chat opens',!Q('#concierge').hidden);
+   section('concierge');await sleep(120);w.RJJgo('home');w.scrollTo({top:0,behavior:'instant'});click('#chatBtn');test('chat opens',!Q('#concierge').hidden);
    set('#chatInput','Do you serve Boston and how much for a granite kitchen?');Q('#chatForm').requestSubmit();
    const reply=A('.chat-message.bot').at(-1).textContent;test('area and price',/cover your town/i.test(reply)&&/price depends/i.test(reply));click('#closeChat');
-   section('Studio round trip');
+   section('Studio round trip');await sleep(120);w.RJJgo('materials');
    set('#opacity','72');await navigate(()=>click('.studio-tab'));
    test('granite in Pro',Q('[data-stone=granite]').getAttribute('aria-pressed')==='true'&&Q('#finishPro').value==='Leathered'&&Q('#intensity').value==='72');
    test('logo and footer keep material',A('header a.mark,footer.bottom a').every(a=>a.href.includes('stone=granite')&&a.href.includes('finish=Leathered')));fit('Pro');await navigate(()=>click('#homeStudio'));
@@ -146,7 +144,7 @@
    await navigate(()=>click('.studio-pro-link'));test('customer outline in Pro',await wait(()=>Q('#zoneList').children.length>0)&&Q('#finishPro').value==='Leathered');
    await navigate(()=>click('#homeStudio'));test('customer photo round trip',await wait(()=>Q('#canvasStatus').textContent.includes('YOUR PHOTO')&&!Q('#beforeToggle').disabled));
    click('#resetCanvas');test('sample reset',await wait(()=>Q('#canvasStatus').textContent.includes('SAMPLE')&&Q('#selectedName').textContent.includes('Taj')));fit('return');
-   await navigate(()=>click('#trade a'));test('trade form',Q('#requestKind').value==='Trade'&&!Q('#request').hidden);fit('trade');
+   w.RJJgo('projects');await navigate(()=>click('#trade a'));test('trade form',Q('#requestKind').value==='Trade'&&!Q('#request').hidden);fit('trade');
   }catch(e){issues.push(stage+' '+e.message+' '+e.stack?.split('\n')[1])}
   if(sizes.length>1)f.remove();
  }

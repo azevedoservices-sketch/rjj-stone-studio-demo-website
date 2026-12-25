@@ -197,3 +197,39 @@ input[type=range]:disabled{opacity:.45;cursor:not-allowed}
  ::view-transition-group(rjj-kitchen){animation-duration:.6s;animation-timing-function:cubic-bezier(.21,.7,.25,1)}
  ::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}
 }
+
+
+/* The same frame as the rest of the website. */
+.arrow{width:22px;height:22px;flex:none;transition:transform .3s}
+.page-back{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px 0 12px;font-weight:500;text-decoration:none;border:1px solid #d7c69f66;white-space:nowrap}
+.top .page-back{color:#f5efe3}
+.page-back:hover{background:#e0c69b;color:#1b201b}
+.page-back:hover .arrow{transform:translateX(-4px)}
+.studio-pro .bottom .page-back{border-color:#a3957c}
+.studio-pro .top{justify-content:flex-start;gap:26px;min-height:78px;padding-block:0;position:sticky;top:0;z-index:20}
+.studio-pro .site-nav{display:flex;gap:30px;margin:auto}
+.studio-pro .site-nav a{font-size:16px;color:#e4e0d9;text-decoration:none;white-space:nowrap}
+.studio-pro .site-nav a:hover,.studio-pro .site-nav a[aria-current]{color:var(--champagne,#d9bd8c)}
+.studio-pro .site-nav a[aria-current]{border-bottom:1px solid}
+.studio-pro .visual,.studio-pro .estimate-total{top:94px}
+.studio-pro .foot-nav{display:flex;flex-wrap:wrap;gap:6px 24px}
+.studio-pro .foot-nav a{display:inline-flex;align-items:center;min-height:44px;font-size:16px}
+.studio-pro .bottom{align-items:center}
+@media(max-width:1150px){.studio-pro .site-nav{gap:18px}.studio-pro .top .page-back span{display:none}.studio-pro .top .page-back{padding:0 10px}}
+@media(max-width:900px){
+ .studio-pro .site-nav{display:none}
+ .studio-pro .top{position:static;min-height:68px;gap:14px}
+ .studio-pro .top .gold{margin-left:auto;font-size:14px;min-height:44px}
+ .studio-pro .visual,.studio-pro .estimate-total{top:0}
+ .studio-pro .estimate-total{position:static}
+ .studio-pro .top .page-back{width:44px;justify-content:center;padding:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ .studio-pro .top{view-transition-name:rjj-header}
+ ::view-transition-old(rjj-header){display:none}
+ ::view-transition-new(rjj-header){animation:none}
+ body[data-way=on] .view:not([hidden]){animation:viewOn .42s cubic-bezier(.2,.7,.2,1)}
+ body[data-way=back] .view:not([hidden]){animation:viewBack .42s cubic-bezier(.2,.7,.2,1)}
+ @keyframes viewOn{from{opacity:0;transform:translateX(44px)}}
+ @keyframes viewBack{from{opacity:0;transform:translateX(-44px)}}
+}

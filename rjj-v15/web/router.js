@@ -140,15 +140,22 @@
    return;
   }
   const {page:next,target}=locate(new URL(location.href)),was=depth;
+  if(!e.state){
+   // An address typed or tapped inside the open page, such as an old /#studio link: a step forward.
+   depth++;write("replaceState",{n:depth},address(next,target?target.id:"",location.search));
+   if(next===page){show(next,target);return}
+   move(next,{target});return;
+  }
   depth=state.n??(state.layer?depth:0);
   if(state.layer&&!open)patch({layer:undefined});
   const anchored=state.y===undefined?target:null;
   if(next===page){label();if(depth!==was)anchored?anchored.scrollIntoView({behavior:"instant"}):scrollTo({top:state.y||0,behavior:"instant"});return}
   move(next,{target:anchored,y:state.y,direction:depth<was?"back":"forward"});
  });
- let saving=0;
- addEventListener("scroll",()=>{clearTimeout(saving);saving=setTimeout(()=>{if(!running)patch({y:Math.round(scrollY)})},160)},{passive:true});
- addEventListener("pagehide",()=>patch({y:Math.round(scrollY)}));
+ // The position is remembered from real scrolling; by pagehide the window may already report another one.
+ let saving=0,lastY=scrollY;
+ addEventListener("scroll",()=>{lastY=Math.round(scrollY);clearTimeout(saving);saving=setTimeout(()=>{if(!running)patch({y:lastY})},160)},{passive:true});
+ addEventListener("pagehide",()=>patch({y:lastY}));
 
  // First view.
  try{history.scrollRestoration="manual"}catch{}
@@ -161,11 +168,14 @@
   write("replaceState",{n:depth,y:state?.y,outside:outside||undefined},address(first,target?target.id:"",url.search));
   show(first,state?.y===undefined?target:null,state?.y);
  }
+ addEventListener("pageswap",e=>{for(const k of ["updateCallbackDone","ready","finished"])e.viewTransition?.[k].catch(()=>{})});
  // The kitchen carries across from Stone Studio Pro as one picture.
  addEventListener("pagereveal",e=>{
+  // The browser may cancel a transition, for example when the visitor taps twice. That is not an error.
+  e.viewTransition?.ready.catch(()=>{});e.viewTransition?.finished.catch(()=>{});
   if(!e.viewTransition||!/studio-pro/.test(window.navigation?.activation?.from?.url||""))return;
   const c=$(".canvas-wrap");if(!visible(c))return;
-  c.style.viewTransitionName="rjj-kitchen";e.viewTransition.finished.finally(()=>c.style.viewTransitionName="");
+  c.style.viewTransitionName="rjj-kitchen";e.viewTransition.finished.catch(()=>{}).then(()=>{c.style.viewTransitionName=""});
  });
  addEventListener("pageshow",e=>{if(e.persisted){$(".canvas-wrap").style.viewTransitionName="";if(sessionStorage.getItem("rjj-return"))restoreStudio()}});
  window.RJJgo=(name,instant=true)=>go(new URL(preview?"#"+name:PAGES[name][0],location.href),{instant});

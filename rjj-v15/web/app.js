@@ -587,7 +587,7 @@ $("#chatForm").addEventListener("submit",e=>{e.preventDefault();const q=$("#chat
 // Reserve the bottom strip only where an action could fall behind the launcher.
 if("IntersectionObserver" in window){
  const launcher=$("#chatBtn");
- const targets=$$(".stone-dock,.material-grid,.under-grid,.space-grid,.portfolio-tools,.social-project-grid,.studio-tabs,.studio-shell,.steps,.drawing-meta,.contact-actions,.contact-location,.reviews .section-heading,.faq-list,.cta-row,.footer-links");
+ const targets=$$(".room-row,.page-next,.planner-promo p,.hours,.stone-dock,.material-grid,.under-grid,.space-grid,.portfolio-tools,.social-project-grid,.studio-tabs,.studio-shell,.steps,.drawing-meta,.contact-actions,.contact-location,.reviews .section-heading,.faq-list,.cta-row,.footer-links");
  let observer,bottomBand;
  function watchActions(){
   const inset=Math.max(0,document.documentElement.clientHeight-132);

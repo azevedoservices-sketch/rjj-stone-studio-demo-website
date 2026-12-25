@@ -14,7 +14,9 @@ const finishChoices=new Map();
 const views=['design','showroom','estimate','request','tracking'];
 const tabs=$$('[data-view]');
 let activeView='';
-function showView(name){
+// Each tab is a step in the browser history, so Back returns to the previous tab.
+const mark=extra=>({...extra,d:history.state?.d||0});
+function showView(name,travel=false){
  if(!views.includes(name))name='design';
  if(name==='request'){
   if(activeView==='design'&&!quoteSource&&el('requestKind').value==='Quote'&&el('requestReceipt').hidden)quoteSource='design';
@@ -22,6 +24,8 @@ function showView(name){
   syncRequestDetails();
  }
  if(activeView===name)return;
+ const from=views.indexOf(activeView),step=activeView&&!travel;
+ document.body.dataset.way=from<0?'':views.indexOf(name)>from?'on':'back';
  activeView=name;
  views.forEach(v=>el(v).hidden=v!==name);
  tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===name)));
@@ -33,7 +37,7 @@ function showView(name){
  u.searchParams.set('view',name);
  u.searchParams.delete('code');
  u.searchParams.delete('type');
- history.replaceState(null,'',u);
+ if(step)history.pushState({d:(history.state?.d||0)+1},'',u);else history.replaceState(mark(),'',u);
  if(name==='showroom')loadSlabs();
  if(name==='estimate')calculate();
  el('introNote').hidden=name!=='design';
@@ -42,6 +46,9 @@ function showView(name){
 
 }
 tabs.forEach(b=>b.onclick=()=>showView(b.dataset.view));
+// A page change the browser cancels, such as a second tap, is not an error.
+for(const type of ['pageswap','pagereveal'])addEventListener(type,e=>{for(const k of ['updateCallbackDone','ready','finished'])e.viewTransition?.[k].catch(()=>{})});
+addEventListener('popstate',()=>{showView(new URLSearchParams(location.search).get('view')||'design',true);window.scrollTo({top:0,behavior:'instant'})});
 const params=new URLSearchParams(location.search);
 const returningQuote=params.get('view')==='request'&&history.state?.rjjQuote;
 function download(name,blob){
@@ -57,9 +64,10 @@ function arrangeActions(){
 arrangeActions();
 narrow.addEventListener('change',arrangeActions);
 
-const brandLinks=$$('header a.mark,footer.bottom a');
+const brandLinks=$$('header a.mark,.site-nav a:not([aria-current]),footer.bottom a');
+for(const a of brandLinks)a.dataset.base=a.getAttribute('href');
 function syncNavigation(){
- const link=new URL('/#studio',location.origin),here=new URL(location.href);
+ const link=new URL('/materials#studio',location.origin),here=new URL(location.href);
  for(const url of [link,here]){
   ['stone','finish','intensity','photo'].forEach(k=>url.searchParams.delete(k));
   if(stone.sample){
@@ -70,7 +78,7 @@ function syncNavigation(){
  }
  if(activeView==='estimate')link.searchParams.set('view','estimate');
  el('homeStudio').href=link.pathname+link.search+link.hash;
- for(const a of brandLinks)a.href=link.pathname+link.search;
+ for(const a of brandLinks)a.href=a.dataset.base+link.search;
  if(activeView==='request'){
   const kind=el('requestKind').value;
   if(kind==='Quote')here.searchParams.delete('type');
@@ -79,8 +87,8 @@ function syncNavigation(){
   if(draft?.fields.estimateMaterial==='Other'){
    for(const k of ['stone','finish','intensity'])here.searchParams.delete(k);
   }
-  history.replaceState(draft?{rjjQuote:draft}:null,'',here);
- }else if(here.href!==location.href)history.replaceState(null,'',here);
+  history.replaceState(mark(draft?{rjjQuote:draft}:{}),'',here);
+ }else if(here.href!==location.href)history.replaceState(mark(),'',here);
 }
 const transferKey='rjj-studio-transfer';
 let transfer=null,transferFailed=false;
@@ -101,10 +109,17 @@ function loadKitchen(){
  }
  return loadPhoto('/assets/hero.webp',true);
 }
+// Where the visitor came from inside this website, if anywhere.
+const camefrom=(()=>{try{const r=new URL(document.referrer);return r.origin===location.origin&&r.pathname!==location.pathname&&!r.pathname.startsWith('/__')}catch{return false}})();
+el('footBack').onclick=()=>el('homeStudio').click();
+el('homeStudio').addEventListener('click',e=>{
+ // Earlier tab first. Stop here so the leaving checks below run only when leaving.
+ if(history.state?.d>0){e.preventDefault();e.stopImmediatePropagation();history.back()}
+});
 for(const a of [el('homeStudio'),...brandLinks])a.onclick=e=>{
  const canCarry=stone.sample&&!tracing&&zones.length<=1&&(!isSample||!zones.length);
  const warning=!canCarry||variants.length||el('designNotes').value.trim()||el('edgePro').selectedIndex!==0;
- if(warning&&!confirm('The homepage carries one outline on your own photo and a sample stone. Saved concepts, custom slabs and advanced settings stay in Pro. Leave Pro?')){e.preventDefault();return}
+ if(warning&&!confirm('The website carries one outline on your own photo and a sample stone. Saved concepts, custom slabs and advanced settings stay in Pro. Leave Pro?')){e.preventDefault();return}
  syncNavigation();
  if(!canCarry||(!sourceReady&&!transfer)||isSample)return;
  try{
@@ -113,6 +128,12 @@ for(const a of [el('homeStudio'),...brandLinks])a.onclick=e=>{
   const link=new URL(a.href);link.searchParams.set('photo','1');a.href=link.href;
  }catch{if(!confirm('Your photo could not be transferred. Leave Pro without it?'))e.preventDefault()}
 };
+el('homeStudio').addEventListener('click',e=>{
+ if(e.defaultPrevented||!camefrom)return;
+ // Return to the exact page and scroll position, carrying the latest stone with us.
+ try{sessionStorage.setItem('rjj-return',new URL(el('homeStudio').href).search)}catch{return}
+ e.preventDefault();history.back();
+});
 const status=s=>el('designStatus').textContent=s;
 const canvas=el('scene'),ctx=canvas.getContext('2d');
 const layer=()=>document.createElement('canvas');

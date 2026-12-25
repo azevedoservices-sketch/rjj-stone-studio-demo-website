@@ -53,6 +53,8 @@
 .sample-stage.live .texture{display:none}
 .sample-stage:before{content:"";position:absolute;left:18%;right:18%;bottom:19%;height:34px;background:radial-gradient(ellipse,#0009,transparent 70%)}
 .sample-canvas{position:absolute;inset:0 0 88px;width:100%;height:calc(100% - 88px);touch-action:pan-y;cursor:grab;outline-offset:-6px}
+/* The close button stays above the sample on phones. */
+#detailDialog .modal-close{z-index:3}
 .sample-canvas:active{cursor:grabbing}
 .sample-canvas:focus-visible{outline:2px solid var(--champagne)}
 .sample-hint{position:absolute;left:20px;top:20px;font-size:13px;color:#d9ccb1;pointer-events:none}
