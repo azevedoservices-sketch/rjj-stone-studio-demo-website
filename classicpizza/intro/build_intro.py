@@ -8,9 +8,9 @@ os.makedirs(D, exist_ok=True)
 rd = lambda p: open(p, encoding='utf8').read()
 h = rd(R + 'classic-pizza-demo.html')
 films = json.load(open(R + 'intro/films.json'))
-for k in films: films[k]['size'] = [os.path.getsize(R + f'intro/film/intro-{k}.{e}') for e in ('mp4', 'webm')]
+for k in films: films[k]['size'] = [os.path.getsize(R + f'intro/film/intro-{k}.{e}') for e in ('mp4', 'webm')]; films[k]['calm'] = [os.path.getsize(R + f'intro/film/intro-{k}-calm.{e}') for e in ('mp4', 'webm')]
 gate, css, html = rd(R + 'intro/gate.js'), rd(R + 'intro/intro.css'), rd(R + 'intro/intro.html')
-js = rd(R + 'intro/intro.js').replace('/*FILMS*/{}', json.dumps(films, separators=(',', ':')))
+js = rd(R + 'intro/intro.js').replace('/*REEL*/', rd(R + 'intro/reel.js')).replace('/*FILMS*/{}', json.dumps(films, separators=(',', ':')))
 def put(a, b):
     global h
     assert h.count(a) == 1, (h.count(a), a)

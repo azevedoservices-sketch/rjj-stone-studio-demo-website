@@ -11,7 +11,7 @@ Two separate websites. Neither takes payment itself. Classic Pizza version 2 sen
 
 - `classic-pizza-demo.html`: the approved page, in one file. Do not edit it by hand.
 - `src/`: source of the approved page
-- `intro/`: the opening film, shared by the approved page and version 2. Finished films are in `intro/film/`
+- `intro/`: the opening film, shared by the approved page and version 2. Finished films are in `intro/film/`. It always starts by itself: as a video where that is allowed, drawn by the page (`reel.js`) where it is not. The `-calm` films are for people with Reduce Motion on (`film/finish_calm.sh`)
 - `v2/`: version 2, with its pictures in `v2/site/media/`
 - `film/`: 3D scene scripts and high quality film masters (`film/master/`)
 - `assets/`: the restaurant's logo and photos, used with the owner's permission
@@ -48,6 +48,8 @@ Needs Node with `playwright` and `axe-core`. Run from `classicpizza` after build
 
 ```
 node v2/tests/real.js v2/dist/                       # does the film start: weak signal, Low Power Mode, refresh, Reduce Motion
+node v2/tests/own.js safari                          # the film starts by itself where a phone refuses videos; nobody is asked to tap
+python3 v2/tests/own_match.py safari_refused          # and shows the right picture at the right moment (run after own.js)
 node v2/tests/cit_v2.js skip,gates,fail,a11y,shift   # skip, failures and accessibility of the film
 node v2/tests/lock_v2.js 390x844,1440x900            # film to page hand-off
 node v2/tests/v2test.js order,price,menu,lang,sizes  # bag, prices, menu, English and Portuguese, screen sizes

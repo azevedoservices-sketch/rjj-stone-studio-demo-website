@@ -6,8 +6,8 @@ shutil.copytree(S,D,dirs_exist_ok=True)
 for f in os.listdir(R+'intro/film'):
     if f!='index.html':shutil.copy2(R+'intro/film/'+f,D+f)
 h=rd(S+'index.html');I=R+'intro/';films=json.load(open(I+'films.json'))
-for k in films:films[k]['size']=[os.path.getsize(D+f'intro-{k}.{e}') for e in('mp4','webm')]
-gate,css,html=rd(I+'gate.js'),rd(I+'intro.css'),rd(I+'intro.html');js=rd(I+'intro.js').replace('"cp-concept-1"','"classic-pizza"').replace('/*FILMS*/{}',json.dumps(films,separators=(',',':')))
+for k in films:films[k]['size']=[os.path.getsize(D+f'intro-{k}.{e}') for e in('mp4','webm')];films[k]['calm']=[os.path.getsize(D+f'intro-{k}-calm.{e}') for e in('mp4','webm')]
+gate,css,html=rd(I+'gate.js'),rd(I+'intro.css'),rd(I+'intro.html');js=rd(I+'intro.js').replace('"cp-concept-1"','"classic-pizza"').replace('/*REEL*/',rd(I+'reel.js')).replace('/*FILMS*/{}',json.dumps(films,separators=(',',':')))
 def put(a,b):
     global h
     assert h.count(a)==1,(h.count(a),a);h=h.replace(a,b)

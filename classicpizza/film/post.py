@@ -6,7 +6,8 @@ import numpy as np
 from PIL import Image
 import cv2
 FLY = '--fly' in sys.argv
-sys.argv = [q for q in sys.argv if q != '--fly']
+HOLD = next((int(q[7:]) for q in sys.argv if q.startswith('--hold=')), 0)   # one picture held still while its steam keeps moving
+sys.argv = [q for q in sys.argv if q != '--fly' and not q.startswith('--hold=')]
 mode, ind, outd = sys.argv[1:4]
 a, b = map(int, sys.argv[4].split('-'))
 HERE = ROOT+'/film/'
@@ -65,14 +66,15 @@ to_lin = lambda s: np.where(s <= .04045, s / 12.92, ((s + .055) / 1.055) ** 2.4)
 to_srgb = lambda l: np.where(l <= .0031308, l * 12.92, 1.055 * np.clip(l, 1e-8, None) ** (1 / 2.4) - .055)
 
 for f in range(a, b + 1):
-    src = f'{ind}/{mode}_{f:04d}.png'
+    p = HOLD or f                                   # the picture; f stays the moment
+    src = f'{ind}/{mode}_{p:04d}.png'
     im = np.asarray(Image.open(src).convert('RGB')).astype(np.float32) / 255
     H, W = im.shape[:2]
-    t = ((T[f - 1][7] if FLY else f) - 1) / FPS      # where the action is
+    t = ((T[p - 1][7] if FLY else f) - 1) / FPS      # where the action is
     clk = (f - 1) / FPS if FLY else t               # how much film has passed: smoke and heat never go into slow motion
     near = ease(2.7, 3.0, t) * (1 - ease(3.9, 4.6, t)) if FLY else 0
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-    pz, pe, om, oe, ot = T[f - 1][:5]
+    pz, pe, om, oe, ot = T[p - 1][:5]
     ck = ease(2.3, 2.8, t) * (1 - ease(4.3, 5.0, t)) if FLY else 0     # gone before the landing, where the pizza must equal the page's
     if ck > 0:
         im = cream(im, ck)

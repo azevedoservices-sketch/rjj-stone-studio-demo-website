@@ -25,6 +25,7 @@ classicpizza/v2/site/index.html
 # film working frames, about 2.8 GB. The finished films and a high quality master are kept
 classicpizza/film/3d/
 classicpizza/film/cache*/
+classicpizza/film/calm_*/
 classicpizza/film/draft/
 classicpizza/film/final*/
 classicpizza/film/frames*/

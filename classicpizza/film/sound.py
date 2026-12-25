@@ -50,6 +50,9 @@ for k in range(6):
 hum = np.sin(2 * np.pi * 58 * t) + .4 * np.sin(2 * np.pi * 116 * t)
 fire = norm(band(noise(D), 90, 700))
 put((hum * .25 + fire) * smooth(1.0, 2.3, t) * (1 - .72 * smooth(3.6, 4.7, t)), 0, .095)
+# the calm cut (--calm) has no doors, no dive and no peel, so none of their sounds
+every = put
+put = (lambda *a: None) if '--calm' in sys.argv else every
 # little bell on the door
 for at, g in ((.55, 1.), (.69, .6), (.92, .35)):
     k = np.arange(int(2.2 * SR)) / SR
@@ -75,6 +78,7 @@ s = norm(band(noise(1.25), 700, 3800))
 e = np.sin(np.pi * np.linspace(0, 1, len(s))) ** 1.5
 grit = .6 + .4 * np.abs(band(noise(1.25), 20, 60)) / .3
 put(s * e * np.clip(grit, 0, 1.6), 2.30, .060, -.1)
+put = every
 # sizzle: dense tiny pops over a bed of hiss
 z = np.zeros(int(3.6 * SR))
 for i in rng.integers(0, len(z) - 400, 900):
