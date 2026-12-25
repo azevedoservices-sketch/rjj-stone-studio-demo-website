@@ -6,6 +6,7 @@ export const pt = {
   plan: "Planeje sua visita",
   watchOne: "Assistir a uma mensagem",
   skip: "Pular para o conteúdo",
+  find: { open: "Buscar no site", hint: "O que você procura?", none: "Nada encontrado. Tente outra palavra, como horário ou oração.", count: "{n} resultados" },
   menu: "Menu",
   close: "Fechar",
   mainNav: "Principal",

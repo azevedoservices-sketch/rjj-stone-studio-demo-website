@@ -53,6 +53,14 @@ test("the open menu is usable and passes WCAG A/AA", async ({ page }) => {
   expect(violations.map((v) => v.id)).toEqual([]);
 });
 
+test("the open search is usable and passes WCAG A/AA", async ({ page }) => {
+  await page.goto("/pt");
+  await page.getByRole("button", { name: "Buscar no site" }).click();
+  expect(await problems(page)).toEqual([]);
+  const { violations } = await new AxeBuilder({ page }).include("dialog.find").analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+});
+
 test("first screen: headline, place, both actions and the next service are visible, above the bottom bar", async ({ page }) => {
   await page.goto("/pt");
   await page.evaluate(() => document.fonts.ready);

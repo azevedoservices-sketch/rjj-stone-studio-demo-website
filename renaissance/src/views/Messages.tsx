@@ -30,7 +30,7 @@ export function MessagePage({ site, slug, origin }: { site: Site; slug: string; 
   return (
     <Shell site={site} here={{ key: "messages", item: slug }} tone="dark">
       <div className="cinema cinema-page">
-        <Player videoId={m.videoId} title={m.title} poster={m.photo.src} focus={m.photo.focus} labels={t.watch}>
+        <Player videoId={m.videoId} title={m.title} poster={m.photo.src} focus={m.photo.focus} morph={`m-${m.slug}`} labels={t.watch}>
           <h1 lang="pt-BR">{m.title}</h1>
           <p className="cinema-title" lang="pt-BR">{[m.speaker, m.series, m.duration].filter(Boolean).join(" · ")}</p>
           <Flag show={m.unconfirmed} need="Título, pregador e permissão desta mensagem" />

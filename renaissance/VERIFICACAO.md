@@ -17,7 +17,7 @@ Checked on 2026-12-24. "Owner" is the person who ordered the site, not the churc
 | "Uma família pra pertencer" and Amar, Conectar, Discipular, Servir, Adorar | The church's own YouTube profile and posters | Confirmed as the church's words. English and Spanish are our translation |
 | "Somos igreja, somos família" | The church's stage wall, seen in its own posts | Confirmed as the church's words |
 | Seven Instagram posts for the home page collage | The church's Instagram | Private until the people in them agree |
-| Black, cream and gold | The church's black and white logo, its mostly black message covers and its gold-on-cream posters | Taken from the church's own art |
+| Violet, turquoise, red and blue, and the wall of lights | The church's own stage screen and posts. The owner chose this look over the black and gold one | Taken from the church's own art |
 | Receipt wording ("no goods or services, other than intangible religious benefits") | irs.gov, rules for written acknowledgment of gifts of $250 or more | Needs the church's accountant to check it |
 | Tithe and offering as the two choices | Common practice, not a church source | Needs a yes from the church |
 | Legal name, EIN, Zelle, how offerings are taken today | Not found | Giving stays closed without them |

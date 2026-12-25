@@ -27,7 +27,7 @@ export const generateMetadata = async (): Promise<Metadata> => ({
   robots: siteUrl ? undefined : { index: false, follow: false },
 });
 
-export const viewport: Viewport = { themeColor: "#0b0a09" };
+export const viewport: Viewport = { themeColor: "#0a0814" };
 
 const speculation = {
   prerender: [

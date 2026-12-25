@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Site } from "@/lib/facts";
 import { Flag } from "./Flag";
+import { Wall } from "./Stage";
 
 type Props = { steps: Site["journey"]; preview: boolean; labels: { next: string; prev: string; step: string; title: string } };
 
@@ -36,6 +37,7 @@ export function Journey({ steps, preview, labels }: Props) {
 
   return (
     <div className="journey-stage">
+      <Wall />
       <ol className="journey-track" ref={track} tabIndex={0} aria-label={labels.title}>
         {steps.map((s, i) => (
           <li key={s.id} aria-current={i === at ? "step" : undefined}>

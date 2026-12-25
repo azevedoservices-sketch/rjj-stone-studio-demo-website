@@ -44,7 +44,7 @@ export function Library({ rows, labels }: { rows: Row[]; labels: Labels }) {
         {shown.map((r) => (
           <li key={r.slug}>
             <a href={r.href}>
-              <img src={r.photo} alt="" loading="lazy" style={{ objectPosition: r.focus }} />
+              <img src={r.photo} alt="" loading="lazy" style={{ objectPosition: r.focus, viewTransitionName: `m-${r.slug}` }} />
               <span className="library-title">{r.title}</span>
               <span className="library-meta">{[r.speaker, r.series, r.duration].filter(Boolean).join(" · ")}</span>
               {r.unconfirmed ? <span className="flag"><b>Precisa de confirmação</b></span> : null}

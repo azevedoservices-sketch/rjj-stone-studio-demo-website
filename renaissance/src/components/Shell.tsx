@@ -3,7 +3,10 @@ import type { Site } from "@/lib/facts";
 import { fill, formatTime } from "@/lib/format";
 import { href, LOCALE, type RouteKey } from "@/lib/routes";
 import { Flag } from "./Flag";
+import { Find } from "./Find";
+import { findList } from "@/lib/find";
 import { Menu } from "./Menu";
+import { Tick, Wall } from "./Stage";
 
 export type Here = { key: RouteKey | null; item?: string };
 const LANG_NAMES = { pt: "Português", en: "English", es: "Español" };
@@ -58,7 +61,8 @@ export function Header({ site, here, over }: { site: Site; here: Here; over?: bo
           {link("contact", "wider-only")}
           {here.key === "visit" && site.hasArrival ? link("arrival", "nav-strong") : link("visit", "wide-only")}
         </nav>
-        {pages.includes("give") ? <a className="btn btn-gold wide-only" href={href(lang, "give")} aria-current={here.key === "give" ? "page" : undefined}>{t.nav.give}</a> : null}
+        {pages.includes("give") ? <a className="btn btn-give wide-only" href={href(lang, "give")} aria-current={here.key === "give" ? "page" : undefined}>{t.nav.give}</a> : null}
+        <Find items={findList(site, pages)} t={t.find} close={t.close} />
         <Menu label={t.menu} close={t.close}>
           <nav aria-label={t.menu} className="menu-links">
             {(["home", ...pages] as RouteKey[]).filter((k) => k !== "privacy").map((k) => link(k))}
@@ -122,6 +126,8 @@ export function Shell({ site, here, tone, children }: { site: Site; here: Here; 
     <>
       <PreviewBar site={site} />
       <div className={`cap${tone ? " cap-dark" : ""}`}>
+        <Wall />
+        <Tick />
         <Header site={site} here={here} />
       </div>
       <main id="conteudo" className={tone ? "dark-page" : undefined}>{children}</main>

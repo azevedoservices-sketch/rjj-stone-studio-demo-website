@@ -7,6 +7,7 @@ export const en: Dictionary = {
   plan: "Plan your visit",
   watchOne: "Watch a message",
   skip: "Skip to content",
+  find: { open: "Search the site", hint: "What are you looking for?", none: "Nothing found. Try another word, like service or prayer.", count: "{n} results" },
   menu: "Menu",
   close: "Close",
   mainNav: "Main",

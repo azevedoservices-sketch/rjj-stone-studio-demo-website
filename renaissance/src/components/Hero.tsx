@@ -4,6 +4,8 @@ import type { Site } from "@/lib/facts";
 import { formatDate, formatTime, relativeDay } from "@/lib/format";
 import { href } from "@/lib/routes";
 import type { Gathering } from "@/lib/schedule";
+import { Kinetic } from "./Kinetic";
+import { Tick, Wall } from "./Stage";
 
 /** RECOMEÇOS, letter by letter: they rise when the page opens and part when it scrolls. */
 const Letters = ({ kind }: { kind: "wide" | "tall" }) => (
@@ -20,6 +22,9 @@ export function Hero({ site, gathering, now }: { site: Site; gathering: Gatherin
   const day = gathering && (relativeDay(gathering.date, now, lang) ?? formatDate(gathering.date, lang));
   return (
     <section className="hero" aria-labelledby="t-hero">
+      <Wall />
+      <Kinetic />
+      <Tick />
       <div className="hero-title">
         <h1 id="t-hero" className="sr">{t.title.join(" ")}</h1>
         <div aria-hidden="true">

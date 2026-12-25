@@ -11,7 +11,7 @@ import type { Lang } from "@/lib/routes";
 
 export type Issuer = { legalName: string; ein?: string; address: string };
 const DICT = { pt, en, es };
-const INK = "#0b0a09", SOFT = "#5c564d", LINE = "#cfc7ba", GOLD = "#8a5f14";
+const INK = "#0a0814", SOFT = "#574f68", LINE = "#cfc4bd", ACCENT = "#5b21c9";
 /** The built-in fonts cover Portuguese, Spanish and English. Names with other letters are set in Liberation Sans, which has Polish, Turkish, Greek, Russian and more. */
 const EXTRA = new Set("€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ");
 const plain = (s: string) => [...s].every((c) => /[\x20-\x7e\xa0-\xff]/.test(c) || EXTRA.has(c));
@@ -48,7 +48,7 @@ export function receiptPdf(g: Gift, issuer: Issuer) {
   return paper(g.lang, `${title} ${g.number}`, (doc, text) => {
     let y = text(title, 56, 156, { bold: true, size: 25 }) + 4;
     const note = g.state === "anulada" ? t.voided : g.state === "contestada" ? t.held : g.refunded ? t.corrected : "";
-    if (note) y = text(note, 56, y, { bold: true, color: GOLD }) + 6;
+    if (note) y = text(note, 56, y, { bold: true, color: ACCENT }) + 6;
     y += 16;
     const rows: [string, string][] = [[t.number, g.number], [t.date, giftDate(g.date, g.lang)], [t.from, g.name], [t.fund, g.fund], [t.way, t.ways[g.way as keyof typeof t.ways] ?? t.ways.outro], ...(g.rhythm === "once" ? [] : [[t.rhythm, d.give.rhythms[g.rhythm]] as [string, string]])];
     for (const [k, v] of rows) {

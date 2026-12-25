@@ -60,7 +60,7 @@ export function ReceiptPage({ site, now, result }: { site: Site; now: Date; resu
         <div>
           <h1>{fill(r.thanks, { name: g.name.split(" ")[0] })}</h1>
           <p className="give-big">{gift ? r.saved : r.savedPay}</p>
-          <p className="actions"><a className="btn btn-gold" href={`/recibo/${g.token}`}>{r.pdf}</a></p>
+          <p className="actions"><a className="btn btn-give" href={`/recibo/${g.token}`}>{r.pdf}</a></p>
           <p className="give-note">{giving.email ? fill(r.mail, { email: g.email }) : r.mailSoon}</p>
           {g.rhythm === "once" ? null : <p className="give-note">{t.give.repeat} <a className="btn-text" href={href(lang, "mine")}>{t.nav.mine}</a></p>}
         </div>
@@ -119,7 +119,7 @@ export function GiveTeaser({ site, now }: { site: Site; now: Date }) {
     <section className="tease" aria-labelledby="t-ofertar">
       <div className="wrap tease-grid">
         <div><h2 id="t-ofertar">{t.give.title}</h2><p>{t.give.lead}</p>
-          <p className="actions"><a className="btn btn-gold" href={href(lang, "give")}>{t.give.open}</a><a className="btn-text" href={href(lang, "mine")}>{t.nav.mine}</a></p>
+          <p className="actions"><a className="btn btn-give" href={href(lang, "give")}>{t.give.open}</a><a className="btn-text" href={href(lang, "mine")}>{t.nav.mine}</a></p>
           <Flag show={giving.unconfirmed} need={NEED} /></div>
         <div aria-hidden="true"><Paper t={t} lang={lang} title={t.receipt.draft} issuer={{ name: giving.legalName, ein: giving.ein }} gift={{ ...SAMPLE, number: undefined, way: undefined, cents: 0, rhythm: "once", fund: giving.funds.map((f) => f.name).join(" · "), name: "", date: now.toISOString() }} /></div>
       </div>

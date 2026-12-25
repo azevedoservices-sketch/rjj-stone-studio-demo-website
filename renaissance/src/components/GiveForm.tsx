@@ -91,7 +91,7 @@ export function GiveForm({ t, lang, funds, percent, fixed, works, today, issuer,
       <div className="give-side">
         <Paper t={t} lang={lang} title={t.receipt.draft} issuer={issuer} gift={{ cents: total, refunded: 0, fund: fund?.name ?? "", kind: fund?.kind ?? "oferta", rhythm: buys ? "once" : v.rhythm, state: "paga", name: v.name, date: today }} />
         <p role="alert" className="form-alert">{note}</p>
-        <button className="btn btn-gold give-pay" disabled={!works || status === "sending"}>{status === "sending" ? g.going : g.pay}</button>
+        <button className="btn btn-give give-pay" disabled={!works || status === "sending"}>{status === "sending" ? g.going : g.pay}</button>
         <p className="give-note">{works ? g.secure : g.closed}</p>
         {children}
       </div>

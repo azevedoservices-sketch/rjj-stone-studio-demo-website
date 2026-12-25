@@ -101,8 +101,14 @@ sent from it, and photos that still need permission are left out.
 
 - Next.js App Router, React, strict TypeScript, Tailwind, Payload CMS, PostgreSQL.
 - `resolveChurch()` in `src/lib/facts.ts` is the only gate between unconfirmed information and the public.
-- No script follows the scroll. Movement is CSS only (position, size, opacity), run by the browser. Where a browser has no
-  scroll-driven animations, or the visitor asks for less motion, the same page is simply still.
+- No script follows the scroll. What moves with it is CSS only (position, size, opacity), run by the browser: the five words
+  fold, the covers turn. Where a browser has no scroll-driven animations, or the visitor asks for less motion, the same page is
+  simply still.
+- `src/lib/wall.ts` draws the stage wall with WebGL, one pixel per light (5 CSS pixels), so it is a very small picture. It runs
+  in a background thread, starts after the page has loaded, draws 30 times a second and rests when it is out of sight. Without WebGL
+  the still picture stays. `Kinetic.tsx` stretches the title's letters near the pointer.
+- Search (`src/lib/find.ts`) runs in the page, over the same list of open pages the menu uses. `/` or Ctrl+K opens it.
+- Moving between pages uses the browser's own view transitions. Browsers without them just open the page.
 - `node scripts/art.mjs` draws the poster letters (`public/letras`, `src/art/title.json`) once, as files.
   `node scripts/og.mjs` draws the WhatsApp preview from them.
 - `src/fonts/LiberationSans-*.ttf` (SIL Open Font License) sets names in the PDF receipts that the built-in PDF fonts cannot write.

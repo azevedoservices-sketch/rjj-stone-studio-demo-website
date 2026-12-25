@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { expect, test } from "@playwright/test";
 import { openPreview, PUBLIC, scrollToShare } from "./helpers";
 
@@ -284,4 +285,58 @@ test("security headers, and search engines stay out until the address is officia
   expect(h["x-content-type-options"]).toBe("nosniff");
   expect(await (await request.get("/robots.txt")).text()).toContain("Disallow: /");
   expect(await (await request.get("/pt")).text()).toContain('content="noindex');
+});
+
+test("search answers while typing, opens with a key, and works without the mouse", async ({ page }) => {
+  await page.goto("/pt");
+  await page.keyboard.press("/");
+  const box = page.getByRole("dialog", { name: "Buscar no site" });
+  await expect(box.getByRole("searchbox")).toBeFocused();
+  await page.keyboard.type("oracao");
+  await expect(box.getByText("Nada encontrado")).toBeVisible();
+  await box.getByRole("searchbox").fill("comunhao");
+  await expect(box.getByRole("link")).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/pt/mensagens/comunhao");
+  await page.getByRole("button", { name: "Buscar no site" }).click();
+  await page.keyboard.press("Escape");
+  await expect(box).toBeHidden();
+  await expect(page.getByRole("button", { name: "Buscar no site" })).toBeFocused();
+});
+
+test("the five words fold and none is ever covered by the next", async ({ page }) => {
+  await page.goto("/pt");
+  const covered = await page.evaluate(async () => {
+    const top = document.querySelector(".verbs")!.getBoundingClientRect().top + scrollY, out: string[] = [];
+    for (let k = 0; k <= 24; k++) {
+      scrollTo({ top: top + (k / 24) * 2.6 * innerHeight, behavior: "instant" });
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const at = [...document.querySelectorAll(".verb")].map((v) => ({ word: v.querySelector(".word")!.getBoundingClientRect(), box: v.getBoundingClientRect() }));
+      at.slice(0, -1).forEach((v, i) => { if (v.word.bottom > at[i + 1].box.top + 1) out.push(`${k} word ${i + 1}: ${Math.round(v.word.bottom - at[i + 1].box.top)}px`); });
+    }
+    return out;
+  });
+  expect(covered).toEqual([]);
+});
+
+test("the live wall draws in its own thread, rests out of sight, and stays off when less motion is asked", async ({ page, browser }) => {
+  await page.goto("/pt");
+  const wall = page.locator(".hero .wall");
+  await expect(wall).toHaveAttribute("data-live", "on", { timeout: 10_000 });
+  expect(page.workers()).toHaveLength(1);
+  // What is really on the screen, with the still picture, the lights and the letters taken away.
+  await page.addStyleTag({ content: ".hero > :not(.wall), .header-anchor, .bar, .wall i { visibility: hidden !important } .wall::after { display: none } .wall { background: #000 !important } .wall canvas { transition: none !important }" });
+  const picture = async () => { const { data } = await sharp(await page.screenshot()).resize(40, 40).removeAlpha().raw().toBuffer({ resolveWithObject: true }); return [...data]; };
+  const a = await picture();
+  await page.waitForTimeout(1200);
+  const b = await picture();
+  expect(Math.max(...a)).toBeGreaterThan(60);
+  expect(a.reduce((n, v, k) => n + Math.abs(v - b[k]), 0) / a.length).toBeGreaterThan(0.5);
+  await page.evaluate(() => scrollTo({ top: document.querySelector(".verbs")!.getBoundingClientRect().top + scrollY, behavior: "instant" }));
+  await expect(wall).toHaveAttribute("data-live", "rest");
+  const calm = await browser.newPage({ reducedMotion: "reduce", baseURL: test.info().project.use.baseURL });
+  await calm.goto("/pt");
+  await calm.waitForTimeout(1500);
+  expect(await calm.locator(".wall[data-live], .wall canvas").count()).toBe(0);
+  await calm.close();
 });

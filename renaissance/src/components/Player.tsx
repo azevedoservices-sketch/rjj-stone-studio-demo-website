@@ -4,7 +4,7 @@ import { useState } from "react";
 type Labels = { play: string; external: string; notice: string; failed: string; playing: string };
 
 /** Nothing is requested from YouTube, not even a thumbnail, until the visitor presses play. */
-export function Player({ videoId, title, poster, focus, labels, children }: { videoId: string; title: string; poster: string; focus?: string; labels: Labels; children?: React.ReactNode }) {
+export function Player({ videoId, title, poster, focus, morph, labels, children }: { videoId: string; title: string; poster: string; focus?: string; morph?: string; labels: Labels; children?: React.ReactNode }) {
   const [on, setOn] = useState(false);
   return (
     <div className="player" data-on={on || undefined}>
@@ -19,7 +19,7 @@ export function Player({ videoId, title, poster, focus, labels, children }: { vi
           />
         ) : (
           <>
-            <img src={poster} alt="" style={{ objectPosition: focus }} loading="lazy" />
+            <img src={poster} alt="" style={{ objectPosition: focus, viewTransitionName: morph }} loading="lazy" />
             <div className="player-shade" aria-hidden="true" />
           </>
         )}
