@@ -1,0 +1,14 @@
+{
+  // RJJ Marble & Granite on Cloudflare. See DEPLOY.md. Secrets are never written here.
+  "name": "rjj-stone-studio",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-12-01",
+  "build": { "command": "python3 build-worker.py", "watch_dir": ["web", "worker"] },
+  "assets": { "directory": "dist/public", "binding": "ASSETS", "html_handling": "none", "run_worker_first": ["/api/*"] },
+  // database_id is filled in when the account's database is created.
+  "d1_databases": [{ "binding": "DB", "database_name": "rjj", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "drizzle" }],
+  // Slab photos. Remove this line to run without photo storage; the desk then says so.
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "rjj-slabs" }],
+  "vars": { "STONE_AI_MODE": "off" },
+  "observability": { "enabled": true }
+}

@@ -1,5 +1,10 @@
 # RJJ Marble & Granite | Handoff from Gui
 
+> **Version 15 update, approved by Gui.** The owner sign-in was replaced and the project now targets Cloudflare.
+> The sign-in is `worker/auth.js`, the setup is `wrangler.jsonc`, and the launch steps are in `DEPLOY.md`.
+> Where the version 14 notes below describe hosting, login or `.openai/hosting.json`, this update takes precedence.
+> Everything else still applies. Never trust `oai-*` headers: on any other host a visitor can write them.
+
 The working baseline is published version 14 for RJJ Marble & Granite in Norwood, Massachusetts. The source commit is a8eb00c492899e73c6a76193b3b37c9579ded7ae. Older fix archives predate this version.
 
 Home https://rjj-stone-studio.cosmiccove8193.chatgpt.site/
@@ -37,6 +42,7 @@ Use macOS, Linux or WSL with Python 3 and Node 24. From the extracted folder con
 python3 build-worker.py
 node test-worker.mjs
 node test-operations.mjs
+node test-auth.mjs
 node preview.mjs
 ```
 

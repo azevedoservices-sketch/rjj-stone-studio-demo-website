@@ -5,7 +5,6 @@ const slabStates=['Available','Reserved','Sold','On order','Verify availability'
 const rowText=(x,max=200)=>typeof x==='string'?x.trim().slice(0,max):'';
 const uuid=()=>crypto.randomUUID();
 const invalidText=(payload,fields)=>Object.entries(fields).some(([k,n])=>payload[k]!=null&&(typeof payload[k]!=='string'||payload[k].trim().length>n));
-const isOwner=(req,env)=>!!(req.headers.get('oai-authenticated-user-id')&&env.RJJ_OWNER_EMAIL&&req.headers.get('oai-authenticated-user-email')?.toLowerCase()===env.RJJ_OWNER_EMAIL.toLowerCase());
 async function readJSON(req,max=18000){
  if(!vOrigin(req))throw new Error('Origin not allowed');
  if(req.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json')throw Error('JSON required');
@@ -20,7 +19,6 @@ async function allowInquiry(req,env,email){
  const prefix='inquiry:'+window+':';
  // A local preview can lack secrets. Keep the shared cap without hashing PII with a public key.
  if(!env.STONE_RATE_SALT)return reserve(env,prefix+'all',expires,250);
- const user=req.headers.get('oai-authenticated-user-id');
  const address=req.headers.get('cf-connecting-ip');
  const limit=async (key,max)=>{
   const digest=await vHmac(env.STONE_RATE_SALT,prefix+key);
@@ -28,14 +26,15 @@ async function allowInquiry(req,env,email){
  };
  await env.DB.prepare('DELETE FROM stone_usage WHERE expires < ?').bind(now).run();
  if(address&&!await limit('visitor:'+address,30))return false;
- if(user&&!await limit('account:'+user,12))return false;
  if(!await limit('contact:'+email.toLowerCase(),8))return false;
  return reserve(env,prefix+'all',expires,250);
 }
 async function ops(req,env,path){
  if(!env.DB)return vFail('Workspace storage is unavailable.',503);
- const owner=isOwner(req,env),signed=!!req.headers.get('oai-authenticated-user-id');
- if(path==='/api/rjj/session')return json({owner,signed});
+ if(path==='/api/rjj/login')return signIn(req,env);
+ if(path==='/api/rjj/logout')return signOut(req,env);
+ const owner=await isOwner(req,env);
+ if(path==='/api/rjj/session')return json({owner});
  if(path==='/api/rjj/slabs'&&req.method==='GET'){
   const rows=await env.DB.prepare("SELECT id,name,material,dimensions,finish,availability,notes,photo,updated FROM rjj_slabs WHERE availability <> 'Sold' ORDER BY updated DESC LIMIT 100").all();return json({items:rows.results||[]});
  }

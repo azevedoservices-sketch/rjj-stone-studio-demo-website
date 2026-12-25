@@ -144,7 +144,7 @@ async function refresh(){
   const updated=await api('/api/rjj/owner');
   if(version!==revision)return;
   data=updated;owner=true;el('opsStatus').textContent='';el('opsStatus').hidden=true;
-  el('opsBody').hidden=false;el('retryLoad').hidden=true;
+  el('opsBody').hidden=false;el('retryLoad').hidden=true;el('signIn').hidden=true;el('signOut').hidden=false;
   loadCards();showStats();renderInventory();selectTab(active);
   inboxCursor=updated.cursor;
   setSyncState(true);showAlertOption();renderUnseen();
@@ -154,7 +154,7 @@ async function refresh(){
    lockWorkspace();
   }
   el('opsStatus').hidden=false;
-  el('opsStatus').textContent=owner?'Refresh failed. Showing the last saved records.':err.message;
+  if(err.status!==403)el('opsStatus').textContent=owner?'Refresh failed. Showing the last saved records.':err.message;
   el('opsBody').hidden=!owner;el('retryLoad').hidden=owner||err.status===403;
  }finally{loading=false;el('refresh').disabled=false;el('retryLoad').disabled=false}
 }
@@ -222,7 +222,8 @@ el('viewArrivals').onclick=()=>showFiltered('New');
 function lockWorkspace(){
  generation++;owner=false;alertsOn=false;cards.clear();unseen.clear();data={requests:[],slabs:[]};
  el('opsBody').hidden=true;el('retryLoad').hidden=true;el('opsStatus').hidden=false;
- el('opsStatus').textContent='Owner access required.';
+ el('opsStatus').textContent='Sign in to open the workspace.';
+ el('signIn').hidden=false;el('signOut').hidden=true;
  for(const id of ['records','inventoryList','stats','slabSaveStatus','listSummary'])el(id).replaceChildren();
  el('slabForm').reset();el('slabTitle').textContent='Add verified slab';el('searchRequests').value='';
  renderUnseen();
@@ -300,4 +301,23 @@ async function checkInbox(){
 window.addEventListener('online',checkInbox);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkInbox()});
 setInterval(checkInbox,30000);
+el('signIn').onsubmit=async event=>{
+ event.preventDefault();
+ const form=event.currentTarget,key=el('ownerKey'),st=el('signInStatus'),button=form.querySelector('[type=submit]');
+ if(button.disabled)return;
+ button.disabled=true;st.textContent='';
+ try{
+  await post('/api/rjj/login',{key:key.value});
+  key.value='';await refresh();
+  if(owner)focusView(el('opsBody'));
+ }catch(err){st.textContent=err.status?err.message:'Could not reach the workspace. Check your connection and try again.';key.focus()}
+ finally{button.disabled=false}
+};
+el('signOut').onclick=async()=>{
+ if([...cards.values()].some(c=>c.dirty())&&!confirm('Sign out and discard unsaved notes?'))return;
+ const button=el('signOut');button.disabled=true;
+ try{await post('/api/rjj/logout',{});lockWorkspace();el('ownerKey').focus()}
+ catch{el('opsStatus').hidden=false;el('opsStatus').textContent='Sign out could not be confirmed. Check your connection and try again.'}
+ finally{button.disabled=false}
+};
 refresh();

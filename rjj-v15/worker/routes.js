@@ -5,8 +5,6 @@ function vEqual(a,b){if(typeof a!=="string"||typeof b!=="string"||a.length!==b.l
 function vText(form,key,max){const s=form.get(key);return typeof s==="string"?s.trim().slice(0,max):""}
 function vFail(error,status=400){return json({ok:false,error},status)}
 function vOrigin(req){return req.headers.get("origin")===new URL(req.url).origin}
-function vAdmin(req,env){const email=req.headers.get("oai-authenticated-user-email");return !!email&&!!env.VISION_ADMIN_EMAIL&&email.toLowerCase()===env.VISION_ADMIN_EMAIL.toLowerCase()}
-function vReady(env){return !!(env.DB&&env.VISION_RATE_SALT&&env.CLOUDFLARE_AI_ACCOUNT_ID&&env.CLOUDFLARE_AI_TOKEN)}
 async function vForm(req,limit){
  if(req.method!=="POST")return {error:vFail("Method not allowed.",405)};
  if(!vOrigin(req))return {error:vFail("Request origin not allowed.",403)};
@@ -53,7 +51,7 @@ async function generate(req,env){
  if(!image||!["image/jpeg","image/png"].includes(image.type))return vFail("Select a valid JPEG or PNG reference photo.");
  try{
  const now=Math.floor(Date.now()/1000),day=new Date().toISOString().slice(0,10),expires=now+86400*2;
- const who=req.headers.get("oai-authenticated-user-id")||req.headers.get("cf-connecting-ip")||"anonymous";
+ const who=req.headers.get("cf-connecting-ip")||"anonymous";
  const hashed=(await vHmac(env.STONE_RATE_SALT,day+"|"+who)).slice(0,32);
  // Keep usage metadata briefly; no images, user names or descriptions are written to D1.
  await env.DB.prepare("DELETE FROM stone_usage WHERE expires < ?").bind(now).run();
@@ -64,20 +62,6 @@ async function generate(req,env){
  return new Response(result,{headers:{...noStore,"content-type":result.type}});
  }catch(e){const msg=String(e?.message||"");if(msg.includes("capacity"))return vFail("The AI service is busy or its allowance is exhausted. Try again later.",429);if(msg.includes("flagged"))return vFail("The provider could not process this photo or request. Please try another.",422);return vFail("The AI could not create the concept. Try again later.",502)}
 }
-// Decode once per warm isolate. Avoid a per-byte JS callback on every asset request.
-const decodedAssets = new Map();
-function staticBytes(asset) {
- let bytes = decodedAssets.get(asset);
- if(!bytes){
-  if(typeof Uint8Array.fromBase64==="function")bytes=Uint8Array.fromBase64(asset[1]);
-  else {
-   const raw=atob(asset[1]);bytes=new Uint8Array(raw.length);
-   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-  }
-  decodedAssets.set(asset,bytes);
- }
- return bytes;
-}
 const staticHeaders={"x-content-type-options":"nosniff","x-robots-tag":"noindex, nofollow","referrer-policy":"strict-origin-when-cross-origin","content-security-policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; frame-ancestors 'self'"};
 export default {async fetch(req,env){
  const path=new URL(req.url).pathname;
@@ -85,6 +69,10 @@ export default {async fetch(req,env){
  if(path==="/api/stone/status")return req.method==="GET"?json({available:ready(env),mock:false}):vFail("Method not allowed.",405);
  if(path==="/api/stone/generate")return generate(req,env);
  if(!["GET","HEAD"].includes(req.method))return vFail("Method not allowed.",405);
- const asset=ASSETS[path==="/index.html"?"/":path];if(!asset)return new Response("Not found",{status:404,headers:noStore});
- return new Response(req.method==="HEAD"?null:staticBytes(asset),{headers:{...staticHeaders,"content-type":asset[0],"cache-control":path.startsWith("/assets/")?"private, max-age=86400":"no-store"}});
+ // Cloudflare serves files from dist/public directly, with the rules in _headers.
+ // Only addresses without a matching file arrive here.
+ if(path!=="/"&&path!=="/index.html")return new Response("Not found",{status:404,headers:noStore});
+ const page=await env.ASSETS.fetch(new Request(new URL("/index.html",req.url)));
+ if(!page.ok)return new Response("Unavailable",{status:503,headers:noStore});
+ return new Response(req.method==="HEAD"?null:page.body,{headers:{...staticHeaders,"content-type":"text/html; charset=utf-8","cache-control":"no-cache"}});
 }};

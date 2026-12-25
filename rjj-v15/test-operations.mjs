@@ -1,16 +1,17 @@
 import {DatabaseSync} from 'node:sqlite';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import worker from './dist/server/index.js';
+import worker from './dist/server/index.js';import {ASSETS} from './test-assets.mjs';
 const sql=new DatabaseSync(':memory:');for(const f of fs.readdirSync('drizzle').filter(x=>x.endsWith('.sql')).sort())sql.exec(fs.readFileSync('drizzle/'+f,'utf8'));
 const DB={prepare(q){const wrap=(args=[])=>({bind:(...a)=>wrap(a),first:async()=>sql.prepare(q).get(...args)||null,all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>sql.prepare(q).run(...args)});return wrap()}};
 const photos=new Map(), BUCKET={put:async(k,b)=>photos.set(k,new Blob([await b.arrayBuffer()])),get:async k=>photos.has(k)?{body:photos.get(k).stream()}:null};
-const env={DB,BUCKET,RJJ_OWNER_EMAIL:'owner@rjj.test',STONE_RATE_SALT:'test-only-in-memory-salt',STONE_AI_MODE:'off'},origin='https://rjj.test';
-let tests=0;const check=(v,msg)=>{assert.ok(v,msg);tests++};const owner={'oai-authenticated-user-id':'owner','oai-authenticated-user-email':'owner@rjj.test'},guest={'oai-authenticated-user-id':'guest','oai-authenticated-user-email':'guest@rjj.test'};
+const env={DB,BUCKET,ASSETS,RJJ_OWNER_KEY:'operations-test-owner-key',STONE_RATE_SALT:'test-only-in-memory-salt',STONE_AI_MODE:'off'},origin='https://rjj.test';
+let tests=0;const check=(v,msg)=>{assert.ok(v,msg);tests++};const signedIn=await worker.fetch(new Request(origin+'/api/rjj/login',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({key:env.RJJ_OWNER_KEY})}),env);
+const owner={cookie:signedIn.headers.get('set-cookie').split(';')[0]},guest={cookie:'__Host-rjj_owner='+'0'.repeat(64)};
 async function get(path,headers={}){return worker.fetch(new Request(origin+path,{headers}),env)}
 async function post(path,body,headers=owner,source=origin){const isForm=body instanceof FormData;return worker.fetch(new Request(origin+path,{method:'POST',headers:{origin:source,...headers,...(isForm?{}:{'content-type':'application/json'})},body:isForm?body:JSON.stringify(body)}),env)}
 const base={kind:'Quote',name:'QA only',email:'qa@example.test',phone:'5551234567',details:'Test kitchen quote 30 sq ft',consent:true};
-for(const path of ['/studio-pro.html','/operations.html','/pro.js','/operations.js','/pro.css'])check((await get(path)).ok,'asset '+path);
+for(const path of ['/studio-pro.html','/operations.html','/pro.js','/operations.js','/pro.css'])check((await ASSETS.fetch(origin+path)).ok,'asset '+path);
 check((await (await get('/api/stone/status')).json()).available===false,'AI disabled');
 check((await get('/api/rjj/owner',guest)).status===403,'non-owner denied');check((await get('/api/rjj/owner')).status===403,'anonymous denied');
 check((await get('/api/rjj/owner?after=0')).status===403,'anonymous cannot poll inbox');
@@ -44,7 +45,7 @@ check((await post('/api/rjj/slab',{...slab,availability:'Unknown'})).status===40
 const sr=await (await post('/api/rjj/slab',slab)).json();check(sr.ok,'slab saved');let inv=await (await get('/api/rjj/slabs')).json();check(inv.items.length===1&&inv.items[0].name===slab.name,'slab showroom lists saved inventory');
 const photo=new FormData();photo.set('id',sr.id);photo.set('photo',new Blob([fs.readFileSync('tests/qa-reference.jpg')],{type:'image/jpeg'}),'slab.jpg');check((await post('/api/rjj/slab-photo',photo,guest)).status===403,'photo owner only');check((await post('/api/rjj/slab-photo',photo)).ok,'photo saved');const photoRes=await get('/api/rjj/slab-image/'+sr.id+'.jpg');check(photoRes.ok&&photoRes.headers.get('content-type')==='image/jpeg','photo served');check((await photoRes.arrayBuffer()).byteLength>1000,'photo bytes');
 check((await post('/api/rjj/slab',{...slab,id:sr.id,availability:'Sold'})).ok,'sold mark');inv=await (await get('/api/rjj/slabs')).json();check(inv.items.length===0,'sold hidden from showroom');rows=await (await get('/api/rjj/owner',owner)).json();check(rows.slabs.length===1&&rows.requests.length===3,'owner retains records');
-check((await get('/api/rjj/owner',{'oai-authenticated-user-email':owner['oai-authenticated-user-email']})).status===403,'email alone cannot grant owner access');
+check((await get('/api/rjj/owner',{'oai-authenticated-user-id':'owner','oai-authenticated-user-email':'owner@rjj.test'})).status===403,'platform headers cannot grant owner access');
 check((await post('/api/rjj/request',{...base,details:'x'.repeat(6001)},guest)).status===400,'excessive text is not silently truncated');
 check((await get('/api/rjj/track?code='+r.tracking.toUpperCase())).ok,'tracking code pasted in uppercase');
 check((await post('/api/rjj/update-request',{id:r.id,status:'Complete',previousUpdated:'stale'})).status===409,'stale progress changes rejected');
