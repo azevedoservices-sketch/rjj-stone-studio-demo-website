@@ -1,29 +1,145 @@
-"""Builds version 2 of the site into site/ (index.html plus media). Never touches the approved page."""
-import os;ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-import base64,io,json,os,glob,shutil
+"""Builds version 2 of the site into v2/site: index.html plus its pictures. Never touches the approved page."""
+
+import base64
+import glob
+import io
+import json
+import os
+import re
+
 from PIL import Image
-H=ROOT+'/';V=H+'v2/';A=H+'assets/';N=ROOT+'/fonts/';O=V+'site/';os.makedirs(O+'media',exist_ok=True)
-b=lambda d,m:'data:%s;base64,%s'%(m,base64.b64encode(d).decode())
-f=lambda p:open(p,'rb').read()
-def ph(n,w,out):
-    i=Image.open(A+n).convert('RGB');i.thumbnail((w,w));i.save(O+'media/'+out,'WEBP',quality=80,method=6)
-for n,w in(('p1.jpg',1000),('p2.jpg',820),('p3.jpg',820),('p4.jpg',820),('c.jpg',1000),('e.jpg',820),('a.jpg',720),('b.jpg',720),('d.jpg',720)):
-    if not os.path.exists(O+'media/'+n[:-4]+'.webp'):ph(n,w,n[:-4]+'.webp')
-FA=[('p1','Classic Pizza’s California pizza in the box'),('p2','Chicken Caesar salad with pita'),('p4','Chicken tenders with curly fries and a side salad'),('p3','Antipasto salad with rolled cold cuts and pita')]
-favs=''.join(f'<li><img loading="lazy" src="media/{n}.webp" alt="{t}"><div><b></b><span></span><button>+</button></div></li>' for n,t in FA)
-# small copies that live inside the page: five sauces side by side, and the topping sheet
-def web(i,q):o=io.BytesIO();i.save(o,'WEBP',quality=q,method=6);return b(o.getvalue(),'image/webp')
-i=Image.new('RGBA',(1200,240))
-for n,s in enumerate(('tomato','alfredo','pesto','bbq','garlic')):i.paste(Image.open(O+f'media/l_{s}_regular.webp').convert('RGBA').resize((240,240),Image.LANCZOS),(n*240,0))
-MINI=web(i,58);i=Image.open(O+'media/tops.webp').convert('RGBA');MTOP=web(i.resize((i.width//4,i.height//4),Image.LANCZOS),50);print('inside the page',len(MINI)//1024,'KB pizzas',len(MTOP)//1024,'KB toppings')
-Q={k:json.load(open(V+f'render/out/track/{k}.json')) for k in('pan','oven','box') if os.path.exists(V+f'render/out/track/{k}.json')}
-js=open(V+'app.js',encoding='utf8').read().replace('/*QUADS*/{}',json.dumps(Q)).replace('/*MENU*/[]',open(V+'art/menu.json',encoding='utf8').read())
-# every word on the site has one name, used once, in both languages. A name used twice would quietly put the wrong words on a button
-import re,collections
-W=js[js.index('const T={'):js.index('\nconst LOC=')];W=re.sub(r'"(?:[^"\\]|\\.)*"','""',W);E,P=(re.findall(r'(?:^|[,{])(\w+):(?=["\[])',re.sub(r'\{[^{}]*\}','{}',x[x.index('{\n')+2:] if '{\n' in x else x),re.M) for x in W.split('\npt:'))
-bad=[k for L in(E,P) for k,n in collections.Counter(L).items() if n>1];assert not bad,'names used twice: %s'%bad;assert set(E)==set(P),'only in one language: %s'%(set(E)^set(P))
-h=open(V+'page.html',encoding='utf8').read().replace('{{js}}',js)
-miss=set(re.findall(r'data-t[ap]?="(\w+)"',h))-set(E);assert not miss,'words missing: %s'%miss;print(len(E),'labels, all unique, in both languages')
-for k,v in dict(favs=favs,mini=MINI,minitops=MTOP,f1=b(f(N+'shrikhand-latin-400-normal.woff2'),'font/woff2'),f2=b(f(N+'dm-sans-latin-wght-normal.woff2'),'font/woff2'),logo=b(f(A+'logo.png'),'image/png'),fav=b(f(V+'icon/icon-96.png'),'image/png'),pizza=b(f(V+'art/pizza2.webp'),'image/webp'),brick=b(f(V+'art/brick.webp'),'image/webp')).items():h=h.replace('{{%s}}'%k,v)
-assert '{{' not in h.replace('{{}}',''),h[h.index('{{'):][:80]
-open(O+'index.html','w',encoding='utf8').write(h);print(len(h)//1024,'KB page;',sum(os.path.getsize(x) for x in glob.glob(O+'media/*'))//1024,'KB media in',len(glob.glob(O+'media/*')),'files')
+
+V2 = os.path.dirname(os.path.abspath(__file__)) + "/"
+ROOT = os.path.dirname(V2[:-1]) + "/"
+PHOTOS = ROOT + "assets/"
+FONTS = ROOT + "fonts/"
+SITE = V2 + "site/"
+MEDIA = SITE + "media/"
+
+# The restaurant's own photos and the width each one is saved at
+PHOTO_WIDTHS = {"p1": 1000, "p2": 820, "p3": 820, "p4": 820, "a": 720, "b": 720, "c": 1000, "d": 720, "e": 820}
+FAVORITES = [
+    ("p1", "Classic Pizza’s California pizza in the box"),
+    ("p2", "Chicken Caesar salad with pita"),
+    ("p4", "Chicken tenders with curly fries and a side salad"),
+    ("p3", "Antipasto salad with rolled cold cuts and pita"),
+]
+SAUCES = ("tomato", "alfredo", "pesto", "bbq", "garlic")
+
+
+def read(path):
+    with open(path, encoding="utf8") as file:
+        return file.read()
+
+
+def data_url(data, kind):
+    return f"data:{kind};base64,{base64.b64encode(data).decode()}"
+
+
+def file_url(path, kind):
+    with open(path, "rb") as file:
+        return data_url(file.read(), kind)
+
+
+def small_picture(image, quality):
+    """A picture that lives inside the page itself, so it is there whatever the signal."""
+    data = io.BytesIO()
+    image.save(data, "WEBP", quality=quality, method=6)
+    return data_url(data.getvalue(), "image/webp")
+
+
+def save_photos():
+    for name, width in PHOTO_WIDTHS.items():
+        out = f"{MEDIA}{name}.webp"
+        if not os.path.exists(out):
+            photo = Image.open(f"{PHOTOS}{name}.jpg").convert("RGB")
+            photo.thumbnail((width, width))
+            photo.save(out, "WEBP", quality=80, method=6)
+
+
+def mini_pizzas():
+    """The five sauces side by side."""
+    sheet = Image.new("RGBA", (240 * len(SAUCES), 240))
+    for i, sauce in enumerate(SAUCES):
+        pizza = Image.open(f"{MEDIA}l_{sauce}_regular.webp").convert("RGBA")
+        sheet.paste(pizza.resize((240, 240), Image.LANCZOS), (i * 240, 0))
+    return small_picture(sheet, 58)
+
+
+def mini_toppings():
+    sheet = Image.open(MEDIA + "tops.webp").convert("RGBA")
+    return small_picture(sheet.resize((sheet.width // 4, sheet.height // 4), Image.LANCZOS), 50)
+
+
+def read_words(page):
+    """The words of the site. Stops if a name is used twice, or if the two languages do not match."""
+
+    def no_repeats(pairs):
+        names = [name for name, _ in pairs]
+        assert len(names) == len(set(names)), "used twice: %s" % {n for n in names if names.count(n) > 1}
+        return dict(pairs)
+
+    words = json.loads(read(V2 + "words.json"), object_pairs_hook=no_repeats)
+    english, portuguese = words["en"], words["pt"]
+    assert set(english) == set(portuguese), "only in one language: %s" % (set(english) ^ set(portuguese))
+    assert set(english["cat"]) == set(portuguese["cat"]), "a menu category is missing in one language"
+    for name in english:
+        blanks = [sorted(re.findall(r"\{\d\}", json.dumps(language[name]))) for language in (english, portuguese)]
+        assert blanks[0] == blanks[1], "the blanks to fill in differ between the languages: " + name
+    missing = set(re.findall(r'data-t[ap]?="(\w+)"', page)) - set(english)
+    assert not missing, "words missing: %s" % missing
+    print(len(english), "labels, all unique, in both languages")
+    return words
+
+
+def compact(data):
+    return json.dumps(data, ensure_ascii=False)
+
+
+def build():
+    os.makedirs(MEDIA, exist_ok=True)
+    save_photos()
+    page = read(V2 + "page.html")
+
+    # Where the pizza lies in each filmed scene of "How it's made"
+    quads = {scene: json.loads(read(f"{V2}render/out/track/{scene}.json")) for scene in ("pan", "oven", "box")}
+    code = read(V2 + "app.js")
+    for name, value in {
+        "__MENU__": read(V2 + "art/menu.json"),
+        "__WORDS__": compact(read_words(page)),
+        "__QUADS__": compact(quads),
+        "__LIVE__": "/*LIVE*/false",
+    }.items():
+        assert code.count(name) == 1, name
+        code = code.replace(name, value)
+
+    favorites = "".join(
+        f'<li><img loading="lazy" src="media/{name}.webp" alt="{text}"><div><b></b><span></span><button>+</button></div></li>'
+        for name, text in FAVORITES
+    )
+    parts = {
+        "css": read(V2 + "style.css"),
+        "js": code,
+        "favs": favorites,
+        "mini": mini_pizzas(),
+        "minitops": mini_toppings(),
+        "f1": file_url(FONTS + "shrikhand-latin-400-normal.woff2", "font/woff2"),
+        "f2": file_url(FONTS + "dm-sans-latin-wght-normal.woff2", "font/woff2"),
+        "logo": file_url(PHOTOS + "logo.png", "image/png"),
+        "fav": file_url(V2 + "icon/icon-96.png", "image/png"),
+        "pizza": file_url(V2 + "art/pizza2.webp", "image/webp"),
+        "brick": file_url(V2 + "art/brick.webp", "image/webp"),
+    }
+    for name, value in parts.items():
+        page = page.replace("{{%s}}" % name, value)
+    left = re.search(r"\{\{\w+\}\}|__[A-Z_]+__", page)
+    assert not left, "not filled in: " + left.group()
+
+    with open(SITE + "index.html", "w", encoding="utf8") as file:
+        file.write(page)
+    media = glob.glob(MEDIA + "*")
+    print(len(page) // 1024, "KB page,", sum(map(os.path.getsize, media)) // 1024, "KB in", len(media), "pictures")
+
+
+if __name__ == "__main__":
+    build()

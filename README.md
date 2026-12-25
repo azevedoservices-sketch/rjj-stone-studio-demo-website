@@ -11,8 +11,8 @@ Two separate websites. Neither takes payment itself. Classic Pizza version 2 sen
 
 - `classic-pizza-demo.html`: the approved page, in one file. Do not edit it by hand.
 - `src/`: source of the approved page
-- `intro/`: the opening film, shared by the approved page and version 2. Finished films are in `intro/film/`. It always starts by itself: as a video where that is allowed, drawn by the page (`reel.js`) where it is not. The `-calm` films are for people with Reduce Motion on (`film/finish_calm.sh`)
-- `v2/`: version 2, with its pictures in `v2/site/media/`
+- `intro/`: the opening film, shared by the approved page and version 2. Finished films are in `intro/film/`. It always starts by itself: as a video where that is allowed, drawn by the page (`reel.js`) where it is not, with its sound from a small file of its own (`sound.js`). The `-calm` films are for people with Reduce Motion on (`film/finish_calm.sh`)
+- `v2/`: version 2. `page.html` is the page, `style.css` its looks, `app.js` what it does, `words.json` every word in English and Portuguese, `art/menu.json` the menu. Its pictures are in `v2/site/media/`
 - `film/`: 3D scene scripts and high quality film masters (`film/master/`)
 - `assets/`: the restaurant's logo and photos, used with the owner's permission
 - `fonts/`: Shrikhand and DM Sans, with their licences
@@ -37,8 +37,16 @@ python3 src/build.py /tmp/approved.html            # approved page
 
 `v2/launch` can be found by search engines and has no preview note. `v2/dist` asks search engines to stay away.
 
-What changes over time, all near the top of `v2/app.js`: `HRS` weekly hours, `DAYS` days with their own hours, `PRICE` topping
-prices. The menu is `v2/art/menu.json`. A holiday that is not in `DAYS` shows "Call first", never "Open".
+What changes over time, all near the top of `v2/app.js`: `HOURS` weekly hours, `SPECIAL_DAYS` days with their own hours, `PRICE`
+topping prices. The menu is `v2/art/menu.json`, the words are `v2/words.json`. The build stops if a word is missing in one language.
+A holiday that is not in `SPECIAL_DAYS` shows "Call first", never "Open".
+
+### Many visitors at once
+
+There is no server program and no database: every visitor gets the same plain files, so the host's network does all the work.
+A first visit is about 6 MB (half of it the film), a return visit almost nothing. Pick a host that does not cap or pause on traffic.
+December 2026: Cloudflare Pages lists requests for plain files as free and unlimited; Netlify's free plan has 300 credits a month at
+20 per GB, which is roughly 2,500 first visits, and then pauses the site. Check both again before launch.
 
 Ordering happens on the restaurant's FoodTec pages. The bag does not carry over; that needs FoodTec's cooperation.
 
@@ -48,12 +56,13 @@ Needs Node with `playwright` and `axe-core`. Run from `classicpizza` after build
 
 ```
 node v2/tests/real.js v2/dist/                       # does the film start: weak signal, Low Power Mode, refresh, Reduce Motion
-node v2/tests/own.js safari                          # the film starts by itself where a phone refuses videos; nobody is asked to tap
+node v2/tests/own.js safari                          # the film starts by itself where a phone refuses videos, nobody is asked to tap, sound stays with the picture
 python3 v2/tests/own_match.py safari_refused          # and shows the right picture at the right moment (run after own.js)
 node v2/tests/cit_v2.js skip,gates,fail,a11y,shift   # skip, failures and accessibility of the film
 node v2/tests/lock_v2.js 390x844,1440x900            # film to page hand-off
 node v2/tests/v2test.js order,price,menu,lang,sizes  # bag, prices, menu, English and Portuguese, screen sizes
 node v2/tests/small.js                               # small pizza: weak signal, lost signal, failed pictures
+node v2/tests/saved.js                               # damaged or outdated saved bags never break the page
 node v2/tests/hours.js                               # Open sign on normal days and holidays
 node v2/tests/tidy.js                                # every screenful on 16 screens: overlaps, cut words, see-through photos
 node v2/tests/monkey.js                              # random taps in a locked-down frame
