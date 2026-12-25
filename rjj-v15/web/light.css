@@ -78,4 +78,3 @@
  ::view-transition-group(rjj-kitchen){animation-duration:.6s;animation-timing-function:cubic-bezier(.21,.7,.25,1)}
  ::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}
 }
-html:has(#studio:target) .canvas-wrap{view-transition-name:rjj-kitchen}

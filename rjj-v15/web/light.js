@@ -241,16 +241,6 @@ void main(){
   reduced.addEventListener("change",sync);
  })();
 
- // ── Wayfinding: the header knows where the visitor is ─────────────
- (()=>{
-  const links=new Map([...document.querySelectorAll("#nav a")].map(a=>[a.hash.slice(1),a]));
-  const seen=new Set();
-  const io=new IntersectionObserver(entries=>{
-   for(const e of entries)e.isIntersecting?seen.add(e.target.id):seen.delete(e.target.id);
-   for(const [id,a] of links)seen.has(id)?a.setAttribute("aria-current","location"):a.removeAttribute("aria-current");
-  },{rootMargin:"-45% 0px -54.9% 0px"});
-  for(const id of links.keys())io.observe(document.getElementById(id));
- })();
  // Carry the kitchen across to Stone Studio Pro as one continuous picture.
  for(const a of document.querySelectorAll(".studio-tab,.studio-pro-link"))a.addEventListener("click",()=>{document.querySelector(".canvas-wrap").style.viewTransitionName="rjj-kitchen"});
 })();

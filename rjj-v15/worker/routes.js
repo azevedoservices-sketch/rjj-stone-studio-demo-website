@@ -63,6 +63,7 @@ async function generate(req,env){
  }catch(e){const msg=String(e?.message||"");if(msg.includes("capacity"))return vFail("The AI service is busy or its allowance is exhausted. Try again later.",429);if(msg.includes("flagged"))return vFail("The provider could not process this photo or request. Please try another.",422);return vFail("The AI could not create the concept. Try again later.",502)}
 }
 const staticHeaders={"x-content-type-options":"nosniff","x-robots-tag":"noindex, nofollow","referrer-policy":"strict-origin-when-cross-origin","content-security-policy":"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' mailto:; frame-ancestors 'self'"};
+const PAGES={"/":"/index.html","/index.html":"/index.html","/materials":"/materials.html","/projects":"/projects.html","/craft":"/craft.html","/visit":"/visit.html"};
 export default {async fetch(req,env){
  const path=new URL(req.url).pathname;
  if(path.startsWith("/api/rjj/")){try{return await ops(req,env,path)}catch(e){return vFail("Request could not be completed. Check the fields or try again.",400)}}
@@ -71,8 +72,9 @@ export default {async fetch(req,env){
  if(!["GET","HEAD"].includes(req.method))return vFail("Method not allowed.",405);
  // Cloudflare serves files from dist/public directly, with the rules in _headers.
  // Only addresses without a matching file arrive here.
- if(path!=="/"&&path!=="/index.html")return new Response("Not found",{status:404,headers:noStore});
- const page=await env.ASSETS.fetch(new Request(new URL("/index.html",req.url)));
+ const file=PAGES[path];
+ if(!file)return new Response("Not found",{status:404,headers:noStore});
+ const page=await env.ASSETS.fetch(new Request(new URL(file,req.url)));
  if(!page.ok)return new Response("Unavailable",{status:503,headers:noStore});
  return new Response(req.method==="HEAD"?null:page.body,{headers:{...staticHeaders,"content-type":"text/html; charset=utf-8","cache-control":"no-cache"}});
 }};

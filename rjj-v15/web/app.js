@@ -55,7 +55,7 @@ function playIntro(){
  introTimer=setTimeout(endIntro,2400);
 }
 let played=false;try{played=sessionStorage.getItem("rjj-intro")==="1"}catch{}
-if(!played&&!reduceMotion.matches&&(!location.hash||location.hash==="#home"))playIntro();
+if(!played&&!reduceMotion.matches&&document.body.dataset.page==="home"&&(!location.hash||location.hash==="#home"))playIntro();
 skip.onclick=endIntro;
 replay.onclick=()=>{if(reduceMotion.matches){notify("Reduced motion is enabled. The intro is skipped.");return}playIntro()};
 reduceMotion.addEventListener("change",()=>{if(reduceMotion.matches)endIntro()});
@@ -225,7 +225,10 @@ texture.onload=()=>{updateMaskControls();queuePaint()};
 texture.onerror=()=>notify("Stone textures could not load. Refresh to try again.");
 texture.src="assets/textures.webp";
 function restoreStudio(){
- const url=new URL(location.href),p=url.searchParams,stone=materials.find(m=>m.id===p.get("stone"))||materials[0];
+ const url=new URL(location.href);
+ // Coming back from Pro with the Back button, the latest choices win over the address.
+ try{const latest=sessionStorage.getItem("rjj-return");sessionStorage.removeItem("rjj-return");if(latest)url.search=latest}catch{}
+ const p=url.searchParams,stone=materials.find(m=>m.id===p.get("stone"))||materials[0];
  if([...finishSelect.options].some(o=>o.value===p.get("finish")))finishes.set(stone.id,p.get("finish"));
  const intensity=/^\d{1,3}$/.test(p.get("intensity"))?Math.min(100,Number(p.get("intensity"))):null;
  let photo=null,outline=[];
@@ -239,7 +242,7 @@ function restoreStudio(){
    }
   }catch{}
   if(!photo)notify("Your photo could not be restored. Upload it again to continue.");
-  p.delete("photo");history.replaceState(null,"",url);
+  p.delete("photo");history.replaceState(history.state,"",url);
  }
  isSample=!photo;
  setMaterial(stone.id);setSource(photo||"assets/hero.webp",!photo,false,{points:outline,intensity});
@@ -255,7 +258,7 @@ $("#photoInput").addEventListener("change",e=>{
 });
 $("#resetCanvas").onclick=()=>{
  const url=new URL(location.href);for(const name of ["stone","finish","intensity","photo"])url.searchParams.delete(name);
- history.replaceState(null,"",url);setSource("assets/hero.webp",true,true);
+ history.replaceState(history.state,"",url);setSource("assets/hero.webp",true,true);
 };
 $("#maskBtn").onclick=()=>{
  tracing=!tracing;points=[];

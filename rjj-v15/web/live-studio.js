@@ -78,38 +78,6 @@
  };
 })();
 
-(()=>{
- const rail=document.getElementById("portfolioTrack"),prev=document.getElementById("portfolioPrev"),next=document.getElementById("portfolioNext");
- const motion=matchMedia("(prefers-reduced-motion: reduce)");
- let max=0,step=0,goal=null,frame=0,timer=0;
- function update(){
-  frame=0;
-  const x=rail.scrollLeft;
-  if(goal!==null&&Math.abs(x-goal)<1.5)goal=null;
-  prev.disabled=(goal??x)<=1;next.disabled=(goal??x)>=max-1;
- }
- function measure(){
-  step=rail.children[1].offsetLeft-rail.children[0].offsetLeft;
-  max=Math.max(0,rail.scrollWidth-rail.clientWidth);goal=null;update();
- }
- function shift(direction){
-  const x=goal??rail.scrollLeft;
-  const index=direction<0?Math.ceil((x-2)/step)-1:Math.floor((x+2)/step)+1;
-  goal=Math.max(0,Math.min(max,index*step));
-  rail.scrollTo({left:goal,behavior:motion.matches?"instant":"smooth"});
-  update();
- }
- function cancel(){goal=null;update()}
- prev.onclick=()=>shift(-1);next.onclick=()=>shift(1);
- for(const name of ["wheel","pointerdown","keydown"])rail.addEventListener(name,cancel,{passive:true});
- rail.addEventListener("scroll",()=>{
-  if(!frame)frame=requestAnimationFrame(update);
-  clearTimeout(timer);timer=setTimeout(cancel,180);
- },{passive:true});
- if("ResizeObserver" in window)new ResizeObserver(measure).observe(rail);
- addEventListener("resize",measure);measure();
-})();
-
 // The pinned waterfall follows native scrolling. No wheel, touch or keyboard interception.
 (()=>{
  const craft=document.getElementById("craft"),stage=craft.querySelector(".craft-wrap");
