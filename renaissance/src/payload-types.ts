@@ -78,6 +78,8 @@ export interface Config {
     passos: Passo;
     contatos: Contato;
     oracoes: Oracoe;
+    contribuicoes: Contribuicoe;
+    fundos: Fundo;
     users: User;
     'avisos-equipe': AvisosEquipe;
     historico: Historico;
@@ -100,6 +102,8 @@ export interface Config {
     passos: PassosSelect<false> | PassosSelect<true>;
     contatos: ContatosSelect<false> | ContatosSelect<true>;
     oracoes: OracoesSelect<false> | OracoesSelect<true>;
+    contribuicoes: ContribuicoesSelect<false> | ContribuicoesSelect<true>;
+    fundos: FundosSelect<false> | FundosSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'avisos-equipe': AvisosEquipeSelect<false> | AvisosEquipeSelect<true>;
     historico: HistoricoSelect<false> | HistoricoSelect<true>;
@@ -117,11 +121,13 @@ export interface Config {
     igreja: Igreja;
     'ao-vivo': AoVivo;
     formularios: Formulario;
+    ofertas: Oferta;
   };
   globalsSelect: {
     igreja: IgrejaSelect<false> | IgrejaSelect<true>;
     'ao-vivo': AoVivoSelect<false> | AoVivoSelect<true>;
     formularios: FormulariosSelect<false> | FormulariosSelect<true>;
+    ofertas: OfertasSelect<false> | OfertasSelect<true>;
   };
   locale: 'pt' | 'en' | 'es';
   widgets: {
@@ -412,13 +418,67 @@ export interface Oracoe {
   createdAt: string;
 }
 /**
+ * Os pagamentos do site entram sozinhos. Aqui você registra Zelle, cheque e dinheiro, e a pessoa recebe o mesmo recibo.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contribuicoes".
+ */
+export interface Contribuicoe {
+  id: number;
+  numero?: string | null;
+  nome: string;
+  email?: string | null;
+  valor: number;
+  fundo?: (number | null) | Fundo;
+  forma: 'zelle' | 'cheque' | 'dinheiro' | 'cartao' | 'banco' | 'outro';
+  pagoEm: string;
+  idioma?: ('pt' | 'en' | 'es') | null;
+  situacao?: ('paga' | 'parcial' | 'reembolsada' | 'contestada' | 'anulada') | null;
+  notas?: string | null;
+  fundoNome?: string | null;
+  tipo?: string | null;
+  ritmo?: string | null;
+  reembolsado?: number | null;
+  envio?: ('fila' | 'enviado' | 'falhou' | 'sem-email') | null;
+  tentativas?: number | null;
+  proxima?: string | null;
+  chave?: string | null;
+  intencao?: string | null;
+  marca?: string | null;
+  recibo?: string | null;
+  cliente?: string | null;
+  assinatura?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * O que aparece para escolher na página de ofertas. Para tirar do site, desligue. O histórico continua.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fundos".
+ */
+export interface Fundo {
+  id: number;
+  nome: string;
+  /**
+   * Só letras minúsculas, números e hífen. Exemplo: movidos-por-fe
+   */
+  slug: string;
+  tipo: 'oferta' | 'pagamento';
+  preco?: number | null;
+  ativo?: boolean | null;
+  ordem?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
   id: number;
   nome?: string | null;
-  roles: ('owner' | 'editor' | 'pastoral' | 'viewer')[];
+  roles: ('owner' | 'editor' | 'pastoral' | 'tesouraria' | 'viewer')[];
   /**
    * Desmarque para a pessoa cadastrar um celular novo.
    */
@@ -559,6 +619,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'oracoes';
         value: number | Oracoe;
+      } | null)
+    | ({
+        relationTo: 'contribuicoes';
+        value: number | Contribuicoe;
+      } | null)
+    | ({
+        relationTo: 'fundos';
+        value: number | Fundo;
       } | null)
     | ({
         relationTo: 'users';
@@ -845,6 +913,51 @@ export interface OracoesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contribuicoes_select".
+ */
+export interface ContribuicoesSelect<T extends boolean = true> {
+  numero?: T;
+  nome?: T;
+  email?: T;
+  valor?: T;
+  fundo?: T;
+  forma?: T;
+  pagoEm?: T;
+  idioma?: T;
+  situacao?: T;
+  notas?: T;
+  fundoNome?: T;
+  tipo?: T;
+  ritmo?: T;
+  reembolsado?: T;
+  envio?: T;
+  tentativas?: T;
+  proxima?: T;
+  chave?: T;
+  intencao?: T;
+  marca?: T;
+  recibo?: T;
+  cliente?: T;
+  assinatura?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fundos_select".
+ */
+export interface FundosSelect<T extends boolean = true> {
+  nome?: T;
+  slug?: T;
+  tipo?: T;
+  preco?: T;
+  ativo?: T;
+  ordem?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
@@ -1051,6 +1164,30 @@ export interface Formulario {
   createdAt?: string | null;
 }
 /**
+ * A página só abre com tudo preenchido, a privacidade aprovada e a conta Stripe da igreja ligada no servidor.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ofertas".
+ */
+export interface Oferta {
+  id: number;
+  aberta?: boolean | null;
+  nomeLegal?: string | null;
+  ein?: string | null;
+  textoConferido?: boolean | null;
+  /**
+   * Usada só na opção de cobrir a taxa. Confira os números da conta da igreja. Zero nos dois esconde a opção.
+   */
+  taxaPercentual?: number | null;
+  taxaFixa?: number | null;
+  zelle?: {
+    texto?: string | null;
+    confirmado?: boolean | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "igreja_select".
  */
@@ -1154,6 +1291,27 @@ export interface FormulariosSelect<T extends boolean = true> {
   oracao?: T;
   dias?: T;
   emails?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ofertas_select".
+ */
+export interface OfertasSelect<T extends boolean = true> {
+  aberta?: T;
+  nomeLegal?: T;
+  ein?: T;
+  textoConferido?: T;
+  taxaPercentual?: T;
+  taxaFixa?: T;
+  zelle?:
+    | T
+    | {
+        texto?: T;
+        confirmado?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

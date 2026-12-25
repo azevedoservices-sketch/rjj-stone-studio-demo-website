@@ -32,8 +32,8 @@ test("every link on every public page goes somewhere real", async ({ page, reque
 });
 
 test("what is not ready is not there: forms, English, Spanish, about, live", async ({ request }) => {
-  for (const p of ["/en", "/es", "/pt/oracao", "/pt/conectar", "/pt/sobre", "/pt/ao-vivo", "/pt/eventos", "/pt/privacidade", "/pt/mensagens/cafe-de-pastores", "/reservado/congregacao.webp", "/admin"]) expect((await request.get(p)).status(), p).toBe(404);
-  for (const kind of ["oracao", "conexao"]) expect((await request.post(`/enviar/${kind}`, { data: { text: "x" }, headers: { origin: new URL(test.info().project.use.baseURL!).origin } })).status()).toBe(503);
+  for (const p of ["/en", "/es", "/pt/oracao", "/pt/conectar", "/pt/sobre", "/pt/ao-vivo", "/pt/eventos", "/pt/privacidade", "/pt/ofertar", "/pt/ofertar/recibo", "/pt/ofertar/meus-recibos", "/recibo/x", "/recibo/anual", "/pt/mensagens/cafe-de-pastores", "/reservado/congregacao.webp", "/admin"]) expect((await request.get(p)).status(), p).toBe(404);
+  for (const kind of ["oracao", "conexao", "oferta", "meus-recibos"]) expect((await request.post(`/enviar/${kind}`, { data: { text: "x", email: "a@b.co" }, headers: { origin: new URL(test.info().project.use.baseURL!).origin } })).status()).toBe(503);
 });
 
 test("private preview needs the key, shows three languages and can be left", async ({ page, request }) => {
@@ -200,6 +200,7 @@ test("home page: five words, real covers that open a message, and photos only wi
   await expect(page.locator(".verb")).toHaveCount(5);
   await expect(page.locator(".post")).toHaveCount(0);
   await expect(page.locator(".rail li")).toHaveCount(5);
+  await expect(page.locator(".desk a")).toHaveCount(4);
   const row = page.locator(".rail");
   await page.getByRole("button", { name: "Próximo" }).click();
   await expect.poll(() => row.evaluate((e) => e.scrollLeft)).toBeGreaterThan(100);
@@ -217,7 +218,24 @@ test("how to take part: only choices that lead somewhere", async ({ page }) => {
   expect(links).toEqual([["Quero visitar", "/pt/primeira-visita"], ["Quero assistir", "/pt/mensagens"], ["Quero conhecer a igreja", "/pt/comunidade"], ["Quero falar com alguém", "/pt/contato"]]);
   for (const [, to] of links) expect((await page.request.get(to!)).status()).toBe(200);
   await openPreview(page);
-  await expect(page.locator(".steps a")).toHaveCount(6);
+  await expect(page.locator(".steps a")).toHaveCount(7);
+});
+
+test("giving, before the church opens it: everything can be tried, nothing can be paid", async ({ page }) => {
+  await openPreview(page);
+  await page.goto("/pt/ofertar");
+  await page.getByRole("button", { name: "$100" }).click();
+  await page.getByRole("radio", { name: "Todo mês" }).check();
+  await page.getByRole("checkbox").check();
+  await page.getByLabel("Nome completo").fill("Ana Lima");
+  const paper = page.locator(".paper");
+  for (const text of ["US$\u00a0103,30", "Ana Lima", "Todo mês", "Dízimo"]) await expect(paper).toContainText(text);
+  await page.getByLabel("Outro valor").fill("1.234,56");
+  await expect(paper).toContainText("US$\u00a01.271,75");
+  await expect(page.getByRole("button", { name: "Ir para o pagamento" })).toBeDisabled();
+  await page.getByRole("link", { name: "Ver um recibo de exemplo" }).click();
+  await expect(page.getByText("Não vale como recibo")).toBeVisible();
+  await expect(page.locator(".paper-stamp")).toHaveText("Exemplo");
 });
 
 test("reduced motion: still, short and complete", async ({ browser, baseURL }, info) => {

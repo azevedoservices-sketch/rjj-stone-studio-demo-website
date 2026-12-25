@@ -105,6 +105,12 @@ export const church: Church = {
     connect: unconfirmed("Cartão de conexão: texto de privacidade aprovado e alguém para responder"),
     prayer: unconfirmed("Pedidos de oração: texto de privacidade aprovado e equipe pastoral definida"),
   },
+  // The two names are the usual ones. Everything on the receipt waits for the church.
+  giving: unconfirmed("Ofertas: conta Stripe da igreja, nome legal, EIN e texto do recibo conferido", {
+    legalName: "", feePercent: 2.9, feeFixed: 30,
+    funds: [{ id: "dizimo", name: { pt: "Dízimo", en: "Tithe", es: "Diezmo" }, kind: "oferta" }, { id: "oferta", name: { pt: "Oferta", en: "Offering", es: "Ofrenda" }, kind: "oferta" }],
+  }),
+  zelle: unconfirmed("Zelle da igreja, se ela usa"),
   retentionDays: 90,
   translations: { en: unconfirmed("Inglês lido por alguém da igreja"), es: unconfirmed("Espanhol lido por alguém da igreja") },
 };

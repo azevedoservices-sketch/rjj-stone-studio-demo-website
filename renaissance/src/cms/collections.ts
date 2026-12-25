@@ -1,9 +1,13 @@
-import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, CollectionConfig, Field, PayloadRequest } from "payload";
+import { randomBytes } from "node:crypto";
+import type { CollectionAfterChangeHook, CollectionAfterDeleteHook, CollectionBeforeChangeHook, CollectionConfig, Field, PayloadRequest } from "payload";
 import { APIError } from "payload";
 import { allowed, anyone, editors, nobody, only, photos, type Role } from "./access";
 import { isSealed, open, seal } from "./crypto";
+import { giftMark } from "./gifts";
+import { giftEndpoints } from "./ledger";
 import { mfaEndpoints } from "./mfa";
 import { clearCache } from "./cache";
+import { isEmail, receiptNumber } from "@/lib/giving";
 
 /* ---------- Shared pieces ---------- */
 async function audit(req: PayloadRequest, acao: string, onde: string, registro: string) {
@@ -161,7 +165,7 @@ const Users: CollectionConfig = {
   fields: [
     text("nome", "Nome"),
     { name: "roles", type: "select", hasMany: true, label: "Funções", required: true, defaultValue: ["viewer"], saveToJWT: true, access: { create: ({ req }) => allowed(req, "owner"), update: ({ req }) => allowed(req, "owner") },
-      options: [{ label: "Responsável (tudo, menos pedidos de oração)", value: "owner" }, { label: "Editor (conteúdo e agenda)", value: "editor" }, { label: "Pastoral (pedidos de oração e contatos)", value: "pastoral" }, { label: "Leitor (só vê o conteúdo)", value: "viewer" }] },
+      options: [{ label: "Responsável (tudo, menos pedidos de oração e ofertas)", value: "owner" }, { label: "Editor (conteúdo e agenda)", value: "editor" }, { label: "Pastoral (pedidos de oração e contatos)", value: "pastoral" }, { label: "Tesouraria (ofertas e recibos)", value: "tesouraria" }, { label: "Leitor (só vê o conteúdo)", value: "viewer" }] },
     { name: "mfaEnabled", type: "checkbox", label: "Verificação em duas etapas ligada", defaultValue: false, admin: { description: "Desmarque para a pessoa cadastrar um celular novo." }, access: { create: nobody, update: ({ req, id }) => (req.user?.id === id ? false : allowed(req, "owner")) } },
     { name: "mfaSecret", type: "text", hidden: true, access: { read: nobody, create: nobody, update: nobody } },
     { name: "mfaLast", type: "number", hidden: true, access: { read: nobody, create: nobody, update: nobody } },
@@ -181,12 +185,12 @@ const Contatos: CollectionConfig = {
     { name: "chave", type: "text", unique: true, hidden: true, access: { read: nobody } },
   ],
 };
-const sealed = (name: string, label: string, type: "text" | "textarea"): Field => ({
-  name, type, label, access: { update: nobody },
+const sealed = (name: string, label: string, type: "text" | "textarea", role: Role = "pastoral", extra: object = {}): Field => ({
+  name, type, label, ...extra, access: { update: nobody },
   hooks: {
     beforeChange: [({ value }) => (typeof value === "string" && value && !isSealed(value) ? seal(value) : value)],
-    // Opened only for a signed-in pastor with two-step login. Everything else in the system sees sealed text.
-    afterRead: [async ({ value, req }) => (typeof value === "string" && value.startsWith("v1.") && (await allowed(req, "pastoral")) ? open(value) : value)],
+    // Opened only for the one role that may read it, signed in with two steps. Everything else in the system sees sealed text.
+    afterRead: [async ({ value, req }) => (typeof value === "string" && value.startsWith("v1.") && (await allowed(req, role)) ? open(value) : value)],
   },
 }) as Field;
 const Oracoes: CollectionConfig = {
@@ -198,6 +202,67 @@ const Oracoes: CollectionConfig = {
     sealed("pedido", "Pedido", "textarea"), { name: "resposta", type: "checkbox", label: "Quer que alguém entre em contato", access: { update: nobody } }, sealed("nome", "Nome", "text"), sealed("contato", "Contato", "text"), locked(text("idioma", "Idioma")),
     status([["novo", "Novo"], ["lido", "Lido"], ["orado", "Oramos"]]), { name: "apagarEm", type: "date", label: "Será apagado em", index: true, access: { update: nobody } },
     { name: "chave", type: "text", unique: true, hidden: true, access: { read: nobody } },
+  ],
+};
+/* ---------- Giving ---------- */
+const treasury = { read: only("tesouraria"), create: only("tesouraria"), update: only("tesouraria"), delete: nobody };
+const Fundos: CollectionConfig = {
+  slug: "fundos", defaultSort: "ordem", labels: { singular: "Destino da oferta", plural: "Destinos das ofertas" }, hooks: track,
+  access: { read: only("owner", "tesouraria"), create: only("owner", "tesouraria"), update: only("owner", "tesouraria"), delete: nobody },
+  admin: { useAsTitle: "nome", group: "Ofertas", hidden: hideUnless("owner", "tesouraria"), defaultColumns: ["nome", "tipo", "ativo"], description: "O que aparece para escolher na página de ofertas. Para tirar do site, desligue. O histórico continua." },
+  fields: [
+    text("nome", "Nome", { required: true, localized: true, maxLength: 80 }), slug,
+    { name: "tipo", type: "select", label: "Tipo", required: true, defaultValue: "oferta", options: [{ label: "Oferta ou dízimo (recibo de contribuição)", value: "oferta" }, { label: "Pagamento de algo, como retiro ou curso (não é doação)", value: "pagamento" }] },
+    { name: "preco", type: "number", label: "Valor fixo em dólares (opcional)", min: 1, validate: (v: unknown) => v == null || (Number(v) >= 1 && twoDecimals(v)) || "Use um valor como 150 ou 150.50." },
+    { name: "ativo", type: "checkbox", label: "Aparece no site", defaultValue: true }, order,
+  ],
+};
+const twoDecimals = (v: unknown) => typeof v === "number" && Number.isFinite(v) && Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
+/** Nothing here can be rewritten. A mistake typed by hand is cancelled, and stays on the record as cancelled. */
+const guardGift: CollectionBeforeChangeHook = async ({ data, originalDoc, operation, req }) => {
+  if (operation === "create") {
+    const byHand = Boolean(req.user);
+    if (byHand) {
+      if (!["zelle", "cheque", "dinheiro", "outro"].includes(data.forma)) throw new APIError("Escolha Zelle, cheque, dinheiro ou outro. Os pagamentos com cartão entram sozinhos.", 400);
+      const { nomeLegal, ein, textoConferido } = await req.payload.findGlobal({ slug: "ofertas", overrideAccess: true, req });
+      if (!nomeLegal || !ein || !textoConferido) throw new APIError("Antes de emitir recibos, preencha o nome legal, o EIN e a conferência do texto em Página de ofertas.", 400);
+      if (!data.fundo) throw new APIError("Escolha o destino da oferta.", 400);
+      const fund = await req.payload.findByID({ collection: "fundos", id: typeof data.fundo === "object" ? data.fundo.id : data.fundo, depth: 0, locale: data.idioma ?? "pt", overrideAccess: true, req });
+      Object.assign(data, { chave: `mao_${randomBytes(16).toString("hex")}`, intencao: null, cliente: null, assinatura: null, ritmo: "once", situacao: "paga", reembolsado: 0, tipo: fund.tipo, fundoNome: fund.nome });
+    }
+    const email = String(data.email ?? "").trim().toLowerCase();
+    // Checked here, because the field itself is already sealed when fields are checked.
+    if (byHand && email && !isEmail(email)) throw new APIError("Escreva um e-mail válido, ou deixe em branco.", 400);
+    Object.assign(data, { email, marca: email ? giftMark(email) : null, recibo: randomBytes(32).toString("hex"), envio: email ? "fila" : "sem-email", tentativas: 0, proxima: new Date().toISOString() });
+  } else if (req.user && data.situacao !== originalDoc.situacao) {
+    if (!String(originalDoc.chave ?? (await req.payload.findByID({ collection: "contribuicoes", id: originalDoc.id, depth: 0, showHiddenFields: true, overrideAccess: true, req })).chave).startsWith("mao_")) throw new APIError("Este pagamento veio do Stripe. Devolva o dinheiro no Stripe, e o recibo se corrige sozinho.", 400);
+    if (data.situacao !== "anulada" || originalDoc.situacao !== "paga") throw new APIError("Um registro feito à mão só pode ser anulado. Depois, registre de novo do jeito certo.", 400);
+    if (originalDoc.envio !== "sem-email") Object.assign(data, { envio: "fila", tentativas: 0, proxima: new Date().toISOString() });
+  }
+  return data;
+};
+const secret = (name: string, extra: object = {}): Field => ({ name, type: "text", hidden: true, access: { read: nobody, create: nobody, update: nobody }, ...extra }) as Field;
+const auto = (f: Field): Field => ({ ...f, access: { create: nobody, update: nobody }, admin: { readOnly: true, condition: (d: { id?: unknown }) => Boolean(d?.id) } }) as Field;
+const Contribuicoes: CollectionConfig = {
+  slug: "contribuicoes", labels: { singular: "Contribuição", plural: "Contribuições" }, defaultSort: "-pagoEm", disableDuplicate: true, access: treasury,
+  hooks: { ...track, beforeChange: [guardGift] }, endpoints: giftEndpoints,
+  admin: { group: "Ofertas", hidden: hideUnless("tesouraria"), defaultColumns: ["numero", "pagoEm", "nome", "valor", "fundoNome", "forma", "situacao"], description: "Os pagamentos do site entram sozinhos. Aqui você registra Zelle, cheque e dinheiro, e a pessoa recebe o mesmo recibo." },
+  fields: [
+    { name: "numero", type: "text", virtual: true, label: "Recibo", admin: { readOnly: true, condition: (d) => Boolean(d?.id) }, hooks: { afterRead: [({ data }) => (data?.id && data.pagoEm ? receiptNumber(data.id, data.pagoEm) : undefined)] } },
+    { name: "abrirRecibo", type: "ui", admin: { condition: (d) => Boolean(d?.id), components: { Field: "/cms/admin/Receipt#OpenReceipt" } } },
+    sealed("nome", "Nome para o recibo", "text", "tesouraria", { required: true, maxLength: 400 }),
+    sealed("email", "E-mail (sem ele, o recibo não é enviado)", "text", "tesouraria"),
+    locked({ name: "valor", type: "number", label: "Valor em dólares", required: true, min: 0.01, validate: (v: unknown) => (twoDecimals(v) && Number(v) > 0 && Number(v) < 1_000_000) || "Use um valor como 150 ou 150.50." } as Field),
+    locked({ name: "fundo", type: "relationship", relationTo: "fundos", label: "Destino" }),
+    locked({ name: "forma", type: "select", label: "Forma", required: true, defaultValue: "zelle", options: [["zelle", "Zelle"], ["cheque", "Cheque"], ["dinheiro", "Dinheiro"], ["cartao", "Cartão, pelo site"], ["banco", "Conta bancária, pelo site"], ["outro", "Outro"]].map(([value, label]) => ({ value, label })) }),
+    locked({ name: "pagoEm", type: "date", label: "Data em que foi recebida", required: true, index: true, defaultValue: () => new Date().toISOString(), validate: (v: unknown) => (Boolean(v) && new Date(v as string).getTime() < Date.now() + 86_400_000) || "A data não pode ser no futuro." } as Field),
+    locked({ name: "idioma", type: "select", label: "Idioma do recibo", defaultValue: "pt", options: [{ value: "pt", label: "Português" }, { value: "en", label: "Inglês" }, { value: "es", label: "Espanhol" }] }),
+    { name: "situacao", type: "select", label: "Situação", defaultValue: "paga", access: { create: nobody }, options: [["paga", "Recebida"], ["parcial", "Devolvida em parte"], ["reembolsada", "Devolvida"], ["contestada", "Contestada no banco"], ["anulada", "Anulada (erro de registro)"]].map(([value, label]) => ({ value, label })) },
+    { name: "notas", type: "textarea", label: "Notas da tesouraria (não saem no recibo)" },
+    auto(text("fundoNome", "Nome no recibo")), auto(text("tipo", "Tipo")), auto(text("ritmo", "Frequência")), auto({ name: "reembolsado", type: "number", label: "Valor devolvido", defaultValue: 0 }),
+    auto({ name: "envio", type: "select", label: "E-mail do recibo", index: true, options: [["fila", "Na fila"], ["enviado", "Enviado"], ["falhou", "Falhou"], ["sem-email", "Sem e-mail"]].map(([value, label]) => ({ value, label })) }), auto({ name: "tentativas", type: "number", label: "Tentativas" }),
+    { name: "proxima", type: "date", hidden: true, access: { read: nobody, create: nobody, update: nobody } },
+    secret("chave", { unique: true, index: true }), secret("intencao", { index: true }), secret("marca", { index: true }), secret("recibo", { unique: true, index: true }), secret("cliente"), secret("assinatura"),
   ],
 };
 const Avisos: CollectionConfig = {
@@ -213,4 +278,4 @@ const Limites: CollectionConfig = {
   slug: "limites", access: { read: nobody, create: nobody, update: nobody, delete: nobody }, admin: { hidden: true },
   fields: [{ name: "chave", type: "text", unique: true, required: true }, { name: "total", type: "number" }, { name: "ate", type: "date", index: true }],
 };
-export const collections = [Cultos, Mudancas, Eventos, Mensagens, Momentos, Media, Ministerios, Perguntas, Passos, Contatos, Oracoes, Users, Avisos, Historico, Limites];
+export const collections = [Cultos, Mudancas, Eventos, Mensagens, Momentos, Media, Ministerios, Perguntas, Passos, Contatos, Oracoes, Contribuicoes, Fundos, Users, Avisos, Historico, Limites];

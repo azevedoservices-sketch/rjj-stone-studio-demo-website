@@ -1,5 +1,5 @@
 import { Flag } from "@/components/Flag";
-import { Wall } from "@/components/Stage";
+import { Rail } from "@/components/Rail";
 import type { Site } from "@/lib/facts";
 import { formatInstant } from "@/lib/format";
 import { href, type RouteKey } from "@/lib/routes";
@@ -97,6 +97,7 @@ export function NextSteps({ site }: { site: Site }) {
     [t.steps.know, know],
     [t.steps.belong, site.forms.connect.visible ? "connect" : null],
     [t.steps.pray, site.forms.prayer.visible ? "prayer" : null],
+    [t.steps.give, site.giving.visible ? "give" : null],
     [t.steps.talk, site.contact.value ? "contact" : null],
   ];
   return (
@@ -109,21 +110,20 @@ export function NextSteps({ site }: { site: Site }) {
   );
 }
 
-const SAY = { igreja: "SOMOS IGREJA ".repeat(5), familia: "SOMOS FAMÍLIA ".repeat(5) };
-
-/** The church's own wall, with its own posts passing over it. */
+/** The church's own words, and its own posts once the people in them agree. */
 export function People({ site }: { site: Site }) {
-  const posts = site.collage.slice(0, 7);
+  const { t } = site, posts = site.collage.slice(0, 7);
   return (
-    <section className="people" data-posts={posts.length} aria-labelledby="t-familia">
-      <div className="people-stage">
-        <Wall tone="agua" />
-        <div className="people-rows" aria-hidden="true">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i}>{i % 2 ? SAY.familia : SAY.igreja}</div>)}</div>
+    <section className="people" aria-labelledby="t-familia">
+      <div className="wrap people-head">
+        <h2 id="t-familia" className="script">{t.family[0]}<br />{t.family[1]}</h2>
+        <ul>{t.verbs.map((v) => <li key={v} className="verb">{v}</li>)}</ul>
       </div>
-      <div className="people-title"><h2 id="t-familia" className="script">{site.t.family[0]}<br />{site.t.family[1]}</h2></div>
-      {posts.map((p) => (
-        <figure className="post" key={p.src}><img src={p.src} alt={p.alt} width={p.width} height={p.height} loading="lazy" /><Flag show={p.unconfirmed} need="Permissão de quem aparece" /></figure>
-      ))}
+      {posts.length ? (
+        <Rail label={t.nav.community} prev={t.journey.prev} next={t.journey.next}>
+          {posts.map((p) => <li key={p.src} className="post"><img src={p.src} alt={p.alt} width={p.width} height={p.height} loading="lazy" /><Flag show={p.unconfirmed} need="Permissão de quem aparece" /></li>)}
+        </Rail>
+      ) : null}
     </section>
   );
 }

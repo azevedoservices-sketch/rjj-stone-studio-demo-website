@@ -39,6 +39,27 @@ Production also needs:
 - **A folder for `MEDIA_DIR`** that survives a deploy.
 - `/saude` for an uptime monitor.
 
+## Giving
+
+Off until all of this is true: Stripe keys are set, and in **Página de ofertas** the legal name, the EIN and the box saying
+the receipt text was checked are filled in, the page is switched on, and the privacy page is approved.
+
+Setting up Stripe, in the church's own account (first in test mode, then again in live mode):
+
+1. Put the secret key in `STRIPE_SECRET_KEY`.
+2. Under Webhooks, add `https://SITE/stripe/aviso` with the six events listed in `.env.example`, and put its signing secret in
+   `STRIPE_WEBHOOK_SECRET`.
+3. Under Billing, open Customer portal: allow changing the card and cancelling. Donors manage repeating gifts there.
+4. Turn off Stripe's own receipt emails, so nobody gets two.
+5. Give US$ 1, refund it, and check that the receipt corrects itself.
+
+How it works: the donor pays on Stripe's page, so card numbers never reach this site. A notice from Stripe only says where to
+look; the amount and the state are read again from Stripe before anything is written. Each payment is written once, however
+many notices arrive. Refunds and disputes correct the receipt. Names and emails are encrypted with `DATA_KEY`: **losing that key
+loses the donor names**, which the church must keep for its records.
+
+Receipts wait in a line until email works (`SMTP_*`) and are retried by the `/tarefas` timer.
+
 ## Backup and restore
 
 Back up daily, keep 14 days, and store the backups encrypted:
@@ -65,7 +86,7 @@ ones again. With 14 days of backups, encrypted text can exist up to 14 days long
 | Command | What it proves |
 | --- | --- |
 | `npm test` | Schedule, daylight saving, cancellations, every mix of missing information, no leaks |
-| `npm run test:db` | Permissions, two-step login, encryption, deletion, duplicates, email failures (real PostgreSQL, emptied each run) |
+| `npm run test:db` | Permissions, two-step login, encryption, deletion, duplicates, email failures, and the whole life of a gift: repeats, refunds, disputes, receipts (real PostgreSQL, emptied each run; a stand-in for Stripe) |
 | `npm run e2e` | Real browser from 360 to 1920px, keyboard, WCAG A/AA rules (needs a build) |
 | `npm run perf` | Median of five slow 4G phone runs against the budgets (needs a running server) |
 
@@ -82,7 +103,8 @@ sent from it, and photos that still need permission are left out.
 - `resolveChurch()` in `src/lib/facts.ts` is the only gate between unconfirmed information and the public.
 - No script follows the scroll. Movement is CSS only (position, size, opacity), run by the browser. Where a browser has no
   scroll-driven animations, or the visitor asks for less motion, the same page is simply still.
-- `node scripts/art.mjs` draws the poster letters (`public/letras`, `src/art/title.json`) and the two walls once, as files.
+- `node scripts/art.mjs` draws the poster letters (`public/letras`, `src/art/title.json`) once, as files.
   `node scripts/og.mjs` draws the WhatsApp preview from them.
+- `src/fonts/LiberationSans-*.ttf` (SIL Open Font License) sets names in the PDF receipts that the built-in PDF fonts cannot write.
 - YouTube is contacted only after someone presses play.
 - `src/fonts/archivo.woff2` is Archivo (SIL Open Font License) reduced to Latin characters.

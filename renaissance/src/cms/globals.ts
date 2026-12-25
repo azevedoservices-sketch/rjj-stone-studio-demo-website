@@ -48,4 +48,17 @@ const Formularios: GlobalConfig = {
     { name: "emails", type: "text", hasMany: true, label: "E-mails que recebem o aviso (sem o conteúdo)" },
   ],
 };
-export const globals = [Igreja, AoVivo, Formularios];
+const Ofertas: GlobalConfig = {
+  slug: "ofertas", label: "Página de ofertas", access: { read: only("owner", "tesouraria"), update: only("owner", "tesouraria") }, hooks: { afterChange: [changed] },
+  admin: { group: "Ofertas", hidden: ({ user }) => !((user as unknown as { roles?: string[] })?.roles ?? []).some((r) => r === "owner" || r === "tesouraria"), description: "A página só abre com tudo preenchido, a privacidade aprovada e a conta Stripe da igreja ligada no servidor." },
+  fields: [
+    { name: "aberta", type: "checkbox", label: "Abrir a página de ofertas", defaultValue: false },
+    { name: "nomeLegal", type: "text", label: "Nome legal da igreja, como no registro (sai no recibo)" },
+    { name: "ein", type: "text", label: "EIN (sai no recibo)", validate: (v: unknown) => !v || /^\d{2}-\d{7}$/.test(String(v)) || "Use o formato 12-3456789." },
+    { name: "textoConferido", type: "checkbox", label: "O contador ou a tesouraria conferiu o texto do recibo", defaultValue: false },
+    { name: "taxaPercentual", type: "number", label: "Taxa do cartão no Stripe, em %", defaultValue: 2.9, min: 0, max: 10, admin: { description: "Usada só na opção de cobrir a taxa. Confira os números da conta da igreja. Zero nos dois esconde a opção." } },
+    { name: "taxaFixa", type: "number", label: "Taxa fixa por pagamento, em centavos", defaultValue: 30, min: 0, max: 100 },
+    fact("zelle", "Zelle", { name: "texto", type: "text", label: "Telefone ou e-mail do Zelle da igreja" }),
+  ],
+};
+export const globals = [Igreja, AoVivo, Formularios, Ofertas];

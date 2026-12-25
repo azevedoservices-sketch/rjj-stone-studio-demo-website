@@ -1,6 +1,7 @@
 import { en } from "@/i18n/en";
 import { es } from "@/i18n/es";
 import { pt, type Dictionary } from "@/i18n/pt";
+import type { Fund } from "./giving";
 import type { Lang } from "./routes";
 import type { Exception, Schedule, Service, Venue } from "./schedule";
 
@@ -33,6 +34,8 @@ export type Message = {
 export type EventItem = { slug: string; kind: "evento" | "aviso"; title: Text; text: Text; startsAt: string; endsAt: string; place?: string; photo?: Photo };
 export type Ministry = { id: string; kind: "ministerio" | "grupo"; title: Text; text: Text; photo?: Photo };
 export type Welcome = { paragraphs: Text[]; name: string; role?: Text; signature?: Photo; videoId?: string; transcript?: string[] };
+/** Name and EIN go on every receipt, so the page stays closed without them. */
+export type Giving = { legalName: string; ein?: string; funds: (Omit<Fund, "name"> & { name: Text })[]; feePercent: number; feeFixed: number };
 export type JourneyStep = { id: string; title: Text; need: string; text: Fact<Text>; photo?: Fact<Photo> };
 
 export type Church = {
@@ -64,6 +67,8 @@ export type Church = {
   live: { videoId: string; until: string } | null;
   /** A reviewed privacy text is required before either form can open to the public. */
   forms: { connect: Fact<true>; prayer: Fact<true> };
+  giving: Fact<Giving>;
+  zelle: Fact<string>;
   retentionDays: number;
   translations: { en: Fact<true>; es: Fact<true> };
 };
@@ -75,8 +80,8 @@ type ShownPhoto = Omit<Photo, "alt"> & { alt: string };
 
 const dictionaries: Record<Lang, Dictionary> = { pt, en, es };
 /** What the server can really do right now. Forms never open without it. */
-export type Capabilities = { connect: boolean; prayer: boolean };
-const NOTHING: Capabilities = { connect: false, prayer: false };
+export type Capabilities = { connect: boolean; prayer: boolean; giving: boolean; email: boolean };
+const NOTHING: Capabilities = { connect: false, prayer: false, giving: false, email: false };
 
 export function resolveChurch(church: Church, audience: Audience, lang: Lang = "pt", now = new Date(), can = NOTHING) {
   const preview = audience === "preview";
@@ -130,6 +135,9 @@ export function resolveChurch(church: Church, audience: Audience, lang: Lang = "
     return { visible: preview || (fact.confirmed && works), works, unconfirmed: f.unconfirmed };
   };
 
+  const giving = show(church.giving);
+  const mayGive = preview || (church.giving.confirmed && can.giving);
+
   return {
     lang,
     t: dictionaries[lang],
@@ -160,6 +168,8 @@ export function resolveChurch(church: Church, audience: Audience, lang: Lang = "
     about: map(show(church.about), (a) => a.paragraphs.map((p) => say(p, lang))),
     live: church.live && Date.parse(church.live.until) > now.getTime() ? church.live : null,
     forms: { connect: form(church.forms.connect, can.connect), prayer: form(church.forms.prayer, can.prayer) },
+    giving: { visible: mayGive, works: can.giving && church.giving.confirmed, email: can.email, unconfirmed: giving.unconfirmed, ...(mayGive && giving.value ? { ...giving.value, funds: giving.value.funds.map((f) => ({ ...f, name: say(f.name, lang) })) } : { legalName: "", ein: undefined, funds: [] as Fund[], feePercent: 0, feeFixed: 0 }) },
+    zelle: mayGive ? show(church.zelle) : { value: null, unconfirmed: false },
     retentionDays: church.retentionDays,
     languages: (["pt", "en", "es"] as const).filter((l) => l === "pt" || preview || church.translations[l].confirmed),
     unconfirmed: { address: address.unconfirmed, services: services.unconfirmed },

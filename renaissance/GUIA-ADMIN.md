@@ -1,6 +1,6 @@
 # Guia rápido do painel
 
-Endereço: `/admin`. Entre com o seu e-mail e senha. **Responsável** e **Pastoral** também usam o código de seis números do aplicativo autenticador do celular.
+Endereço: `/admin`. Entre com o seu e-mail e senha. **Responsável**, **Pastoral** e **Tesouraria** também usam o código de seis números do aplicativo autenticador do celular.
 
 ## Mudar só um culto (menos de dois minutos)
 
@@ -34,7 +34,7 @@ Depois toque em **Ver como o visitante vê**. Para outra data, use **Mudanças d
 
 Só vai para o site a foto com **Permissão de uso** confirmada. Com crianças ou adolescentes, é preciso também a autorização por escrito dos responsáveis. Se alguém pedir para sair, mude a permissão: a foto sai do site em segundos.
 
-**Colagem da página inicial:** em "Fotos da comunidade", ligue **Mostrar na colagem da página inicial** para a foto passar sobre o telão (até 7). Desligado, ela fica na página Comunidade.
+**Fotos da página inicial:** em "Fotos da comunidade", ligue **Mostrar na colagem da página inicial** para a foto aparecer na fileira da página inicial (até 7). Desligado, ela fica na página Comunidade.
 
 ## Contatos e pedidos de oração
 
@@ -43,13 +43,27 @@ Só vai para o site a foto com **Permissão de uso** confirmada. Com crianças o
 - O e-mail de aviso nunca traz o conteúdo. Não copie pedidos para WhatsApp ou e-mail.
 - Os formulários só abrem depois que a igreja aprovar a página de privacidade, em **Formulários**.
 
+## Dízimos, ofertas e recibos
+
+Só a **Tesouraria** vê quem ofertou e quanto. O Responsável configura a página, mas não lê os nomes.
+
+**Antes de abrir**, em **Página de ofertas**: nome legal, EIN e o texto do recibo conferido pelo contador. Sem isso a página não abre.
+
+- **Cartão e banco**: entram sozinhos, com recibo por e-mail.
+- **Zelle, cheque ou dinheiro**: na primeira tela, **Registrar Zelle, cheque ou dinheiro**. Com e-mail, o recibo vai sozinho. Sem e-mail, abra o registro e use **Abrir o recibo em PDF**.
+- **Errou um registro?** Não dá para reescrever um recibo. Mude a situação para **Anulada** e registre de novo.
+- **Devolver um pagamento com cartão**: devolva no Stripe. O recibo se corrige e é enviado de novo.
+- **Destinos das ofertas**: crie outros, como Missões. Para inscrição ou venda, escolha **Pagamento**: não conta como doação e não entra no extrato anual.
+- **Fim do ano**: **Baixar planilha** traz tudo para o contador. Cada pessoa baixa o próprio extrato em **Meus recibos**.
+
 ## Quem faz o quê
 
 | Função | Pode |
 | --- | --- |
-| Responsável | Tudo, menos ler pedidos de oração |
+| Responsável | Tudo, menos ler pedidos de oração e contribuições |
 | Editor | Conteúdo e agenda |
 | Pastoral | Pedidos de oração e contatos |
+| Tesouraria | Contribuições, recibos e planilhas |
 | Leitor | Só ver |
 
 Perdeu o celular? O Responsável abre **Equipe**, a pessoa, e desmarca **Verificação em duas etapas ligada**. Ela cadastra o novo celular ao entrar.

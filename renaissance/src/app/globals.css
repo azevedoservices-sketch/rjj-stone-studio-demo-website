@@ -5,20 +5,21 @@
 
 :root {
   --bar: 64px;
-  --obsidian: #0a0814;
-  --charcoal: #16112b;
-  --ivory: #f4ede3;
+  --obsidian: #0b0a09;
+  --charcoal: #1b1916;
+  --ivory: #f3eee4;
   --white: #fff;
-  --muted: #574f68;
-  --muted-on-dark: #cfc7e6;
-  --line: #cfc4bd;
+  --muted: #5c564d;
+  --muted-on-dark: #c4bcae;
+  --line: #cfc7ba;
 
   --gutter: clamp(20px, 5vw, 80px);
   /* Where .wrap starts, for full-width panels that must line up with it. */
   --edge: calc(max(0px, (100vw - 1760px) / 2) + var(--gutter));
   --cap: 72px;
-  --ember: #5b21c9;
-  --night: #0a0814;
+  --ember: #8a5f14;
+  --gold: #e0a93f;
+  --night: #0b0a09;
   --serif: var(--font-script), "Times New Roman", serif;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -59,7 +60,7 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.35em; transition: text-underline-offset 200ms var(--ease);
 }
 @media (hover: hover) {
-  .button:hover { background: #5b21c9; }
+  .button:hover { background: #8a5f14; }
   .link:hover, a:hover .link { text-underline-offset: 0.5em; }
 }
 
@@ -68,7 +69,7 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
 .preview-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; padding: 0 var(--gutter); background: #ffe7c7; color: #6b2f00; font-size: 0.8125rem; line-height: 1.3; align-items: center; }
 .preview-bar a { display: inline-flex; align-items: center; min-height: 44px; }
 
-/* Header: always sits on the violet wall. */
+/* Header: always on black, like the church's own mark. */
 .header { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; height: var(--cap); color: var(--ivory); }
 .header a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: none; }
 .main-nav { display: flex; gap: 32px; font-size: 1rem; }
@@ -99,7 +100,7 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
 .rows a:hover, .rows button:hover { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
 /* ---------- Inner pages ---------- */
 .visit-intro { display: grid; gap: 56px 24px; }
-.cap { position: relative; isolation: isolate; overflow: clip; color: #f4ede3; }
+.cap { position: relative; isolation: isolate; overflow: clip; background: #0b0a09; color: #f3eee4; }
 .cap .header { height: calc(var(--cap) + 24px); }
 .page-intro { padding-block: clamp(24px, 4vw, 64px) clamp(72px, 9vw, 144px); }
 .page-intro h1, .arrival h1 { font-size: min(clamp(3.25rem, 1.4rem + 5.6vw, 7.75rem), 15.2vw); max-width: 13ch; }
@@ -108,7 +109,7 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
 .directions-address { font-size: 1.25em; font-weight: 500; line-height: 1.35; }
 .copy-status:not(:empty) { display: block; padding-bottom: 14px; color: var(--muted); }
 
-.arrive { background: #5b21c9; color: #f4ede3; }
+.arrive { background: #0b0a09; color: #f3eee4; }
 .arrive-link { display: grid; gap: 12px; padding-block: 48px; text-decoration: none; }
 .arrive-title { font-size: min(clamp(4rem, 1.4rem + 17vw, 20rem), 21vw); font-weight: 800; font-stretch: 75%; letter-spacing: -0.02em; word-spacing: 0.06em; line-height: 0.88; text-transform: uppercase; }
 .arrive-link:hover .arrive-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
@@ -180,9 +181,9 @@ h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.25; letter-spacing: -0
 @media (min-width: 900px) { .brand img { width: 76px; } }
 .header-anchor { position: relative; z-index: 4; }
 .header-over { position: absolute; inset: 34px 0 auto; z-index: 4; }
-.bar { position: fixed; inset: auto 0 0; z-index: 20; display: flex; background: #0a0814; color: #f4ede3; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid #f4ede333; }
+.bar { position: fixed; inset: auto 0 0; z-index: 20; display: flex; background: #0b0a09; color: #f3eee4; padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid #f3eee433; }
 .bar a { flex: 1; display: grid; place-items: center; min-height: 63px; font-weight: 600; font-size: 1rem; text-decoration: none; }
-.bar a + a { border-left: 1px solid #f4ede333; }
+.bar a + a { border-left: 1px solid #f3eee433; }
 @media (max-width: 899px) { .footer { padding-bottom: calc(var(--bar) + env(safe-area-inset-bottom)); } }
 @media (min-width: 900px) { .bar { display: none; } }
 .header .brand { padding: 0; }

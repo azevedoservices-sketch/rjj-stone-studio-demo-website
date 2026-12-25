@@ -40,7 +40,6 @@ const { css, fontClass } = await page.evaluate(async () => ({
   css: (await Promise.all([...document.querySelectorAll('link[rel="stylesheet"]')].map(async (l) => (await fetch(l.href)).text().then((t) => t.replace(/url\((?!data:)["']?([^)"']+)["']?\)/g, (_, u) => `url(${new URL(u, l.href).href})`))))).join("\n"),
   fontClass: document.documentElement.className,
 }));
-const walls = Object.fromEntries(["violeta", "agua"].map((n) => [n, `data:image/webp;base64,${b64(`public/telao-${n}.webp`)}`]));
 const fonts = {};
 for (const [, url] of css.matchAll(/url\((http[^)]+\.woff2)\)/g)) fonts[url] ??= Buffer.from(await (await fetch(url)).arrayBuffer()).toString("base64");
 await browser.close();
@@ -52,13 +51,13 @@ writeFileSync(out, `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Renaissance Church</title>
-<meta name="claude:search" content="Private website preview for a Brazilian church in Marlborough, MA: home page with a stage-wall opening and poster letters, first visit, messages, community and contact, in Portuguese with English and Spanish drafts.">
+<meta name="claude:search" content="Private website preview for a Brazilian church in Marlborough, MA: home page, first visit, messages, giving with receipts, community and contact, in Portuguese with English and Spanish drafts.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0a0814">
-<style>${css.replace(/url\((http[^)]+\.woff2)\)/g, (_, u) => `url(data:font/woff2;base64,${fonts[u]})`).replace(/url\(http[^)]*telao-(\w+)\.webp\)/g, (_, n) => `url(${walls[n]})`)}
-.demo-switch{display:block;width:100%;min-height:64px;padding:0 20px;border:0;background:#16112b;color:#f4ede3;font:600 1rem/1.3 var(--font-archivo),Arial,sans-serif;text-decoration:underline;text-underline-offset:.3em;cursor:pointer}
-.demo-switch:focus-visible{outline:3px solid #4fd3d8;outline-offset:-6px}
+<meta name="theme-color" content="#0b0a09">
+<style>${css.replace(/url\((http[^)]+\.woff2)\)/g, (_, u) => `url(data:font/woff2;base64,${fonts[u]})`)}
+.demo-switch{display:block;width:100%;min-height:64px;padding:0 20px;border:0;background:#1b1916;color:#f3eee4;font:600 1rem/1.3 var(--font-archivo),Arial,sans-serif;text-decoration:underline;text-underline-offset:.3em;cursor:pointer}
+.demo-switch:focus-visible{outline:3px solid #e0a93f;outline-offset:-6px}
 @media(max-width:899px){.footer{padding-bottom:24px}.demo-switch{margin-bottom:calc(var(--bar) + env(safe-area-inset-bottom))}}</style>
 </head>
 <body>

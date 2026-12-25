@@ -4,7 +4,6 @@ import { fill, formatTime } from "@/lib/format";
 import { href, LOCALE, type RouteKey } from "@/lib/routes";
 import { Flag } from "./Flag";
 import { Menu } from "./Menu";
-import { Tick, Wall } from "./Stage";
 
 export type Here = { key: RouteKey | null; item?: string };
 const LANG_NAMES = { pt: "Português", en: "English", es: "Español" };
@@ -13,9 +12,9 @@ const LANG_NAMES = { pt: "Português", en: "English", es: "Español" };
 export function openPages(site: Site): RouteKey[] {
   const p = site.preview;
   const when: [RouteKey, boolean][] = [
-    ["visit", true], ["arrival", site.hasArrival], ["messages", site.messages.length > 0], ["live", p || site.live !== null],
+    ["visit", true], ["arrival", site.hasArrival], ["messages", site.messages.length > 0], ["give", site.giving.visible], ["live", p || site.live !== null],
     ["community", p || site.community.length > 0], ["events", p || site.events.length > 0], ["connect", site.forms.connect.visible], ["prayer", site.forms.prayer.visible],
-    ["about", site.about.value !== null], ["contact", true], ["privacy", p || site.forms.connect.visible || site.forms.prayer.visible],
+    ["about", site.about.value !== null], ["contact", true], ["privacy", p || site.forms.connect.visible || site.forms.prayer.visible || site.giving.visible],
   ];
   return when.flatMap(([k, ok]) => (ok ? [k] : []));
 }
@@ -59,6 +58,7 @@ export function Header({ site, here, over }: { site: Site; here: Here; over?: bo
           {link("contact", "wider-only")}
           {here.key === "visit" && site.hasArrival ? link("arrival", "nav-strong") : link("visit", "wide-only")}
         </nav>
+        {pages.includes("give") ? <a className="btn btn-gold wide-only" href={href(lang, "give")} aria-current={here.key === "give" ? "page" : undefined}>{t.nav.give}</a> : null}
         <Menu label={t.menu} close={t.close}>
           <nav aria-label={t.menu} className="menu-links">
             {(["home", ...pages] as RouteKey[]).filter((k) => k !== "privacy").map((k) => link(k))}
@@ -82,7 +82,7 @@ export function MobileBar({ site }: { site: Site }) {
     <nav className="bar" aria-label={t.shortcuts}>
       <a href={href(lang, "visit")}>{t.bar.visit}</a>
       <a href={href(lang, "messages")}>{t.bar.watch}</a>
-      {site.contact.value ? <a href={site.contact.value.href}>{t.bar.call}</a> : null}
+      {site.giving.visible ? <a href={href(lang, "give")}>{t.bar.give}</a> : site.contact.value ? <a href={site.contact.value.href}>{t.bar.call}</a> : null}
     </nav>
   );
 }
@@ -122,9 +122,7 @@ export function Shell({ site, here, tone, children }: { site: Site; here: Here; 
     <>
       <PreviewBar site={site} />
       <div className={`cap${tone ? " cap-dark" : ""}`}>
-        <Wall />
         <Header site={site} here={here} />
-        <Tick />
       </div>
       <main id="conteudo" className={tone ? "dark-page" : undefined}>{children}</main>
       <Footer site={site} here={here} />

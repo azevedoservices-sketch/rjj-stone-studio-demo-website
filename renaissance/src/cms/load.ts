@@ -4,9 +4,10 @@ import type { Capabilities, Church, EventItem, Fact, Message, Ministry, Photo, T
 import { photoApproved } from "./access";
 import { readCache, writeCache } from "./cache";
 import { hasKey } from "./crypto";
+import { stripeReady } from "./stripe";
 
 export const hasDatabase = () => Boolean(process.env.DATABASE_URI && process.env.PAYLOAD_SECRET);
-export const capabilities = (): Capabilities => ({ connect: hasDatabase() && hasKey(), prayer: hasDatabase() && hasKey() });
+export const capabilities = (): Capabilities => ({ connect: hasDatabase() && hasKey(), prayer: hasDatabase() && hasKey(), giving: hasDatabase() && hasKey() && stripeReady(), email: Boolean(process.env.SMTP_HOST) });
 
 /** With a database, the church's own records. Without one, src/content/church.ts. */
 export async function loadChurch(): Promise<Church> {
@@ -37,11 +38,11 @@ const paragraphs = (s?: string | null) => (s ? s.split(/\n+/).map((x) => x.trim(
 const picture = (m: Upload, focus?: string | null): Photo | null => (m?.url && m.width && m.height ? { src: photoApproved(m) ? m.url : `/reservado/${m.url.split("/").pop()}`, width: m.width, height: m.height, alt: words(m.alt) ?? "", focus: focus || undefined } : null);
 
 export async function fromCms(payload: BasePayload, now = new Date()): Promise<Church> {
-  const all = async (collection: "cultos" | "mudancas" | "eventos" | "mensagens" | "momentos" | "ministerios" | "perguntas" | "passos", sort = "ordem") =>
+  const all = async (collection: "cultos" | "mudancas" | "eventos" | "mensagens" | "momentos" | "ministerios" | "perguntas" | "passos" | "fundos", sort = "ordem") =>
     (await payload.find({ collection, pagination: false, depth: 1, locale: "all", sort, overrideAccess: true })).docs as unknown as Doc[];
-  const one = async (slug: "igreja" | "ao-vivo" | "formularios") => (await payload.findGlobal({ slug, depth: 1, locale: "all", overrideAccess: true })) as unknown as Doc;
-  const [cultos, mudancas, eventos, mensagens, momentos, ministerios, perguntas, passos, ig, live, forms] = await Promise.all([
-    all("cultos", "hora"), all("mudancas", "data"), all("eventos", "inicio"), all("mensagens"), all("momentos"), all("ministerios"), all("perguntas"), all("passos"), one("igreja"), one("ao-vivo"), one("formularios"),
+  const one = async (slug: "igreja" | "ao-vivo" | "formularios" | "ofertas") => (await payload.findGlobal({ slug, depth: 1, locale: "all", overrideAccess: true })) as unknown as Doc;
+  const [cultos, mudancas, eventos, mensagens, momentos, ministerios, perguntas, passos, fundos, ig, live, forms, of] = await Promise.all([
+    all("cultos", "hora"), all("mudancas", "data"), all("eventos", "inicio"), all("mensagens"), all("momentos"), all("ministerios"), all("perguntas"), all("passos"), all("fundos"), one("igreja"), one("ao-vivo"), one("formularios"), one("ofertas"),
   ]);
 
   const fact = <T,>(ok: unknown, value: T | null | undefined, label: string): Fact<T> => (ok && value != null ? { confirmed: true, value } : { confirmed: false, label, value: value ?? undefined });
@@ -56,6 +57,7 @@ export async function fromCms(payload: BasePayload, now = new Date()): Promise<C
   const entrance = picture(f("fotoEntrada").foto);
   const door = f("fotoEntrada").portaX != null && f("fotoEntrada").portaY != null ? { x: f("fotoEntrada").portaX / 100, y: f("fotoEntrada").portaY / 100 } : null;
   const w = f("mensagemPastor");
+  const funds = fundos.filter((x) => x.ativo).map((x) => ({ id: x.slug as string, name: words(x.nome) ?? "", kind: x.tipo as "oferta" | "pagamento", price: x.preco ? Math.round(x.preco * 100) : undefined }));
   const signature = w.assinatura && photoApproved(w.assinatura) ? picture(w.assinatura) : null;
 
   const moments = (home: boolean) => momentos.filter((m) => Boolean(m.inicio) === home).flatMap((m) => { const photo = picture(m.foto, m.foco); return photo ? [fact(approved(m.publicacao, m.foto), photo, "Permissão de quem aparece na foto")] : []; });
@@ -88,6 +90,8 @@ export async function fromCms(payload: BasePayload, now = new Date()): Promise<C
     events: eventos.map((e) => fact(approved(e.publicacao, e.foto), { slug: e.slug, kind: e.tipo, title: words(e.titulo) ?? "", text: words(e.texto) ?? "", startsAt: e.inicio, endsAt: e.fim, place: e.local || undefined, photo: picture(e.foto) ?? undefined } as EventItem, `Evento: ${e.titulo?.pt}`)),
     about: fact(f("sobre").confirmado, f("sobre").texto?.pt ? { paragraphs: lines(f("sobre").texto) } : null, "Texto sobre a igreja"),
     forms: { connect: fact(forms.privacidadeAprovada && forms.conexao, true as const, "Cartão de conexão: aprovar a privacidade"), prayer: fact(forms.privacidadeAprovada && forms.oracao, true as const, "Pedidos de oração: aprovar a privacidade") },
+    giving: fact(forms.privacidadeAprovada && of.aberta && of.nomeLegal && of.ein && of.textoConferido && funds.length > 0, { legalName: of.nomeLegal ?? "", ein: of.ein || undefined, funds, feePercent: of.taxaPercentual ?? 0, feeFixed: of.taxaFixa ?? 0 }, "Ofertas: conta Stripe da igreja, nome legal, EIN e texto do recibo conferido"),
+    zelle: fact(of.zelle?.confirmado, of.zelle?.texto || null, "Zelle da igreja, se ela usa"),
     retentionDays: forms.dias ?? 90,
     translations: { en: fact(ig.ingles, true as const, "Inglês lido por alguém da igreja"), es: fact(ig.espanhol, true as const, "Espanhol lido por alguém da igreja") },
   };

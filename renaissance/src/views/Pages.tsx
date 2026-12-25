@@ -132,9 +132,9 @@ export function ContactPage({ site }: { site: Site }) {
 }
 
 export function PrivacyPage({ site }: { site: Site }) {
-  const { t, forms } = site;
-  const draft = forms.connect.unconfirmed || forms.prayer.unconfirmed;
-  if (!site.preview && !forms.connect.visible && !forms.prayer.visible) notFound();
+  const { t, forms, giving } = site;
+  const draft = giving.unconfirmed || forms.connect.unconfirmed || forms.prayer.unconfirmed;
+  if (!site.preview && !forms.connect.visible && !forms.prayer.visible && !giving.visible) notFound();
   return (
     <Shell site={site} here={{ key: "privacy" }}>
       <div className="wrap page-intro privacy-page"><h1>{t.privacy.title}</h1><Flag show={draft} need={t.privacy.draft} />

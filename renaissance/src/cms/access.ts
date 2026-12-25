@@ -1,6 +1,6 @@
 import type { Access, PayloadRequest, Where } from "payload";
 
-export type Role = "owner" | "editor" | "pastoral" | "viewer";
+export type Role = "owner" | "editor" | "pastoral" | "tesouraria" | "viewer";
 type StaffUser = { id: number | string; roles?: Role[]; _sid?: string };
 const staff = (req: PayloadRequest) => req.user as unknown as StaffUser | null;
 
@@ -14,7 +14,7 @@ export async function mfaDone(req: PayloadRequest) {
   })();
   return req.context.mfa as Promise<boolean>;
 }
-export const needsMfa = (roles: Role[] = []) => roles.includes("owner") || roles.includes("pastoral");
+export const needsMfa = (roles: Role[] = []) => roles.some((r) => r === "owner" || r === "pastoral" || r === "tesouraria");
 
 /** The single rule for staff access. Being the owner is not enough to read prayers. */
 export async function allowed(req: PayloadRequest, ...roles: Role[]) {
@@ -23,7 +23,7 @@ export async function allowed(req: PayloadRequest, ...roles: Role[]) {
   return needsMfa(own) ? mfaDone(req) : true;
 }
 export const only = (...roles: Role[]): Access => ({ req }) => allowed(req, ...roles);
-export const anyone = only("owner", "editor", "pastoral", "viewer");
+export const anyone = only("owner", "editor", "pastoral", "tesouraria", "viewer");
 export const editors = only("owner", "editor");
 export const nobody = () => false;
 

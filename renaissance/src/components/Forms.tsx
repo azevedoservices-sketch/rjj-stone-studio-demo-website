@@ -26,7 +26,7 @@ function useSend(path: string, lang: string) {
   return { status, send };
 }
 
-function Field({ label, error, area, ...rest }: { label: string; error?: string; area?: boolean } & React.InputHTMLAttributes<HTMLInputElement> & { rows?: number }) {
+export function Field({ label, error, area, ...rest }: { label: string; error?: string; area?: boolean } & React.InputHTMLAttributes<HTMLInputElement> & { rows?: number }) {
   const id = useId();
   const props = { id, "aria-invalid": error ? true : undefined, "aria-describedby": error ? `${id}-e` : undefined };
   return (

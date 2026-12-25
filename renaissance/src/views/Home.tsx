@@ -4,7 +4,7 @@ import { Hero } from "@/components/Hero";
 import { Countdown } from "@/components/Countdown";
 import { Rail } from "@/components/Rail";
 import { Footer, Header, MobileBar, PreviewBar } from "@/components/Shell";
-import { MESSAGES, SUNDAY, Tick, Wall, Word } from "@/components/Stage";
+import { MESSAGES, SUNDAY, Word } from "@/components/Stage";
 import { StructuredData } from "@/components/StructuredData";
 import { cover } from "@/content/covers";
 import type { Site } from "@/lib/facts";
@@ -12,22 +12,8 @@ import { fill, formatDate, formatTime, relativeDay } from "@/lib/format";
 import { invitePath } from "@/lib/links";
 import { href } from "@/lib/routes";
 import { nextGathering } from "@/lib/schedule";
+import { GiveTeaser } from "./Give";
 import { NextSteps, PastorWelcome, People, Upcoming } from "./sections";
-
-const VERBS = ["amar", "conectar", "discipular", "servir", "adorar"];
-/** Five words. Each one slides over the last, with the browser's own scrolling. */
-function Verbs({ site }: { site: Site }) {
-  return (
-    <section className="verbs" aria-label={site.t.verbs.join(", ")}>
-      {VERBS.map((v, i) => (
-        <div key={v} className={`verb verb-${v}`} style={{ "--n": i } as React.CSSProperties}>
-          <Word name={v} />
-          {site.lang === "pt" ? null : <p aria-hidden="true">{site.t.verbs[i]}</p>}
-        </div>
-      ))}
-    </section>
-  );
-}
 
 function Watch({ site }: { site: Site }) {
   const { t, lang, messages } = site;
@@ -63,11 +49,7 @@ export function Home({ site, now }: { site: Site; now: Date }) {
       <PreviewBar site={site} />
       <div className="header-anchor"><Header site={site} here={{ key: "home" }} over /></div>
       <main id="conteudo">
-        <div className="opening">
-          <Hero site={site} gathering={gathering} now={now} />
-          <People site={site} />
-        </div>
-        <Verbs site={site} />
+        <Hero site={site} gathering={gathering} now={now} />
 
         <section className="sunday" aria-labelledby="t-domingo">
           <h2 id="t-domingo" className="sr">{t.sunday.title}</h2>
@@ -94,7 +76,9 @@ export function Home({ site, now }: { site: Site; now: Date }) {
         </section>
 
         <Watch site={site} />
+        <People site={site} />
         <PastorWelcome site={site} />
+        <GiveTeaser site={site} now={now} />
 
         <NextSteps site={site} />
         <Upcoming site={site} />
@@ -111,14 +95,12 @@ export function Home({ site, now }: { site: Site; now: Date }) {
         ) : null}
 
         <section className="out" aria-labelledby="t-convite">
-          <Wall />
           <div className="ring">
             <h2 id="t-convite" className="script">{t.invite.title}</h2>
             {gathering ? <p>{fill(t.invite.at, { day: relativeDay(gathering.date, now, lang) ?? formatDate(gathering.date, lang), time: formatTime(gathering.time, lang) })}{gathering.holiday ? <><br /><small>{t.holiday}</small></> : null}</p> : null}
             <a className="btn btn-light" href={href(lang, "visit")}>{t.plan}</a>
             {site.forms.connect.visible ? <a className="btn-text" href={href(lang, "connect")}>{t.nav.connect}</a> : null}
           </div>
-          <Tick />
         </section>
       </main>
       <Footer site={site} here={{ key: "home" }} />

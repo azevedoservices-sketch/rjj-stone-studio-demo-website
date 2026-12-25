@@ -46,7 +46,7 @@ const uuid = () => crypto.randomUUID();
 const prayer = (extra: object = {}) => ({ key: uuid(), seconds: 9, lang: "pt", adult: true, text: "SEGREDO: ore pela minha mãe", reply: true, name: "Nome Secreto", contact: "(508) 555-0100", ...extra });
 const card = (extra: object = {}) => ({ key: uuid(), seconds: 9, lang: "es", adult: true, interests: ["visita"], name: "Ana", way: "telefone", contact: "(508) 555-0100", extra: "Oi", sms: true, whatsapp: false, privacy: true, ...extra });
 
-const c: Record<Role, string> = { owner: "", editor: "", pastoral: "", viewer: "" };
+const c: Record<Role, string> = { owner: "", editor: "", pastoral: "", tesouraria: "", viewer: "" };
 beforeAll(async () => {
   config = (await import("@payload-config")).default;
   payload = await getPayload({ config });

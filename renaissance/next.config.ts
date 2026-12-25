@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Reads its font files from disk while it runs.
+  serverExternalPackages: ["pdfkit"],
   // The repository holds other sites; keep the build rooted in this folder.
   turbopack: { root: import.meta.dirname },
   redirects: async () => [{ source: "/", destination: "/pt", permanent: false }],

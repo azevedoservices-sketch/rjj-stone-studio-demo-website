@@ -44,7 +44,7 @@ test("expired events and broadcasts disappear by themselves", () => {
 });
 test("forms never show to the public without both approval and a working server", () => {
   const open = { ...church, forms: { ...church.forms, prayer: confirmed(true as const) } };
-  const seen = (c: typeof church, prayer: boolean) => resolveChurch(c, "public", "pt", now, { connect: false, prayer }).forms.prayer.visible;
+  const seen = (c: typeof church, prayer: boolean) => resolveChurch(c, "public", "pt", now, { giving: false, email: false, connect: false, prayer }).forms.prayer.visible;
   expect([seen(church, true), seen(open, false), seen(open, true)]).toEqual([false, false, true]);
 });
 

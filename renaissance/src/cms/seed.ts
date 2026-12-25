@@ -63,5 +63,9 @@ export async function seed(payload: BasePayload, account?: { email: string; pass
   } });
   for (const locale of LANGS) await payload.updateGlobal({ slug: "igreja", overrideAccess: true, context: quiet, locale, data: { sobre: { texto: aboutIn(locale), confirmado: about.confirmed } } });
   await payload.updateGlobal({ slug: "formularios", overrideAccess: true, context: quiet, data: { dias: church.retentionDays } });
+  for (const [i, g] of (church.giving.value?.funds ?? []).entries()) {
+    const doc = await payload.create({ collection: "fundos", overrideAccess: true, context: quiet, locale: "pt", data: { nome: one(g.name, "pt")!, slug: g.id, tipo: g.kind, ordem: (i + 1) * 10, ativo: true } });
+    for (const locale of LANGS) await payload.update({ collection: "fundos", id: doc.id, overrideAccess: true, context: quiet, locale, data: { nome: one(g.name, locale) } });
+  }
   return "filled";
 }
