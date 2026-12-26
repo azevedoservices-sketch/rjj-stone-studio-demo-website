@@ -1,6 +1,6 @@
-"""Turns finished frames into the pictures the site plays.   v/bin/python encode.py WORK
+"""Turns finished frames into the pictures the site plays.   v/bin/python encode.py WORK [--draft]
 Reads WORK/frames and WORK/rest (finer versions of the six pictures people stop on), writes ../src/media/film and still-*.webp.
-Frames that are not rendered yet are filled with the nearest finished one, so the page can be worked on meanwhile."""
+Frames that are not rendered yet are left out. With --draft they are filled with the nearest finished one, so the page can be worked on meanwhile."""
 import os, sys
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -39,10 +39,11 @@ for f in ('wide', 'tall'):
     have = [n for n in range(LAST + 1) if os.path.exists(f'{WORK}/frames/{f}_{n:03d}.png')]
     for n in range(LAST + 1):
         near = min(have, key=lambda m: abs(m - n)); missing += near != n
+        if near != n and '--draft' not in sys.argv: continue
         jobs.append((f'{WORK}/frames/{f}_{near:03d}.png', f'{MEDIA}/film/{f[0]}{n:03d}.webp', SIZE[f], 66 if n % 20 == 0 else 60))
     for i in range(6):
         fine = f'{WORK}/rest/{f}_{i * 20:03d}.png'; src = fine if os.path.exists(fine) else f'{WORK}/frames/{f}_{min(have, key=lambda m: abs(m - i * 20)):03d}.png'
         jobs.append((src, f'{MEDIA}/still-{i}-{f[0]}.webp', (9999, 9999), 72))
 with ThreadPoolExecutor(3) as ex: made = sum(ex.map(one, jobs))
 size = lambda p: sum(os.path.getsize(f'{MEDIA}/film/{x}') for x in os.listdir(f'{MEDIA}/film') if x.startswith(p)) / 1e6
-print(f'{made} written, {missing} frames still stand-ins. wide {size("w"):.1f} MB, tall {size("t"):.1f} MB')
+print(f'{made} written, {missing} frames not rendered yet. wide {size("w"):.1f} MB, tall {size("t"):.1f} MB')
