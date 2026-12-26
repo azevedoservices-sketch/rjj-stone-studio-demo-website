@@ -8,7 +8,7 @@ from PIL import Image, ImageFilter
 
 WORK, HERE = sys.argv[1], os.path.dirname(os.path.abspath(__file__))
 MEDIA = os.path.join(HERE, '..', 'src', 'media'); os.makedirs(os.path.join(MEDIA, 'film'), exist_ok=True)
-LAST, SIZE = 120, {'wide': (1600, 900), 'tall': (900, 1200)}
+LAST, SIZE = 120, {'wide': (1120, 630), 'tall': (630, 840)}  # exactly the size film.js draws them, so nothing is scaled while scrolling
 
 
 def grade(im):
@@ -27,9 +27,9 @@ def grade(im):
 
 def one(job):
     src, dst, size, q = job
-    if os.path.exists(dst) and os.path.getmtime(dst) > os.path.getmtime(src): return 0
-    im = Image.open(src).convert('RGB')
-    if im.width < size[0]: size = im.size  # pictures only seen moving stay small
+    im = Image.open(src); size = size or im.size
+    if os.path.exists(dst) and os.path.getmtime(dst) > os.path.getmtime(src) and Image.open(dst).size == size: return 0
+    im = im.convert('RGB')
     if im.size != size: im = im.resize(size, Image.LANCZOS)
     grade(im).save(dst, 'WEBP', quality=q, method=6, use_sharp_yuv=True); return 1
 
@@ -40,10 +40,10 @@ for f in ('wide', 'tall'):
     for n in range(LAST + 1):
         near = min(have, key=lambda m: abs(m - n)); missing += near != n
         if near != n and '--draft' not in sys.argv: continue
-        jobs.append((f'{WORK}/frames/{f}_{near:03d}.png', f'{MEDIA}/film/{f[0]}{n:03d}.webp', SIZE[f], 66 if n % 20 == 0 else 60))
+        jobs.append((f'{WORK}/frames/{f}_{near:03d}.png', f'{MEDIA}/film/{f[0]}{n:03d}.webp', SIZE[f], 64))
     for i in range(6):
         fine = f'{WORK}/rest/{f}_{i * 20:03d}.png'; src = fine if os.path.exists(fine) else f'{WORK}/frames/{f}_{min(have, key=lambda m: abs(m - i * 20)):03d}.png'
-        jobs.append((src, f'{MEDIA}/still-{i}-{f[0]}.webp', (9999, 9999), 72))
+        jobs.append((src, f'{MEDIA}/still-{i}-{f[0]}.webp', None, 72))
 with ThreadPoolExecutor(3) as ex: made = sum(ex.map(one, jobs))
 size = lambda p: sum(os.path.getsize(f'{MEDIA}/film/{x}') for x in os.listdir(f'{MEDIA}/film') if x.startswith(p)) / 1e6
 print(f'{made} written, {missing} frames not rendered yet. wide {size("w"):.1f} MB, tall {size("t"):.1f} MB')

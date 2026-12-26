@@ -96,7 +96,7 @@ h1 b { display: block; font-weight: inherit; }
 .words p { margin-top: 20px; max-width: 27em; font-size: clamp(17px, 1.3vw, 20px); line-height: 1.5; }
 .words figure { display: flex; align-items: center; gap: 18px; margin-top: 30px; }
 .words figure img { width: 84px; height: 104px; object-fit: cover; flex: none; }
-.words figcaption { font-size: 15px; line-height: 1.45; color: var(--mist); max-width: 13em; }
+.words figcaption { font-size: 15px; line-height: 1.45; color: var(--mist);  }
 .live .shot { display: none; }
 .live .beats { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; }
 .live .beat { position: absolute; inset: var(--bar) var(--pad) 118px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; pointer-events: none; opacity: 0; transform: translate3d(0, 26px, 0); transition: opacity .3s, transform 0s .3s; }

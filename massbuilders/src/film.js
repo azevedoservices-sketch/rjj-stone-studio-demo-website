@@ -2,7 +2,8 @@
 // pictures are fetched ahead, unpacked off the main thread, and the scroll only picks which one to show.
 // `p` is the chapter, 0 to 6. Whole numbers are chapters at rest.
 export const LAST = 120, STEP = 20, CHAPTERS = 6;
-const SHAPES = { wide: { w: 1600, h: 900, x: 0.65, photo: [776, 82, 588, 784] }, tall: { w: 900, h: 1200, x: 0.42, photo: [0, 0, 900, 1200] } };
+// the moving pictures are 70% of these sizes. Whenever the film rests, a finer one (still-*) fades in on top
+const MOVING = 0.7, SHAPES = { wide: { w: 1600, h: 900, x: 0.65, photo: [776, 82, 588, 784] }, tall: { w: 900, h: 1200, x: 0.42, photo: [0, 0, 900, 1200] } };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), span = (x, a, b) => clamp((x - a) / (b - a));
 const abs = Math.abs;
 
@@ -69,7 +70,7 @@ export function openFilm(film, { media, calm }) {
   function measure() {
     const W = stage.clientWidth, H = stage.clientHeight, s = W / H < 1 ? 'tall' : 'wide', S = SHAPES[s];
     top = film.getBoundingClientRect().top + scrollY; run = Math.max(1, film.offsetHeight - H);
-    if (s !== shape) { play?.close(); shape = s; stillFor = -1; painted = false; canvas.classList.remove('on'); play = createPlayer(canvas, { url: name, w: S.w, h: S.h, reach: s === 'tall' ? 6 : 8, onready: wake }); play.run(on && document.readyState === 'complete'); }
+    if (s !== shape) { play?.close(); shape = s; stillFor = -1; painted = false; canvas.classList.remove('on'); play = createPlayer(canvas, { url: name, w: S.w * MOVING, h: S.h * MOVING, reach: s === 'tall' ? 6 : 8, onready: wake }); play.run(on && document.readyState === 'complete'); }
     // where the photo sits, so it lands exactly on the building in the last picture
     const k = Math.max(W / S.w, H / S.h), x = (W - S.w * k) * S.x, y = (H - S.h * k) / 2 + canvas.offsetTop, [a, b, c, d] = S.photo;
     Object.assign(real.style, { left: x + a * k + 'px', top: y + b * k + 'px', width: c * k + 'px', height: d * k + 'px' });

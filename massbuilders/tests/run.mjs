@@ -107,22 +107,24 @@ const groups = {
   // scrolls the whole page like a person would and watches the browser work
   async smooth() {
     const s = await serve(root + 'dist');
-    await Promise.all([[1280, 720], [390, 800]].map(async ([w, h]) => {
-      const phone = w < 500, { p, said, end } = await open(s, { w, h, path: '?lab', isMobile: phone, hasTouch: phone, args: [] });
+    const run = async ([w, h, slower]) => {
+      const phone = w < 500, { p, c, said, end } = await open(s, { w, h, path: '?lab', isMobile: phone, hasTouch: phone, args: [] });
       await p.waitForSelector('.film.live canvas.on'); await p.waitForFunction(() => __film.play.got >= 31, null, { timeout: 20000 });
       await p.evaluate(() => {
         const M = window.M = { long: [], gaps: [], held: 0, gl: 0, shift: 0, back: 0, miss: 0, n: 0 }; new PerformanceObserver((l) => l.getEntries().forEach((e) => M.long.push(Math.round(e.duration)))).observe({ type: 'longtask' }); new PerformanceObserver((l) => l.getEntries().forEach((e) => { M.shift += e.value; })).observe({ type: 'layout-shift' });
         const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { if (/webgl/.test(t)) M.gl++; return g.call(this, t, ...a); };
         let last = 0, p0 = 0; const f = (t) => { if (last) M.gaps.push(t - last); last = t; M.held = Math.max(M.held, __film.play.held); if (__film.p < p0 - 0.002) M.back++; p0 = __film.p; M.n++; requestAnimationFrame(f); }; requestAnimationFrame(f);
       });
+      if (slower) await (await c.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: slower });
       const end6 = await p.evaluate(() => __film.spot(6)); let y = 0;
       while (y < end6) { const d = Math.min(130, end6 - y + 1); if (phone) await p.evaluate((d) => scrollBy(0, d), d); else await p.mouse.wheel(0, d); y += d; await p.waitForTimeout(24); }
       await p.waitForFunction(() => Math.abs(__film.p - 6) < 0.001, null, { timeout: 20000 });
       const m = await p.evaluate(() => { const g = M.gaps.slice().sort((a, b) => a - b); return { ...M, gaps: 0, p50: g[g.length >> 1], p95: g[Math.floor(g.length * 0.95)] }; });
-      console.log(`  ${w}: ${m.n} screens drawn, middle gap ${m.p50.toFixed(1)} ms, slow end ${m.p95.toFixed(1)} ms, tasks over 50 ms: ${m.long.length} ${m.long.join(' ')}, pictures held ${m.held}, 3D contexts ${m.gl}, layout shift ${m.shift.toFixed(3)}`);
+      console.log(`  ${w}${slower ? `, ${slower} times slower` : ''}: ${m.n} screens drawn, middle gap ${m.p50.toFixed(1)} ms, slow end ${m.p95.toFixed(1)} ms, tasks over 50 ms: ${m.long.length} ${m.long.join(' ')}, pictures held ${m.held}, 3D contexts ${m.gl}, layout shift ${m.shift.toFixed(3)}`);
       is(m.gl, 0, `${w}: the opening uses no 3D on the device`); is(m.back, 0, `${w}: the film never runs backwards while scrolling down`); ok(m.held <= 30, `${w}: memory stays bounded (${m.held} pictures)`); ok(m.shift < 0.02, `${w}: nothing jumps (${m.shift})`); ok(m.long.length <= 2 && Math.max(0, ...m.long) < 120, `${w}: no stalls while scrolling (${m.long})`); ok(m.p95 < 40, `${w}: steady screens (${m.p95.toFixed(1)} ms)`);
       is(said.length, 0, `${w}: no errors: ` + said.slice(0, 3)); await end();
-    })); s.close();
+    };
+    await Promise.all([[1280, 720], [390, 800]].map(run)); await run([390, 800, 4]); s.close(); // the slow phone has the machine to itself
   },
 
   // no 3D, no motion, no JavaScript
