@@ -85,7 +85,7 @@ const groups = {
   // the opening, driven by real scrolling
   async film() {
     const s = await serve(root + 'dist');
-    await Promise.all([[1280, 720], [390, 700], [1024, 768]].map(async ([w, h]) => {
+    await Promise.all([[1280, 720], [390, 700], [1024, 768], [844, 390], [320, 568]].map(async ([w, h]) => {
       const phone = w < 500, { p, said, end } = await open(s, { w, h, path: '?lab', isMobile: phone, hasTouch: phone, args: [] });
       const at = (sel) => p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, sel);
       await p.waitForSelector('.film.live canvas.on'); await p.waitForTimeout(1400);
@@ -95,7 +95,7 @@ const groups = {
         await p.evaluate((i) => scrollTo(0, __film.spot(i)), i); await p.waitForFunction((i) => Math.abs(__film.p - i) < 0.001 && __film.f === i * 20, i, { timeout: 20000 }); await p.waitForTimeout(900);
         const b = await at(`.beat:nth-child(${i + 1}) .words`), on = await p.evaluate(() => [...document.querySelectorAll('.beat')].map((e, n) => (+getComputedStyle(e).opacity > 0.5 ? n : '')).join('')); is(on, String(i), `${w}: only the text of chapter ${i} shows`); ok(b[1] >= 60 && b[3] <= h - 40 && b[2] <= w, `${w}: text of chapter ${i} is fully on screen`);
         if (i < 6) ok(await p.evaluate(() => __film.sharp), `${w}: the fine picture is on at chapter ${i}`);
-        else { const r = await at('.real'), [x, y, z] = await colour({ x: Math.max(0, r[0]) + 60, y: r[1] + (r[3] - r[1]) * (phone ? 0.02 : 0.05) + (phone ? 90 : 60), width: 60, height: 30 }); ok(z > x + 60, `${w}: the real photo is what you see (${x},${y},${z})`); ok(await p.evaluate(() => getComputedStyle(document.querySelector('.real')).opacity === '1'), `${w}: photo fully shown`); }
+        else { const r = await at('.real'), [x, y, z] = await colour({ x: Math.max(0, r[0]) + (h < 600 && phone ? 0 : 60), y: Math.max(80, r[1] + (r[3] - r[1]) * (phone ? 0.02 : 0.05) + (phone ? 90 : 60)), width: h < 600 && phone ? 24 : 60, height: 20 }); ok(z > x + 60, `${w}: the real photo is what you see (${x},${y},${z})`); ok(await p.evaluate(() => getComputedStyle(document.querySelector('.real')).opacity === '1'), `${w}: photo fully shown`); }
       }
       // the timeline travels, the skip link jumps over the film
       if (!phone) { await p.click('.steps button:nth-of-type(3)'); await p.waitForFunction(() => Math.abs(__film.p - 3) < 0.001, null, { timeout: 15000 }); is(await p.getAttribute('.steps button:nth-of-type(3)', 'aria-current'), 'step', `${w}: timeline marks the chapter`); }

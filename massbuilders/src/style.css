@@ -99,12 +99,13 @@ h1 b { display: block; font-weight: inherit; }
 .words figcaption { font-size: 15px; line-height: 1.45; color: var(--mist);  }
 .live .shot { display: none; }
 .live .beats { position: absolute; inset: 0 0 auto; height: 100vh; height: 100svh; }
-.live .beat { position: absolute; inset: var(--bar) var(--pad) 118px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; pointer-events: none; opacity: 0; transform: translate3d(0, 26px, 0); transition: opacity .3s, transform 0s .3s; }
-.live .beat.on { opacity: 1; transform: none; transition: opacity .6s .06s var(--ease), transform .8s .06s var(--ease); }
+.live .beat { position: absolute; inset: var(--bar) var(--pad) 118px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; pointer-events: none; opacity: 0; transform: translate3d(0, 26px, 0); transition: opacity .16s, transform 0s .16s; }
+.live .beat.on { opacity: 1; transform: none; transition: opacity .6s .15s var(--ease), transform .8s .15s var(--ease); } /* the old words are gone before the new ones come */
 .live .beat.on a { pointer-events: auto; }
 .live .beat > * { max-width: min(46vw, 760px); }
 .live .words { max-width: min(38vw, 560px); }
 .live .hero > p { max-width: min(36vw, 25em); }
+.live .hero > .go { max-width: none; }
 .line { display: none; }
 .live .line { display: flex; align-items: flex-end; gap: clamp(28px, 4vw, 72px); position: absolute; inset: auto var(--pad) auto; top: calc(100vh - 96px); top: calc(100svh - 96px); font-size: 14px; }
 .steps { position: relative; flex: 1; display: grid; grid-template-columns: repeat(6, 1fr); }
@@ -154,8 +155,16 @@ h1 b { display: block; font-weight: inherit; }
   .still .beat:not(.hero) { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .still .shot img { aspect-ratio: 4 / 5; }
 }
+/* short phones: the picture moves up and the words get a darker ground */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .screen canvas, .poster, .sharp { top: -21%; }
+  .scrim { background: linear-gradient(0deg, var(--night) 0, var(--night) 22%, rgba(2, 19, 38, .95) 40%, rgba(2, 19, 38, .72) 52%, rgba(2, 19, 38, .2) 62%, transparent 70%), linear-gradient(180deg, rgba(2, 19, 38, .62) 0, transparent 15%); }
+  h1 { font-size: min(12vw, 46px); } .hero > p { margin-top: 14px; font-size: 16px; line-height: 1.45; } .go { gap: 8px 20px; font-size: 16px !important; } .go .btn { padding-inline: 20px; }
+  .words h2 { font-size: 32px; } .words p { font-size: 16px; line-height: 1.45; margin-top: 10px; }
+  .live .beat { inset-block-end: 78px; }
+}
 @media (max-height: 640px) and (min-aspect-ratio: 1/1) {
-  h1 { font-size: min(6.5vw, 13vh); } .hero > p { margin-top: 14px; font-size: 16px; } .words h2 { font-size: min(4.4vw, 11vh); } .words p { margin-top: 10px; font-size: 16px; line-height: 1.45; } .words figure { display: none; }
+  h1 { font-size: min(6vw, 12vh); } .hero > p { margin-top: 12px; font-size: 16px; line-height: 1.4; } .live .hero > p:not(.go) { max-width: 42vw; } .words h2 { font-size: min(4.4vw, 11vh); } .words p { margin-top: 10px; font-size: 16px; line-height: 1.45; } .words figure { display: none; }
   .live .beat { bottom: 66px; } .live .line { top: calc(100vh - 62px); top: calc(100svh - 62px); } .steps button span { position: absolute; clip-path: inset(50%); } .steps button { padding: 0; }
 }
 
