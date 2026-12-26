@@ -1,4 +1,4 @@
-// npm test            runs every group side by side
+// npm test            runs the groups side by side, then the smoothness check by itself
 // node tests/run.mjs page | sizes | film | smooth | off | launch | mail | access    runs one
 import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
@@ -193,6 +193,7 @@ if (pick) {
   try { await groups[pick](); } catch (e) { bad++; console.log('  STOPPED', e.message.split('\n').slice(0, 4).join(' ')); }
   console.log(`${pick}: ${good} passed, ${bad} failed (${Math.round((Date.now() - t) / 1000)} s)`); process.exit(bad ? 1 : 0);
 } else {
-  const r = await Promise.all(Object.keys(groups).map((g) => new Promise((k) => { let o = ''; const c = spawn('node', [new URL(import.meta.url).pathname, g]); c.stdout.on('data', (d) => { o += d; }); c.stderr.on('data', (d) => { o += d; }); c.on('close', (x) => { process.stdout.write(o); k(x); }); })));
+  const start = (g) => new Promise((k) => { let o = ''; const c = spawn('node', [new URL(import.meta.url).pathname, g]); c.stdout.on('data', (d) => { o += d; }); c.stderr.on('data', (d) => { o += d; }); c.on('close', (x) => { process.stdout.write(o); k(x); }); });
+  const r = await Promise.all(Object.keys(groups).filter((g) => g !== 'smooth').map(start)); r.push(await start('smooth')); // timing needs a quiet machine
   process.exit(r.some(Boolean) ? 1 : 0);
 }
