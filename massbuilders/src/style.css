@@ -121,6 +121,7 @@ h1 span:last-child { color: var(--gold); }
   .pole { right: 8px; width: 4px; height: 34vh; top: 34vh; margin-top: -14vh; } .pole a { pointer-events: none; width: 12px; margin-left: -8px; } .pole b { display: none; }
   .live .jump { margin-top: -56px; bottom: 0; background: none; font-size: 14px; padding: 12px 0; visibility: hidden; }
 }
+@media (max-height: 700px) and (orientation: landscape) { .live .cue { display: none; } }
 @media (max-height: 560px) and (orientation: landscape) { .live .plate { top: calc(var(--bar) + 8px); padding: 16px 20px; width: min(340px, 46vw); font-size: 15px; } .plate figure { display: none; } h1 { font-size: min(9.6vh, 4.6vw); } .lead p { margin-top: 10px; font-size: 16px; max-width: 24em; } .live .lead .go { margin-top: 12px; } .pole { height: 40vh; margin-top: -22vh; } .pole b { display: none; } .lead { max-width: 48vw; } .live .cue { display: none; } }
 
 /* about */

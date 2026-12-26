@@ -60,7 +60,7 @@ export function page(c, { mode, media, css, js, srcset }) {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mass Builders | Decks, siding and remodeling in Colorado</title>
 <meta name="description" content="Two friends from Massachusetts building decks, siding, roofing and remodels across Colorado. See the work, check us out, sketch your deck, get a quote.">
 ${pv ? '<meta name="robots" content="noindex, nofollow">' : `<link rel="canonical" href="${c.site}/">`}
@@ -166,7 +166,7 @@ ${promises}
     </div>
     <form class="knobs">
       ${[['width', 'Width', 8, 24, 1, 16], ['depth', 'Depth', 6, 16, 1, 12], ['height', 'Height off the ground', 6, 108, 2, 36]].map(([k, n, a, b, s, v]) => `<div class="range"><label for="d-${k}">${n}</label><output for="d-${k}" id="o-${k}"></output><input type="range" id="d-${k}" name="${k}" min="${a}" max="${b}" step="${s}" value="${v}"></div>`).join('')}
-      ${[['board', 'Boards', [['cedar', 'Cedar'], ['grey', 'Grey'], ['walnut', 'Walnut']]], ['rail', 'Railing', [['white', 'White and black'], ['black', 'Black metal'], ['cable', 'Cable'], ['none', 'None']]], ['stairs', 'Stairs', [['left', 'Left'], ['middle', 'Middle'], ['right', 'Right'], ['none', 'None']]]].map(([k, n, o]) => `<fieldset><legend>${n}</legend>${o.map(([v, t], i) => `<label><input type="radio" name="${k}" value="${v}"${i ? '' : ' checked'}><span>${t}</span></label>`).join('')}</fieldset>`).join('')}
+      ${[['board', 'Boards', [['cedar', 'Cedar'], ['grey', 'Grey'], ['walnut', 'Walnut']]], ['rail', 'Railing', [['white', 'White and black'], ['black', 'Black metal'], ['cable', 'Cable'], ['none', 'None']]], ['stairs', 'Stairs', [['left', 'Left'], ['middle', 'Middle'], ['right', 'Right'], ['none', 'None']]]].map(([k, n, o]) => `<fieldset><legend>${n}</legend>${o.map(([v, t], i) => `<label><input type="radio" id="${k}-${v}" name="${k}" value="${v}"${i ? '' : ' checked'}><span>${t}</span></label>`).join('')}</fieldset>`).join('')}
     </form>
     <div class="facts" aria-live="polite">
       <dl><div><dt>Deck area</dt><dd id="f-area"></dd></div><div><dt>Joists, 16 in. apart</dt><dd id="f-joists"></dd></div><div><dt>Decking</dt><dd id="f-boards"></dd></div><div><dt>Railing</dt><dd id="f-rail"></dd></div><div><dt>Stairs</dt><dd id="f-stairs"></dd></div><div><dt>Permit in Denver</dt><dd id="f-permit"></dd></div></dl>
@@ -195,7 +195,7 @@ ${promises}
       <p>Working across ${esc(area)}. ${pv && !c.towns.length ? own('towns', 'the towns you cover') : ''}</p>
     </div>
     <form id="ask" novalidate data-endpoint="${pv ? '' : esc(c.quoteEndpoint)}">
-      <fieldset class="chips"><legend>What’s it about?</legend>${Object.values(c.services).flat().map(([t]) => `<label><input type="checkbox" name="service" value="${esc(t)}"><span>${esc(t)}</span></label>`).join('')}</fieldset>
+      <fieldset class="chips"><legend>What’s it about?</legend>${Object.values(c.services).flat().map(([t], i) => `<label><input type="checkbox" id="s${i}" name="service" value="${esc(t)}"><span>${esc(t)}</span></label>`).join('')}</fieldset>
       <div class="sketch" hidden><p></p><button type="button">Remove</button></div>
       <div class="f wide"><label for="q-msg">Your project</label><textarea id="q-msg" name="message" rows="4" maxlength="3000" required></textarea><p class="err" id="e-msg"></p></div>
       <div class="f"><label for="q-name">Name</label><input id="q-name" name="name" autocomplete="name" maxlength="100" required><p class="err" id="e-name"></p></div>
