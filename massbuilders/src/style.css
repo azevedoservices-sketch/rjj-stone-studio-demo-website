@@ -164,7 +164,7 @@ h1 b { display: block; font-weight: inherit; }
   .live .beat { inset-block-end: 78px; }
 }
 @media (max-height: 640px) and (min-aspect-ratio: 1/1) {
-  h1 { font-size: min(6vw, 12vh); } .hero > p { margin-top: 12px; font-size: 16px; line-height: 1.4; } .live .hero > p:not(.go) { max-width: 42vw; } .words h2 { font-size: min(4.4vw, 11vh); } .words p { margin-top: 10px; font-size: 16px; line-height: 1.45; } .words figure { display: none; }
+  h1 { font-size: min(6vw, 12vh); } .hero > p { margin-top: 12px; font-size: 16px; line-height: 1.4; } .live .hero > p:not(.go) { max-width: min(42vw, 25em); } .words h2 { font-size: min(4.4vw, 11vh); } .words p { margin-top: 10px; font-size: 16px; line-height: 1.45; } .words figure { display: none; }
   .live .beat { bottom: 66px; } .live .line { top: calc(100vh - 62px); top: calc(100svh - 62px); } .steps button span { position: absolute; clip-path: inset(50%); } .steps button { padding: 0; }
 }
 
