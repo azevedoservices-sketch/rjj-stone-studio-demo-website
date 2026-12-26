@@ -1,5 +1,5 @@
 // npm test            runs every group side by side
-// node tests/run.mjs page | sizes | film | file | off | launch | mail | access    runs one
+// node tests/run.mjs page | sizes | film | smooth | off | launch | mail | access    runs one
 import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ const groups = {
     const dead = await p.evaluate(() => [...document.querySelectorAll('a[href^="#"]')].filter((a) => a.hash.length > 1 && !document.getElementById(a.hash.slice(1)) && !a.dataset.own).map((a) => a.hash));
     is(dead.length, 0, 'links inside the page: ' + dead);
     is(await p.evaluate(() => [...document.querySelectorAll('a[target=_blank]')].filter((a) => !a.rel.includes('noopener')).length), 0, 'outside links are safe');
-    for (const a of ['about', 'check', 'work', 'deck', 'services']) { await p.click(`.bar nav a[href="#${a}"]`); await p.waitForTimeout(150); const y = await p.evaluate((i) => document.getElementById(i).getBoundingClientRect().top, a); ok(y > -4 && y < 90, `menu goes to ${a} (${y})`); }
+    for (const a of ['about', 'check', 'work', 'deck', 'services']) { await p.click(`.bar nav a[href="#${a}"]`); await p.waitForTimeout(150); const y = await p.evaluate((i) => document.getElementById(i).getBoundingClientRect().top, a); ok(y > -4 && y < 90, `menu goes to ${a} (${y})`); is(await p.evaluate(() => location.hash), '#' + a, `address shows ${a}`); }
     // checklist
     await p.click('.check li:nth-child(1) label'); await p.click('.check li:nth-child(4) label'); is(await p.textContent('.tally'), '2 of 6 checked', 'tally');
     await p.context().grantPermissions(['clipboard-read', 'clipboard-write']); await p.click('#copy-checks'); await p.waitForTimeout(150); is(await p.textContent('#copy-checks'), 'Copied', 'copy says so');
@@ -41,8 +41,8 @@ const groups = {
     await p.click('[data-go="1"]'); await p.waitForTimeout(250); is(await p.textContent('.viewer .nav span'), '2 of 4', 'viewer next'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(250); is(await p.textContent('.viewer .nav span'), '3 of 4', 'viewer keyboard');
     await p.keyboard.press('Escape'); ok(!(await p.locator('.viewer').isVisible()), 'viewer closes'); is(await p.evaluate(() => document.activeElement.dataset.job), '0', 'focus returns to the photo');
     // deck
-    await p.locator('#deck').scrollIntoViewIfNeeded(); await p.waitForFunction(() => document.querySelector('#f-area').textContent); await p.waitForTimeout(1200);
-    is(await p.textContent('#f-area'), '192 sq ft', 'deck area'); is(await p.textContent('#f-joists'), '13', 'joists'); is(await p.textContent('#f-permit'), 'Zoning permit and building permit', 'permit at 36 in.');
+    is(await p.textContent('#f-area'), '192 sq ft', 'deck area before any 3D loads'); await p.locator('.view').scrollIntoViewIfNeeded(); await p.waitForSelector('.view.on', { timeout: 30000 }); await p.waitForTimeout(600);
+    is(await p.textContent('#f-joists'), '13', 'joists'); is(await p.textContent('#f-permit'), 'Zoning permit and building permit', 'permit at 36 in.');
     const set = (id, v) => p.evaluate(([id, v]) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, [id, v]);
     await set('d-height', 10); is(await p.textContent('#f-permit'), 'Under both permit heights', 'permit at 10 in.'); await p.click('.knobs label:has([name=rail][value=none])'); is(await p.textContent('#f-rail'), 'None', 'no railing on a low deck');
     await set('d-height', 28); is(await p.textContent('#f-permit'), 'Zoning permit', 'permit at 28 in.');
@@ -59,10 +59,10 @@ const groups = {
     await p.fill('#q-email', 'a@example.com'); is(await p.locator('.err:not(:empty)').count(), 0, 'problems clear while typing'); await p.click('#ask [type=submit]');
     const said1 = await p.textContent('.said'); ok(!/\n\n.*\n\n/s.test(said1.trim()) && !/Phone:/.test(said1), 'empty answers leave no gaps'); ok(/nothing was sent/.test(said1) && /Deck sketch: 20 × 14/.test(said1) && /<b>please<\/b>/.test(said1), 'preview shows the message as plain text');
     await p.click('.sketch button'); ok(!(await p.locator('.sketch').isVisible()), 'deck can be removed'); await p.click('.services a[data-service="Kitchens"]'); ok(await p.isChecked('[name=service][value="Kitchens"]'), 'service link ticks the box');
-    // notes for the owners
-    await p.click('.todo'); const n = await p.locator('.notes li').count(); ok((await p.textContent('.todo')).includes(`${n} things`), 'note count matches'); await p.click('.notes [data-own=phone]'); ok(await p.locator('#own-phone').isVisible() && !(await p.locator('.notes').isVisible()), 'a note jumps to its place');
+    // list for the owners
+    ok(!/Owners:/.test(await p.textContent('main')), 'no notes on the page itself'); await p.click('.todo'); const n = await p.locator('.notes li').count(); ok((await p.textContent('.todo')).includes(`${n} things`), 'list count matches'); await p.click('.notes .x'); ok(!(await p.locator('.notes').isVisible()), 'list closes');
     await p.evaluate(() => { document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; }); }); await p.waitForTimeout(800);
-    is(await p.evaluate(() => [...document.images].filter((i) => i.offsetWidth && !i.naturalWidth).length), 0, 'every picture loads');
+    is(await p.evaluate(() => [...document.images].filter((i) => i.offsetWidth && i.getAttribute('src') && !i.naturalWidth).length), 0, 'every picture loads');
     is(said.length, 0, 'no errors: ' + said.slice(0, 3)); await end(); s.close();
   },
 
@@ -73,7 +73,7 @@ const groups = {
       const { p, end } = await open(s, { w, h, reducedMotion: 'reduce', isMobile: w < 900, hasTouch: w < 900, args: [], path: '?still' });
       const r = await p.evaluate(() => {
         const W = document.documentElement.clientWidth, seen = (e) => e.offsetWidth && getComputedStyle(e).visibility !== 'hidden', out = [], cut = [], tiny = [];
-        for (const e of document.querySelectorAll('main *, header *, footer *')) { if (!seen(e) || e.closest('.pot, .stage, svg')) continue; const b = e.getBoundingClientRect(); if (b.right > W + 1 || b.left < -1) out.push(e.tagName + '.' + e.className); if (/^(H1|H2|H3|P|SPAN|A|BUTTON|DT|DD|LABEL)$/.test(e.tagName) && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline') cut.push(e.tagName + ' ' + e.textContent.slice(0, 30)); if (/^(BUTTON|INPUT|TEXTAREA)$/.test(e.tagName) && e.type !== 'checkbox' && e.type !== 'radio' && b.height < 40) tiny.push(e.className || e.name); }
+        for (const e of document.querySelectorAll('main *, header *, footer *')) { if (!seen(e) || e.closest('.pot, .screen, svg, .kinds')) continue; const b = e.getBoundingClientRect(); if (b.right > W + 1 || b.left < -1) out.push(e.tagName + '.' + e.className); if (/^(H1|H2|H3|P|SPAN|A|BUTTON|DT|DD|LABEL)$/.test(e.tagName) && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline') cut.push(e.tagName + ' ' + e.textContent.slice(0, 30)); if (/^(BUTTON|INPUT|TEXTAREA)$/.test(e.tagName) && e.type !== 'checkbox' && e.type !== 'radio' && b.height < 40) tiny.push(e.className || e.name); }
         return { over: document.documentElement.scrollWidth - W, out: out.slice(0, 4), cut: cut.slice(0, 4), tiny: tiny.slice(0, 4) };
       });
       is(r.over, 0, `${w}: page width`); is(r.out.length, 0, `${w}: sticks out ${r.out}`); is(r.cut.length, 0, `${w}: cut text ${r.cut}`); is(r.tiny.length, 0, `${w}: small targets ${r.tiny}`);
@@ -85,29 +85,44 @@ const groups = {
   // the opening, driven by real scrolling
   async film() {
     const s = await serve(root + 'dist');
-    await Promise.all([[900, 600], [390, 700]].map(async ([w, h]) => {
-      const { p, said, end } = await open(s, { w, h, path: '?lab', isMobile: w < 500, hasTouch: w < 500 });
-      await p.waitForFunction(() => window.__film && document.querySelector('.stage.on')); ok(await p.evaluate(() => document.querySelector('.film').classList.contains('live')), `${w}: 3D runs`);
-      ok(await p.evaluate(() => { const c = document.querySelector('.cue').getBoundingClientRect(), g = document.querySelector('.lead .go').getBoundingClientRect(), h = document.querySelector('h1').getBoundingClientRect(); return h.top >= 60 && g.bottom <= innerHeight && (!c.height || c.top >= g.bottom); }), `${w}: first screen fits and nothing overlaps`);
-      const keys = await p.evaluate(() => __film.keys.map((k) => k[0]));
-      for (const i of [1, 3, 6, 2]) { await p.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), (keys[i * 2] + keys[i * 2 + 1]) / 2); await p.waitForFunction((i) => Math.abs(__film.p - i) < 0.06 && Math.abs(__film.p - __film.want) < 0.002, i, { timeout: 40000 }); const b = await p.evaluate((i) => { const r = document.querySelectorAll('.plate')[i - 1].getBoundingClientRect(), e = document.querySelectorAll('.plate')[i - 1]; return [r.top, innerHeight - r.bottom, +getComputedStyle(e).opacity]; }, i); ok(b[0] >= 60 && b[1] >= 0 && b[2] > 0.95, `${w}: text of chapter ${i} is fully on screen ${b.map((x) => x.toFixed(1))}`); if (i === 6) { await p.waitForFunction(() => +getComputedStyle(document.querySelector('.stage')).getPropertyValue('--wipe') === 1, null, { timeout: 20000 }); await p.waitForTimeout(400);
-        // look at the picture itself: the photo ends in brown earth, the 3D scene in white snow
-        const png = (await p.locator('.real').screenshot()).toString('base64'), [r, g, b2] = await p.evaluate(async (s) => { const m = new Image(); m.src = 'data:image/png;base64,' + s; await m.decode(); const c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), x = c.getContext('2d'); x.drawImage(m, m.width * 0.2, m.height * 0.85, m.width * 0.6, m.height * 0.1, 0, 0, 1, 1); return x.getImageData(0, 0, 1, 1).data; }, png);
-        ok(r < 215 && r > b2 + 15, `${w}: the real photo is what you see (${r},${g},${b2})`); } }
-      await p.evaluate(() => { document.querySelector('.stage canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); }); await p.waitForTimeout(500);
-      ok(await p.evaluate(() => document.querySelector('.film').classList.contains('still')), `${w}: a lost graphics chip falls back to pictures`);
+    await Promise.all([[1280, 720], [390, 700], [1024, 768]].map(async ([w, h]) => {
+      const phone = w < 500, { p, said, end } = await open(s, { w, h, path: '?lab', isMobile: phone, hasTouch: phone, args: [] });
+      const at = (sel) => p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, sel);
+      await p.waitForSelector('.film.live canvas.on'); await p.waitForTimeout(1400);
+      const [h1, go, line] = [await at('h1'), await at('.go'), await at('.line')]; ok(h1[1] > 60 && go[3] <= line[1] && line[3] <= h, `${w}: first screen fits, nothing overlaps (${h1[1] | 0} ${go[3] | 0} ${line[1] | 0} ${line[3] | 0})`);
+      const colour = (box) => p.screenshot({ clip: box }).then((b) => p.evaluate(async (d) => { const m = new Image(); m.src = 'data:image/png;base64,' + d; await m.decode(); const c = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), x = c.getContext('2d'); x.drawImage(m, 0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3); }, b.toString('base64')));
+      for (const i of [1, 4, 6, 2]) {
+        await p.evaluate((i) => scrollTo(0, __film.spot(i)), i); await p.waitForFunction((i) => Math.abs(__film.p - i) < 0.001 && __film.f === i * 20, i, { timeout: 20000 }); await p.waitForTimeout(900);
+        const b = await at(`.beat:nth-child(${i + 1}) .words`), on = await p.evaluate(() => [...document.querySelectorAll('.beat')].map((e, n) => (+getComputedStyle(e).opacity > 0.5 ? n : '')).join('')); is(on, String(i), `${w}: only the text of chapter ${i} shows`); ok(b[1] >= 60 && b[3] <= h - 40 && b[2] <= w, `${w}: text of chapter ${i} is fully on screen`);
+        if (i < 6) ok(await p.evaluate(() => __film.sharp), `${w}: the fine picture is on at chapter ${i}`);
+        else { const r = await at('.real'), [x, y, z] = await colour({ x: Math.max(0, r[0]) + 60, y: r[1] + (r[3] - r[1]) * (phone ? 0.02 : 0.05) + (phone ? 90 : 60), width: 60, height: 30 }); ok(z > x + 60, `${w}: the real photo is what you see (${x},${y},${z})`); ok(await p.evaluate(() => getComputedStyle(document.querySelector('.real')).opacity === '1'), `${w}: photo fully shown`); }
+      }
+      // the timeline travels, the skip link jumps over the film
+      if (!phone) { await p.click('.steps button:nth-of-type(3)'); await p.waitForFunction(() => Math.abs(__film.p - 3) < 0.001, null, { timeout: 15000 }); is(await p.getAttribute('.steps button:nth-of-type(3)', 'aria-current'), 'step', `${w}: timeline marks the chapter`); }
+      await p.click('.line .quiet'); await p.waitForTimeout(900); const y = (await at('#about'))[1]; ok(y > -4 && y < 90, `${w}: skip goes to about (${y})`);
       is(said.length, 0, `${w}: no errors: ` + said.slice(0, 3)); await end();
     })); s.close();
   },
 
-  // the one-file preview, opened from disk with the network off
-  async file() {
-    const { chromium } = require('playwright'), b = await chromium.launch({ args: GL }), c = await b.newContext({ viewport: { width: 900, height: 600 }, offline: true }), p = await c.newPage(), said = [], asked = [];
-    p.on('pageerror', (e) => said.push(e.message)); p.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) asked.push(r.url()); });
-    await p.goto('file://' + root + 'massbuilders-preview.html'); await p.waitForFunction(() => document.querySelector('.stage.on'), null, { timeout: 30000 }); ok(await p.locator('.film.live').count(), '3D runs from the file');
-    await p.click('.jump'); await p.locator('#work').scrollIntoViewIfNeeded(); await p.click('[data-job="0"]'); await p.waitForTimeout(400); ok(await p.evaluate(() => document.querySelector('.strip img').naturalWidth > 700), 'large photos are inside the file'); await p.keyboard.press('Escape');
-    await p.locator('.view').scrollIntoViewIfNeeded(); await p.waitForFunction(() => document.querySelector('#f-area').textContent); is(await p.textContent('#f-area'), '192 sq ft', 'deck works from the file');
-    ok(await p.evaluate(() => document.fonts.check('800 40px "Archivo Variable"') || [...document.fonts].some((f) => f.status === 'loaded')), 'font is inside the file'); is(asked.length, 0, 'asks the network for nothing: ' + asked.slice(0, 2)); is(said.length, 0, 'no errors: ' + said.slice(0, 3)); await b.close();
+  // scrolls the whole page like a person would and watches the browser work
+  async smooth() {
+    const s = await serve(root + 'dist');
+    await Promise.all([[1280, 720], [390, 800]].map(async ([w, h]) => {
+      const phone = w < 500, { p, said, end } = await open(s, { w, h, path: '?lab', isMobile: phone, hasTouch: phone, args: [] });
+      await p.waitForSelector('.film.live canvas.on'); await p.waitForFunction(() => __film.play.got >= 31, null, { timeout: 20000 });
+      await p.evaluate(() => {
+        const M = window.M = { long: [], gaps: [], held: 0, gl: 0, shift: 0, back: 0, miss: 0, n: 0 }; new PerformanceObserver((l) => l.getEntries().forEach((e) => M.long.push(Math.round(e.duration)))).observe({ type: 'longtask' }); new PerformanceObserver((l) => l.getEntries().forEach((e) => { M.shift += e.value; })).observe({ type: 'layout-shift' });
+        const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { if (/webgl/.test(t)) M.gl++; return g.call(this, t, ...a); };
+        let last = 0, p0 = 0; const f = (t) => { if (last) M.gaps.push(t - last); last = t; M.held = Math.max(M.held, __film.play.held); if (__film.p < p0 - 0.002) M.back++; p0 = __film.p; M.n++; requestAnimationFrame(f); }; requestAnimationFrame(f);
+      });
+      const end6 = await p.evaluate(() => __film.spot(6)); let y = 0;
+      while (y < end6) { const d = Math.min(130, end6 - y + 1); if (phone) await p.evaluate((d) => scrollBy(0, d), d); else await p.mouse.wheel(0, d); y += d; await p.waitForTimeout(24); }
+      await p.waitForFunction(() => Math.abs(__film.p - 6) < 0.001, null, { timeout: 20000 });
+      const m = await p.evaluate(() => { const g = M.gaps.slice().sort((a, b) => a - b); return { ...M, gaps: 0, p50: g[g.length >> 1], p95: g[Math.floor(g.length * 0.95)] }; });
+      console.log(`  ${w}: ${m.n} screens drawn, middle gap ${m.p50.toFixed(1)} ms, slow end ${m.p95.toFixed(1)} ms, tasks over 50 ms: ${m.long.length} ${m.long.join(' ')}, pictures held ${m.held}, 3D contexts ${m.gl}, layout shift ${m.shift.toFixed(3)}`);
+      is(m.gl, 0, `${w}: the opening uses no 3D on the device`); is(m.back, 0, `${w}: the film never runs backwards while scrolling down`); ok(m.held <= 30, `${w}: memory stays bounded (${m.held} pictures)`); ok(m.shift < 0.02, `${w}: nothing jumps (${m.shift})`); ok(m.long.length <= 2 && Math.max(0, ...m.long) < 120, `${w}: no stalls while scrolling (${m.long})`); ok(m.p95 < 40, `${w}: steady screens (${m.p95.toFixed(1)} ms)`);
+      is(said.length, 0, `${w}: no errors: ` + said.slice(0, 3)); await end();
+    })); s.close();
   },
 
   // no 3D, no motion, no JavaScript
@@ -115,9 +130,9 @@ const groups = {
     const s = await serve(root + 'dist');
     for (const [name, o] of [['reduced motion', { reducedMotion: 'reduce' }], ['no 3D', { args: ['--disable-gpu', '--disable-3d-apis'] }], ['no JavaScript', { javaScriptEnabled: false, args: [] }]]) {
       const { p, said, end } = await open(s, o); await p.waitForTimeout(500);
-      ok(await p.locator('.film.still').count(), `${name}: still version`); is(await p.locator('.stage').isVisible(), false, `${name}: no empty canvas`);
-      ok(await p.locator('#siding .shot').isVisible() && await p.locator('#real .plate').isVisible(), `${name}: pictures and text there`);
-      if (name === 'no 3D') { await p.locator('.view').scrollIntoViewIfNeeded(); await p.waitForFunction(() => document.querySelector('#f-area').textContent); ok(await p.locator('.nogl').isVisible(), 'deck says it cannot draw'); is(await p.textContent('#f-area'), '192 sq ft', 'deck still counts'); }
+      const flat = name !== 'no 3D'; is(await p.locator('.film.still').count(), flat ? 1 : 0, `${name}: ${flat ? 'plain pictures' : 'the film still plays, it needs no 3D'}`);
+      if (flat) { ok(await p.locator('#siding .shot').isVisible() && await p.locator('#real .words').isVisible() && await p.locator('.line').isHidden(), `${name}: pictures and text there`); ok(await p.locator('h1').isVisible(), `${name}: headline there`); is(await p.evaluate(() => [...document.querySelectorAll('[data-in], .beat')].filter((e) => +getComputedStyle(e).opacity < 1).length), 0, `${name}: nothing stays hidden`); }
+      if (name === 'no 3D') { await p.evaluate(() => document.querySelector('.view').scrollIntoView({ block: 'center' })); await p.waitForSelector('.view.no'); ok(await p.locator('.nogl').isVisible() && await p.locator('.stand').isVisible(), 'deck shows a picture and says why'); is(await p.textContent('#f-area'), '192 sq ft', 'deck still counts'); }
       is(said.length, 0, `${name}: no errors: ` + said.slice(0, 3)); await end();
     }
     s.close();
@@ -128,11 +143,11 @@ const groups = {
     const dir = mkdtempSync(join(tmpdir(), 'mb-')), run = (c) => { const f = join(dir, 'c.json'); writeFileSync(f, JSON.stringify(c)); try { execFileSync('node', [root + 'build.mjs', '--launch'], { env: { ...process.env, CONTENT: f, OUT: join(dir, 'site') }, stdio: 'pipe' }); return ''; } catch (e) { return String(e.stderr); } };
     const c = JSON.parse(readFileSync(root + 'content.json', 'utf8')); ok(/no way to reach/.test(run({ ...c, phone: '', email: '' })), 'refuses to launch without phone or email'); ok(/10 digits/.test(run({ ...c, phone: '555' })), 'refuses a short number');
     is(run({ ...c, phone: '(303) 555-0100', email: 'test@example.com', partners: [{ name: 'Test One', role: 'Runs the decks' }, { name: '', role: '' }], towns: ['Denver'], registration: '' }), '', 'builds when filled in');
-    const html = readFileSync(join(dir, 'site/index.html'), 'utf8'); ok(!/Owners:|class="todo"|class="notes"|noindex/.test(html), 'no notes for the owners'); ok(!/id="promise"/.test(html), 'unapproved promises stay out'); ok(/tel:\+13035550100/.test(html) && /"telephone":"\+13035550100"/.test(html), 'phone works'); ok(/Test One/.test(html), 'names show');
+    const html = readFileSync(join(dir, 'site/index.html'), 'utf8'); ok(!/class="todo"|class="notes"|noindex/.test(html), 'no list for the owners'); ok(!/id="promise"/.test(html), 'unapproved promises stay out'); ok(/tel:\+13035550100/.test(html) && /"telephone":"\+13035550100"/.test(html), 'phone works'); ok(/Test One/.test(html), 'names show');
     const { onRequestPost } = await import('../functions/api/quote.js'), real = globalThis.fetch; let mail = null, up = true; globalThis.fetch = async (u, o) => (String(u).includes('api.resend.com') ? (up ? (mail = JSON.parse(o.body), new Response('{}')) : new Response('', { status: 500 })) : real(u, o));
     const s = await serve(join(dir, 'site'), { rules: true, api: (request) => onRequestPost({ request, env: { RESEND_API_KEY: 'x', QUOTE_TO: 'owners@example.com', QUOTE_FROM: 'Site <s@example.com>' } }) });
-    const { p, said, end } = await open(s, { reducedMotion: 'reduce' }); const block = []; await p.exposeFunction('__csp', (x) => block.push(x)); await p.evaluate(() => document.addEventListener('securitypolicyviolation', (e) => __csp(e.violatedDirective + ' ' + e.blockedURI)));
-    await p.locator('#deck').scrollIntoViewIfNeeded(); await p.waitForFunction(() => document.querySelector('#f-area').textContent); await p.waitForTimeout(1500);
+    const { p, said, end } = await open(s, { path: '?lab' }); const block = []; await p.exposeFunction('__csp', (x) => block.push(x)); await p.evaluate(() => document.addEventListener('securitypolicyviolation', (e) => __csp(e.violatedDirective + ' ' + e.blockedURI)));
+    await p.waitForSelector('canvas.on'); await p.evaluate(() => scrollTo(0, __film.spot(2))); await p.waitForFunction(() => __film.f === 40 && __film.sharp, null, { timeout: 20000 }); await p.evaluate(() => document.querySelector('.view').scrollIntoView()); await p.waitForSelector('.view.on', { timeout: 30000 });
     const fill = async () => { await p.fill('#q-msg', 'Deck'); await p.fill('#q-name', 'Ana Test'); await p.fill('#q-place', 'Denver'); await p.fill('#q-email', 'ana@example.com'); await p.click('#ask [type=submit]'); };
     is(said.length, 0, 'no errors before sending: ' + said.slice(0, 3));
     await fill(); await p.waitForFunction(() => /was sent/.test(document.querySelector('.said').textContent)); ok(mail?.to[0] === 'owners@example.com' && mail.reply_to === 'ana@example.com' && /Where: Denver/.test(mail.text), 'email is addressed to the owners'); is(await p.inputValue('#q-msg'), '', 'form clears after sending');
@@ -162,9 +177,10 @@ const groups = {
   async access() {
     const s = await serve(root + 'dist'), axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
     await Promise.all([[1280, 800], [390, 844]].map(async ([w, h]) => {
-      const { p, end } = await open(s, { w, h, reducedMotion: 'reduce', path: '?still', args: [] }); await p.addScriptTag({ content: axe });
+      const { p, end } = await open(s, { w, h, reducedMotion: 'reduce', args: [] }); await p.addScriptTag({ content: axe });
       const run = async (what) => { const v = await p.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] })).violations.map((x) => `${x.id}: ${x.nodes.slice(0, 2).map((n) => n.target + ' ' + (n.any[0]?.message || '')).join(' | ')}`)); is(v.length, 0, `${w} ${what}: ${v.join('\n      ')}`); };
-      await run('page'); await p.click('#ask [type=submit]'); await run('form with problems'); await p.click('[data-job="0"]'); await run('photo viewer'); await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelector('.notes').showModal()); await run('owner notes'); await end();
+      await run('page'); await p.click('#ask [type=submit]'); await run('form with problems'); await p.click('[data-job="0"]'); await run('photo viewer'); await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelector('.notes').showModal()); await run('owner list'); await end();
+      const live = await open(s, { w, h, path: '?lab', args: [] }); await live.p.waitForSelector('canvas.on'); await live.p.addScriptTag({ content: axe }); await live.p.waitForTimeout(1500); const v = await live.p.evaluate(async () => (await axe.run('.film', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })).violations.map((x) => `${x.id}: ${x.nodes.slice(0, 2).map((n) => n.target).join(' | ')}`)); is(v.length, 0, `${w} moving film: ${v.join(' ')}`); await live.end();
     })); s.close();
   },
 };

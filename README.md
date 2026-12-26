@@ -6,7 +6,7 @@ Three separate websites. None takes payment itself. Classic Pizza version 2 send
 | --- | --- |
 | `rjj/` | RJJ Marble and Granite: the improved front end. Its backend (`/api/rjj/*`) is not included. See `rjj/CHANGES.md`. |
 | `classicpizza/` | Classic Pizza: the approved page, its opening film, and version 2. |
-| `massbuilders/` | Mass Builders, Colorado: a new site that builds a house in 3D as you scroll. See `massbuilders/README.md`. |
+| `massbuilders/` | Mass Builders, Colorado: a new site that builds a house as you scroll. See `massbuilders/README.md`. |
 
 ## Classic Pizza
 

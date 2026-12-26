@@ -1,0 +1,48 @@
+"""Turns finished frames into the pictures the site plays.   v/bin/python encode.py WORK
+Reads WORK/frames and WORK/rest (finer versions of the six pictures people stop on), writes ../src/media/film and still-*.webp.
+Frames that are not rendered yet are filled with the nearest finished one, so the page can be worked on meanwhile."""
+import os, sys
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+from PIL import Image, ImageFilter
+
+WORK, HERE = sys.argv[1], os.path.dirname(os.path.abspath(__file__))
+MEDIA = os.path.join(HERE, '..', 'src', 'media'); os.makedirs(os.path.join(MEDIA, 'film'), exist_ok=True)
+LAST, SIZE = 120, {'wide': (1600, 900), 'tall': (900, 1200)}
+
+
+def grade(im):
+    """a lens: light spills a little around the lamps and off the snow, corners fall away, the blacks stay cool"""
+    w, h = im.size; a = np.asarray(im, np.float32) / 255
+    small = im.resize((w // 4, h // 4), Image.BILINEAR); s = np.asarray(small, np.float32) / 255; hot = np.clip((s.max(2, keepdims=True) - 0.72) / 0.28, 0, 1) * s
+    glow = 0
+    for r, k in ((w / 260, 0.16), (w / 70, 0.13)):
+        b = Image.fromarray((np.clip(hot, 0, 1) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(r)).resize((w, h), Image.BICUBIC); glow = glow + np.asarray(b, np.float32) / 255 * k
+    a = 1 - (1 - a) * (1 - glow)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32); d = np.hypot((x / w - 0.56) * 1.1, y / h - 0.5); a *= (1 - 0.2 * np.clip((d - 0.38) / 0.5, 0, 1) ** 1.6)[..., None]
+    a = np.clip(a, 0, 1); a = a + 0.055 * (a * a * (3 - 2 * a) - a) * 2  # a touch more contrast
+    rng = np.random.default_rng(1); a += rng.normal(0, 0.0035, (h, w, 1))  # hides steps in the night sky
+    return Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype('uint8'))
+
+
+def one(job):
+    src, dst, size, q = job
+    if os.path.exists(dst) and os.path.getmtime(dst) > os.path.getmtime(src): return 0
+    im = Image.open(src).convert('RGB')
+    if im.width < size[0]: size = im.size  # pictures only seen moving stay small
+    if im.size != size: im = im.resize(size, Image.LANCZOS)
+    grade(im).save(dst, 'WEBP', quality=q, method=6, use_sharp_yuv=True); return 1
+
+
+jobs, missing = [], 0
+for f in ('wide', 'tall'):
+    have = [n for n in range(LAST + 1) if os.path.exists(f'{WORK}/frames/{f}_{n:03d}.png')]
+    for n in range(LAST + 1):
+        near = min(have, key=lambda m: abs(m - n)); missing += near != n
+        jobs.append((f'{WORK}/frames/{f}_{near:03d}.png', f'{MEDIA}/film/{f[0]}{n:03d}.webp', SIZE[f], 66 if n % 20 == 0 else 60))
+    for i in range(6):
+        fine = f'{WORK}/rest/{f}_{i * 20:03d}.png'; src = fine if os.path.exists(fine) else f'{WORK}/frames/{f}_{min(have, key=lambda m: abs(m - i * 20)):03d}.png'
+        jobs.append((src, f'{MEDIA}/still-{i}-{f[0]}.webp', (9999, 9999), 72))
+with ThreadPoolExecutor(3) as ex: made = sum(ex.map(one, jobs))
+size = lambda p: sum(os.path.getsize(f'{MEDIA}/film/{x}') for x in os.listdir(f'{MEDIA}/film') if x.startswith(p)) / 1e6
+print(f'{made} written, {missing} frames still stand-ins. wide {size("w"):.1f} MB, tall {size("t"):.1f} MB')

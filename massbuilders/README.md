@@ -1,6 +1,8 @@
 # Mass Builders
 
-A new website for Mass Builders, two friends from Massachusetts now building in Colorado. The opening is their logo in 3D. Scrolling builds the house one layer at a time, then the model turns into a photo of the real building.
+A new website for Mass Builders, two friends from Massachusetts now building in Colorado. Scrolling the opening builds the house from their logo one layer at a time, at dawn in the mountains, until the picture turns into a photo of the real building.
+
+The opening is a film: 121 finished pictures, and the scroll position picks which one to show. Phones only show pictures, they never calculate 3D while someone scrolls.
 
 ## Build
 
@@ -8,12 +10,12 @@ Needs Node 20 or newer.
 
 ```
 npm ci
-npm run build             # dist/ (preview site) and massbuilders-preview.html (the same in one file)
-npm test                  # every check, about 30 seconds. Build first
+npm run build             # dist/ (preview site)
+npm test                  # every check, about 40 seconds. Build first, and let nothing heavy run meanwhile
 node build.mjs --launch   # launch/ (the live site)
 ```
 
-- The preview shows dashed gold notes where the owners still have to supply something, and the quote form sends nothing.
+- The preview has a link in the footer listing what the owners still have to supply. Its quote form sends nothing.
 - The launch build leaves out every unanswered item. It stops if there is no phone or email.
 - No build deletes files. When `dist/assets` or `launch/assets` collects old ones, empty the folder yourself and build again.
 
@@ -46,14 +48,25 @@ Everything is in `content.json`.
 ## Files
 
 - `src/page.mjs` the page, `src/style.css` its looks, `src/main.js` what it does
-- `src/film.js` the 3D opening, `src/deck.js` the deck sketch, `src/kit.js` what they share
-- `src/cam.json` camera and building size, solved from photo `p08` (average error 1.1 pixels)
-- `src/media/` their photos and logo, cropped and compressed only. `still-*.webp` are pictures of the opening, shown when 3D is off. After changing `film.js`, build, run `node tests/stills.mjs`, and build again
+- `src/film.js` plays the opening. It keeps about 25 pictures in memory at a time
+- `src/deck.js` the deck sketch in live 3D, `src/kit.js` its tools, `src/deckfacts.js` its counts. It loads only when someone reaches it and stops scrolling
+- `src/media/` their logo and photos. The job photos are cropped, compressed and evenly toned (calmer blues and greens). The two photos of the owners are only cropped and compressed
+- `src/media/film/` the film: `w` for wide screens, `t` for phones. `still-*-w.webp` and `still-*-t.webp` are finer versions of the pictures people stop on, also used by the still version
+- `src/media/deck.webp` stands in for the deck sketch where there is no 3D. After changing `deck.js`, build, run `node tests/deckpic.mjs`, and build again
 - `src/fonts/` Archivo, with its licence
 - `functions/api/quote.js` receives the quote form
 - `tests/look.mjs` takes pictures of the page: `node tests/look.mjs <folder> 390x844 film`
 
-People with Reduce Motion on, no 3D support, data saving on, or no JavaScript get the still version with the same words.
+People with Reduce Motion on, data saving on, or no JavaScript get the still version with the same words.
+
+## Making the film again
+
+Only needed when the building, the camera or the light changes. Everything is in `film/`:
+
+- `house.mjs` the building, measured from photo `p08` with the camera in `cam.json` (average error 1.1 pixels)
+- `land.py` mountains, snow and trees, `scene.py` materials, light, camera and timing (Blender's Cycles)
+- `render.sh <work folder>` renders all 242 pictures, about three hours on four cores. It can be stopped and started again
+- `encode.py <work folder>` compresses them into `src/media/`. Build afterwards
 
 ## Rules quoted on the page
 
