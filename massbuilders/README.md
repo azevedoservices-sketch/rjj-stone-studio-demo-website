@@ -2,7 +2,9 @@
 
 A new website for Mass Builders, two friends from Massachusetts now building in Colorado. Scrolling the opening builds the house from their logo one layer at a time, at dawn in the mountains, until the picture turns into a photo of the real building.
 
-The opening is a film: 121 finished pictures, and the scroll position picks which one to show. Phones only show pictures, they never calculate 3D while someone scrolls.
+The opening is a film of 121 finished pictures. Between two pictures the page draws the exact moment in between, so every bit of scroll moves the film and nothing steps. It does that by moving flat pictures along small maps of how the scene travels. Phones never calculate the 3D scene.
+
+Next to the quote form the same house goes up one layer for each answer.
 
 ## Build
 
@@ -11,7 +13,7 @@ Needs Node 20 or newer.
 ```
 npm ci
 npm run build             # dist/ (preview site)
-npm test                  # every check, about 40 seconds. Build first, and let nothing heavy run meanwhile
+npm test                  # every check, about a minute and a half. Build first, and let nothing heavy run meanwhile
 node build.mjs --launch   # launch/ (the live site)
 ```
 
@@ -48,10 +50,12 @@ Everything is in `content.json`.
 ## Files
 
 - `src/page.mjs` the page, `src/style.css` its looks, `src/main.js` what it does
-- `src/film.js` plays the opening. It keeps about 25 pictures in memory at a time
+- `src/film.js` decides which moment of the opening to show: the pace, the glide to the next chapter, the text
+- `src/player.js` draws that moment. It loads every 4th picture first and can already move smoothly with those. It uses the graphics chip (WebGL 2); without one, with a slow one, or when the chip gives up, it shows plain pictures with a short fade. It keeps about 25 pictures in memory at a time
+- `src/house.js` the house next to the quote form. `src/filmdata.js` is written by `film/flow.py`
 - `src/deck.js` the deck sketch in live 3D, `src/kit.js` its tools, `src/deckfacts.js` its counts. It loads only when someone reaches it and stops scrolling
 - `src/media/` their logo and photos. The job photos are cropped, compressed and evenly toned (calmer blues and greens). The two photos of the owners are only cropped and compressed
-- `src/media/film/` the film: `w` for wide screens, `t` for phones. `still-*-w.webp` and `still-*-t.webp` are finer versions of the pictures people stop on, also used by the still version
+- `src/media/film/` the film: `w` for wide screens, `t` for phones. `move-w.webp` and `move-t.webp` hold the maps. `still-*-w.webp` and `still-*-t.webp` are finer versions of the pictures people stop on, also used by the still version
 - `src/media/deck.webp` stands in for the deck sketch where there is no 3D. After changing `deck.js`, build, run `node tests/deckpic.mjs`, and build again
 - `src/fonts/` Archivo, with its licence
 - `functions/api/quote.js` receives the quote form
@@ -65,7 +69,8 @@ Only needed when the building, the camera or the light changes. Everything is in
 
 - `house.mjs` the building, measured from photo `p08` with the camera in `cam.json` (average error 1.1 pixels)
 - `land.py` mountains, snow and trees, `scene.py` materials, light, camera and timing (Blender's Cycles)
-- `render.sh <work folder>` renders all 242 pictures, about three hours on four cores. It can be stopped and started again
+- `render.sh <work folder>` renders all 242 pictures, about three hours on four cores, then makes the maps. It can be stopped and started again
+- `moves.py` measures in the 3D scene how far each spot travels between two pictures, `flow.py` turns that into the maps and sets the pace of the scroll
 - `encode.py <work folder>` compresses them into `src/media/`. Build afterwards
 
 ## Rules quoted on the page

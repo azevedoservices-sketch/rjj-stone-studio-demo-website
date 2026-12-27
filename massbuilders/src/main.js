@@ -1,4 +1,5 @@
 import { openFilm } from './film.js';
+import { openHouse } from './house.js';
 import { rows } from './rows.js';
 import { count, feet } from './deckfacts.js';
 
@@ -15,7 +16,7 @@ const setMenu = (v) => { nav.classList.toggle('open', v); menu.setAttribute('ari
 menu.onclick = () => setMenu(!nav.classList.contains('open'));
 nav.onclick = (e) => e.target.closest('a') && setMenu(false);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { setMenu(false); menu.focus(); } });
-new IntersectionObserver(([e]) => bar.classList.toggle('clear', e.isIntersecting), { rootMargin: '0px 0px -92% 0px' }).observe(film); // see-through over the film
+new IntersectionObserver(([e]) => bar.classList.toggle('clear', e.isIntersecting), { rootMargin: '-72% 0px 0px 0px' }).observe($('.hero')); // see-through over the opening, solid as soon as it starts to move up
 const links = $$('a', nav), spots = links.map((a) => $(a.hash));
 const here = new IntersectionObserver((l) => l.forEach((e) => { const a = links[spots.indexOf(e.target)]; if (e.isIntersecting) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }), { rootMargin: '-45% 0px -54% 0px' });
 spots.forEach((x) => here.observe(x));
@@ -39,19 +40,19 @@ document.addEventListener('click', (e) => {
 });
 if (!calm.matches) {
   document.documentElement.classList.add('moves');
-  const seen = new IntersectionObserver((l) => l.forEach((e) => { if (e.isIntersecting || e.boundingClientRect.top < 0) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { rootMargin: '0px 0px -9% 0px' });
+  // things that arrive together follow each other in, a beat apart
+  const seen = new IntersectionObserver((l) => { let i = 0; l.forEach((e) => { if (e.isIntersecting || e.boundingClientRect.top < 0) { e.target.style.setProperty('--d', e.isIntersecting ? Math.min(i++, 5) * 0.09 + 's' : '0s'); e.target.classList.add('in'); seen.unobserve(e.target); } }); }, { rootMargin: '0px 0px -9% 0px' });
   $$('[data-in]').forEach((e) => seen.observe(e));
 }
 
 /* the opening */
-if (!calm.matches && !navigator.connection?.saveData && 'createImageBitmap' in window && !/[?&]still\b/.test(location.search)) {
-  const f = openFilm(film, { media, calm });
-  if (/[?&]lab\b/.test(location.search)) window.__film = f;
-}
+const moving = !calm.matches && !navigator.connection?.saveData && 'createImageBitmap' in window && !/[?&]still\b/.test(location.search), lab = /[?&]lab\b/.test(location.search), soft = /[?&]chip=(\w+)/.exec(location.search)?.[1]; // lab and chip are for the tests
+if (moving) { const f = openFilm(film, { media, calm, soft }); if (lab) window.__film = f; }
+const house = openHouse($('.house'), { media, moving, soft }); if (lab) window.__house = house;
 
 /* checks */
 const boxes = $$('.check input');
-const tally = () => { $('.tally b').textContent = boxes.filter((b) => b.checked).length; };
+const tally = () => { const n = boxes.filter((b) => b.checked).length; $('.tally b').textContent = n; $('.tally i').style.transform = `scaleX(${n / boxes.length})`; };
 boxes.forEach((b) => { b.onchange = tally; }); tally();
 async function copy(text, button, done) {
   const was = button.dataset.was ??= button.textContent;
@@ -70,8 +71,9 @@ const jobs = JSON.parse($('#jobs').textContent), kinds = $$('.kinds button'), wa
 kinds.forEach((b) => { b.onclick = () => {
   kinds.forEach((k) => k.setAttribute('aria-pressed', k === b));
   morph(() => {
+    walls.forEach((li) => li.classList.add('in'));
     const show = walls.filter((li) => b.dataset.k === 'all' || li.dataset.k === b.dataset.k), wall = rows(show.length);
-    walls.forEach((li) => { const i = show.indexOf(li); li.hidden = i < 0; if (i >= 0) li.className = wall[i]; });
+    walls.forEach((li) => { const i = show.indexOf(li); li.hidden = i < 0; if (i >= 0) li.className = wall[i] + ' in'; });
   });
 }; });
 const viewer = $('.viewer'), strip = $('.strip'), tell = $('.viewer .nav span');
@@ -171,22 +173,26 @@ const rules = {
 };
 const values = () => { const f = new FormData(ask), d = Object.fromEntries(['message', 'name', 'place', 'phone', 'email', 'website'].map((k) => [k, (f.get(k) || '').trim()])); d.services = f.getAll('service'); d.deck = sketch.dataset.v || ''; return d; };
 const mark = (k, d) => { const i = ask.elements[k], t = rules[k](d[k], d), e = $('#e-' + (k === 'message' ? 'msg' : k)); e.textContent = t; if (t) { i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', e.id); } else { i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); } return !t; };
-ask.addEventListener('input', (e) => { const d = values(); for (const k of e.target.name === 'email' ? ['email', 'phone'] : [e.target.name]) if (rules[k] && ask.elements[k].hasAttribute('aria-invalid')) mark(k, d); });
+// every answer that is good enough puts a layer on the house
+const raise = () => { const d = values(), good = (k) => !rules[k](d[k], d); house.set(['message', 'name', 'place'].filter(good).length + (good('phone') && good('email') ? 1 : 0)); };
+ask.addEventListener('input', (e) => { const d = values(); raise(); for (const k of e.target.name === 'email' ? ['email', 'phone'] : [e.target.name]) if (rules[k] && ask.elements[k].hasAttribute('aria-invalid')) mark(k, d); });
 const say = (h, extra) => { said.replaceChildren(Object.assign(document.createElement('strong'), { textContent: h }), ...(extra || [])); said.focus({ preventScroll: true }); said.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); };
 const asText = (d) => [`Name: ${d.name}`, d.phone && `Phone: ${d.phone}`, d.email && `Email: ${d.email}`, `Where: ${d.place}`, d.services.length && `About: ${d.services.join(', ')}`, d.deck && `Deck sketch: ${d.deck}`].filter(Boolean).join('\n') + '\n\n' + d.message;
 ask.onsubmit = async (e) => {
   e.preventDefault(); const d = values(), bad = Object.keys(rules).filter((k) => !mark(k, d));
   if (bad.length) { ask.elements[bad[0]].focus(); return; }
-  if (!ask.dataset.endpoint) { say('Preview only: nothing was sent. The owners would get this:', [Object.assign(document.createElement('pre'), { textContent: asText(d) })]); return; }
+  if (!ask.dataset.endpoint) { house.done(); say('Preview only: nothing was sent. The owners would get this:', [Object.assign(document.createElement('pre'), { textContent: asText(d) })]); return; }
   const b = $('[type=submit]', ask); b.disabled = true; b.textContent = 'Sending…';
   try {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
     const r = await fetch(ask.dataset.endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d), signal: stop.signal }); clearTimeout(t);
     if (!r.ok) throw new Error(r.status);
-    ask.reset(); sketch.hidden = true; delete sketch.dataset.v; say(`Got it, ${d.name.split(' ')[0]}. Your request was sent.`);
+    ask.reset(); sketch.hidden = true; delete sketch.dataset.v; house.done(); say(`Got it, ${d.name.split(' ')[0]}. Your request was sent.`);
   } catch { say('That didn’t send. Your text is still here, so try again in a minute.' + ($('.reach') ? ' Or reach us directly with the details above.' : '')); }
   b.disabled = false; b.textContent = 'Send my request';
 };
+
+raise(); addEventListener('pageshow', raise); // the browser may have kept earlier answers
 
 /* list for the owners, preview only */
 $('.todo')?.addEventListener('click', () => $('.notes').showModal());

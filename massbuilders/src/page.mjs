@@ -2,6 +2,8 @@
 import { rows } from './rows.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// headings rise out of a line, one row after the other
+const rise = (...l) => l.map((x) => `<span><b>${x}</b></span>`).join(' ');
 export const tel = (s) => '+1' + s.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
 
 export const BEATS = [
@@ -51,8 +53,8 @@ export function page(c, { mode, media, css, js }) {
   const promises = (pv || c.promises.approved) ? `
 <section class="promise" id="promise" aria-labelledby="promise-h">
   <div class="wrap">
-    <h2 id="promise-h" data-in>What you get from us</h2>
-    <dl>${c.promises.items.map(([t, d]) => `<div data-in><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>
+    <h2 class="rise" id="promise-h" data-in>${rise('What you get from us')}</h2>
+    <dl>${c.promises.items.map(([t, d]) => `<div class="ruled" data-in><dt>${esc(t)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl>
   </div>
 </section>` : '';
 
@@ -108,9 +110,9 @@ ${css}
 </section>
 
 <section class="about" id="about" aria-labelledby="about-h">
-  <figure class="us">${pic('partners', 'The two partners behind Mass Builders, standing side by side in suits', '(min-width:900px) 50vw, 100vw', { w: 700, s: 700 })}</figure>
+  <figure class="us unveil" data-in>${pic('partners', 'The two partners behind Mass Builders, standing side by side in suits', '(min-width:900px) 50vw, 100vw', { w: 700, s: 700 })}</figure>
   <div class="say">
-    <h2 class="side" id="about-h" data-in><span>Built on friendship.</span> <span>Driven by purpose.</span></h2>
+    <h2 class="side rise" id="about-h" data-in>${rise('Built on friendship.', 'Driven by purpose.')}</h2>
     <p class="big" data-in>Mass Builders started as two friends with the same idea: grow in construction, and do it together.</p>
     <p data-in>We were both raised in Massachusetts. We left everything familiar and put down roots in Colorado, for the work and for the life here. It was a leap of faith, and it shaped who we are and how we build.</p>
     <p data-in>We’re partners, problem solvers and craftsmen who care about our clients and our community.</p>
@@ -120,18 +122,18 @@ ${css}
     <h3>Why Colorado?</h3>
     <p>Early powder days, weekend hikes, and people who value community and hard work. It’s the same mindset we bring to the job.</p>
   </div>
-  <figure class="ride" data-in>${pic('snow', 'The same two friends in ski jackets and goggles in a snowy parking lot', '(min-width:900px) 42vw, 80vw', { w: 700, s: 700 })}</figure>
+  <figure class="ride unveil" data-in>${pic('snow', 'The same two friends in ski jackets and goggles in a snowy parking lot', '(min-width:900px) 42vw, 80vw', { w: 700, s: 700 })}</figure>
 </section>
 
 <section class="check" id="check" aria-labelledby="check-h">
   <div class="wrap">
     <div class="intro">
-      <h2 class="side" id="check-h" data-in><span>We’re new here.</span> <span>Check us.</span></h2>
+      <h2 class="side rise" id="check-h" data-in>${rise('We’re new here.', 'Check us.')}</h2>
       <p data-in>You don’t know us yet, so don’t take our word for it. These six checks work on any contractor in Colorado. Use them on us, and on whoever else is bidding.</p>
-      <p class="tally" role="status"><b>0</b> of ${CHECKS.length} checked</p>
+      <p class="tally" role="status"><b>0</b> of ${CHECKS.length} checked<i></i></p>
       <button class="quiet" type="button" id="copy-checks">Copy the list</button>
     </div>
-    <ol>${CHECKS.map(([t, d, u, l, k], i) => `<li data-in>
+    <ol>${CHECKS.map(([t, d, u, l, k], i) => `<li class="ruled" data-in>
       <label><input type="checkbox" id="c${i}"><span>${t}</span></label>
       <div><p>${d}</p>${u ? `<p><a href="${u}" target="_blank" rel="noopener">${l}</a></p>` : ''}${answer[k] ? `<p class="ours"><strong>Ours:</strong> ${esc(answer[k])}</p>` : ''}</div>
     </li>`).join('')}</ol>
@@ -141,16 +143,16 @@ ${css}
 ${promises}
 <section class="work" id="work" aria-labelledby="work-h">
   <div class="wrap">
-    <div class="head"><h2 id="work-h" data-in>The work, up close</h2>
+    <div class="head"><h2 class="rise" id="work-h" data-in>${rise('The work, up close')}</h2>
     <p class="big" data-in>Photos from our own jobs, some of them half finished. That’s when you can see how a thing is built.${c.photoPlaces ? ` ${esc(c.photoPlaces)}` : ''}</p></div>
     <div class="kinds" role="group" aria-label="Show">${KINDS.map(([k, n], i) => `<button type="button" data-k="${k}" aria-pressed="${i === 0}">${n}</button>`).join('')}</div>
-    <ul class="jobs">${((wall) => c.projects.map((j, i) => `<li data-k="${j.k}" class="${wall[i]}"><button type="button" data-job="${i}" aria-label="${esc(j.t)}, ${j.p.length} photo${j.p.length > 1 ? 's' : ''}, open">${pic(j.p[0], '', '(min-width:900px) 56vw, 92vw', { ih: shape(j.p[0]) })}</button><p>${esc(j.t)}${j.p.length > 1 ? ` <span>${j.p.length} photos</span>` : ''}</p></li>`).join(''))(rows(c.projects.length))}</ul>
+    <ul class="jobs">${((wall) => c.projects.map((j, i) => `<li data-k="${j.k}" class="${wall[i]}" data-in><button type="button" data-job="${i}" aria-label="${esc(j.t)}, ${j.p.length} photo${j.p.length > 1 ? 's' : ''}, open">${pic(j.p[0], '', '(min-width:900px) 56vw, 92vw', { ih: shape(j.p[0]) })}</button><p>${esc(j.t)}${j.p.length > 1 ? ` <span>${j.p.length} photos</span>` : ''}</p></li>`).join(''))(rows(c.projects.length))}</ul>
   </div>
 </section>
 
 <section class="deck" id="deck" aria-labelledby="deck-h">
   <div class="wrap">
-    <div class="intro"><h2 id="deck-h" data-in>Sketch your deck</h2><p class="big" data-in>Set the size, turn it around, then send it with your quote request.</p></div>
+    <div class="intro"><h2 class="rise" id="deck-h" data-in>${rise('Sketch your deck')}</h2><p class="big" data-in>Set the size, turn it around, then send it with your quote request.</p></div>
     <div class="view">
       <img class="stand" src="${media('deck.webp')}" alt="" width="1200" height="900" loading="lazy">
       <canvas tabindex="0" role="img" aria-label="3D drawing of your deck. Use the arrow keys to turn it."></canvas>
@@ -174,22 +176,22 @@ ${promises}
 
 <section class="services" id="services" aria-labelledby="serv-h">
   <div class="wrap">
-    <h2 id="serv-h" data-in>What we take on</h2>
-    ${Object.entries(c.services).map(([n, l]) => `<div class="col" data-in><h3>${n}</h3><ul>${l.map(([t, d]) => `<li><a href="#quote" data-service="${esc(t)}"><strong>${esc(t)}</strong><span>${esc(d)}</span></a></li>`).join('')}</ul></div>`).join('')}
+    <h2 class="rise" id="serv-h" data-in>${rise('What we take on')}</h2>
+    ${Object.entries(c.services).map(([n, l]) => `<div class="col" data-in><h3 class="ruled">${n}</h3><ul>${l.map(([t, d], i) => `<li class="ruled" style="--i:${i + 1}"><a href="#quote" data-service="${esc(t)}"><strong>${esc(t)}</strong><span>${esc(d)}</span></a></li>`).join('')}</ul></div>`).join('')}
     <p class="big">Don’t see your project? Ask. There’s a good chance we can help.</p>
   </div>
 </section>
 
 <section class="quote" id="quote" aria-labelledby="quote-h">
-  <picture aria-hidden="true"><source media="(min-aspect-ratio: 1/1)" srcset="${media('still-0-w.webp')}"><img src="${media('still-0-t.webp')}" alt="" width="1350" height="1800" loading="lazy"></picture>
   <div class="wrap">
     <div class="intro">
-      <h2 class="side" id="quote-h" data-in>Tell us what you want built</h2>
+      <h2 class="side rise" id="quote-h" data-in>${rise('Tell us what', 'you want built')}</h2>
       <p class="big" data-in>A few lines is plenty. Rough sizes and what’s bothering you now are the most useful parts.</p>
       ${c.phone ? `<p class="reach"><a href="tel:${tel(c.phone)}">${esc(c.phone)}</a></p>` : ''}
       ${c.email ? `<p class="reach"><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></p>` : ''}
       <p>Working across ${esc(area)}.</p>
     </div>
+    <figure class="house" aria-hidden="true"><div class="pane"><img class="first" src="${media('still-1-w.webp')}" alt="" width="2400" height="1350" loading="lazy"><canvas></canvas><img class="sharp" alt=""><div class="photo">${pic('p08', '', '(min-width:900px) 40vw, 100vw')}</div></div><figcaption></figcaption></figure>
     <form id="ask" novalidate data-endpoint="${pv ? '' : esc(c.quoteEndpoint)}">
       <fieldset class="chips"><legend>What’s it about?</legend>${Object.values(c.services).flat().map(([t], i) => `<label><input type="checkbox" id="s${i}" name="service" value="${esc(t)}"><span>${esc(t)}</span></label>`).join('')}</fieldset>
       <div class="sketch" hidden><p></p><button type="button">Remove</button></div>

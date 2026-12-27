@@ -1,5 +1,5 @@
 // npm test            runs the groups side by side, then the smoothness check by itself
-// node tests/run.mjs page | sizes | film | smooth | off | launch | mail | access    runs one
+// node tests/run.mjs page | sizes | film | motion | house | photos | smooth | off | launch | mail | access    runs one
 import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -100,7 +100,84 @@ const groups = {
       // the timeline travels, the skip link jumps over the film
       if (!phone) { await p.click('.steps button:nth-of-type(3)'); await p.waitForFunction(() => Math.abs(__film.p - 3) < 0.001, null, { timeout: 15000 }); is(await p.getAttribute('.steps button:nth-of-type(3)', 'aria-current'), 'step', `${w}: timeline marks the chapter`); }
       await p.click('.line .quiet'); await p.waitForTimeout(900); const y = (await at('#about'))[1]; ok(y > -4 && y < 90, `${w}: skip goes to about (${y})`);
+      const clear = () => p.evaluate(() => document.querySelector('.bar').classList.contains('clear')), leave = (k) => p.evaluate((k) => scrollTo(0, document.querySelector('.film').offsetHeight - innerHeight * k), k); await leave(1); await p.waitForTimeout(250); ok(await clear(), `${w}: the bar is see-through over the film`); await leave(0.7); await p.waitForTimeout(250); ok(!(await clear()), `${w}: and solid before the film's words reach it`);
       is(said.length, 0, `${w}: no errors: ` + said.slice(0, 3)); await end();
+    })); s.close();
+  },
+
+  // the parts that make the film move without steps: drawing between pictures, even pace, coming to rest, weak and lost graphics
+  async motion() {
+    const { pacing } = await import('../src/player.js'), { MOVES } = await import('../src/filmdata.js');
+    for (const s of ['wide', 'tall']) {
+      const film = (p) => (p < 5 ? p * 20 : 100 + 20 * Math.min(1, (p - 5) / 0.68)), P = pacing(s, film, 6, { calm: 0.33, rest: 1.35, first: 0.5, width: 0.11 }), v = [];
+      for (let i = 0; i < 1000; i++) { const f = film(P.at(i / 1000)); v.push((film(P.at((i + 1) / 1000)) - f) * MOVES[s].pace[Math.min(119, Math.floor(f))]); } v.sort((a, b) => a - b);
+      ok(v[999] < 2.6 * v[500], `${s}: steady scrolling gives steady movement (top speed is ${(v[999] / v[500]).toFixed(1)} times the middle)`); ok(v[0] >= 0, `${s}: never runs backwards`); for (const i of [0, 1, 2.5, 4, 6]) ok(Math.abs(P.at(P.of(i)) - i) < 0.002, `${s}: chapter ${i} is where the timeline says`);
+    }
+    const s = await serve(root + 'dist'), W = { w: 1280, h: 720 }, roll = (p, a, b, ms) => p.evaluate(([a, b, ms]) => new Promise((k) => { const A = __film.spot(a), B = __film.spot(b), t0 = performance.now(), g = (t) => { const q = Math.min(1, Math.max(0, (t - t0) / ms)); scrollTo(0, A + (B - A) * q); if (q < 1) requestAnimationFrame(g); else k(); }; requestAnimationFrame(g); }), [a, b, ms]);
+    await Promise.all([
+      (async () => { // only every 4th picture arrives: the ones in between must still come out right
+        const { p, said, end } = await open(s, { ...W, path: 'blank.txt', args: GL, watch: false }); await p.route(/film\/w(\d+)\.webp$/, (r) => (/w(\d+)\.webp$/.exec(r.request().url())[1] % 4 ? r.abort() : r.continue()));
+        await p.goto(s.url + '?lab&chip=hold'); await p.waitForSelector('canvas.on'); is(await p.evaluate(() => __film.play.kind), 'chip', 'the graphics chip draws the film'); await p.waitForFunction(() => __film.play.got >= 31, null, { timeout: 20000 });
+        const r = [];
+        for (const n of [30, 54, 70, 90]) {
+          await p.evaluate((n) => scrollTo(0, __film.spot(n / 20)), n); await p.waitForFunction((n) => Math.abs(__film.f - n) < 0.01 && __film.play.drawn.startsWith(`${Math.floor(n / 4) * 4}/${Math.floor(n / 4) * 4 + 4}/`), n, { timeout: 15000 });
+          r.push(await p.evaluate(async (n) => {
+            const pic = async (k) => { const m = new Image(); m.src = `media/film/w${String(k).padStart(3, '0')}.webp?real`; await m.decode(); return m; }, data = (d) => { const c = Object.assign(document.createElement('canvas'), { width: 560, height: 315 }), g = c.getContext('2d'); d(g); return g.getImageData(0, 0, 560, 315).data; };
+            const a = Math.floor(n / 4) * 4, [A, B, T] = await Promise.all([pic(a), pic(a + 4), pic(n)]), drawn = data((g) => { __film.play.again(); __film.play.show(n); g.drawImage(document.querySelector('.screen canvas'), 0, 0, 560, 315); }), truth = data((g) => g.drawImage(T, 0, 0, 560, 315)), fade = data((g) => { g.drawImage(A, 0, 0, 560, 315); g.globalAlpha = (n - a) / 4; g.drawImage(B, 0, 0, 560, 315); });
+            const off = (x) => { let e = 0; for (let i = 0; i < x.length; i += 4) e += (x[i] - truth[i]) ** 2 + (x[i + 1] - truth[i + 1]) ** 2 + (x[i + 2] - truth[i + 2]) ** 2; return Math.sqrt(e / (x.length * 0.75)); }; return [off(drawn), off(fade)];
+          }, n));
+        }
+        ok(r.every(([a, b]) => a < b * 0.62), `pictures worked out between others are close to the real ones (off by ${r.map((x) => x[0].toFixed(1))}, a fade is off by ${r.map((x) => x[1].toFixed(1))})`); await end();
+      })(),
+      (async () => { // stop just short of a chapter
+        const { p, said, end } = await open(s, { ...W, path: '?lab', args: [] }); await p.waitForSelector('canvas.on'); is(await p.evaluate(() => __film.play.kind), 'paper', 'without a real graphics chip plain pictures are used'); await p.waitForTimeout(500);
+        await p.evaluate(() => { window.P = []; const f = () => { P.push(__film.p); requestAnimationFrame(f); }; f(); }); await roll(p, 0, 1.86, 1300); await p.waitForFunction(() => __film.p === 2 && __film.sharp, null, { timeout: 9000 }).catch(() => ok(false, 'the film glides on to the chapter')); await roll(p, 1.86, 2.5, 700); await p.waitForTimeout(500);
+        const [back, end2] = await p.evaluate(() => [Math.max(...P.slice(1).map((x, i) => P[i] - x)), __film.p]); ok(back < 0.001, `and never steps back (${back.toFixed(4)})`); ok(Math.abs(end2 - 2.5) < 0.02, `then follows the scroll again (${end2.toFixed(2)})`);
+        await roll(p, 2.5, 2.1, 500); await p.waitForFunction(() => __film.p === 2, null, { timeout: 9000 }).catch(() => ok(false, 'the same going up')); is(said.length, 0, 'no errors: ' + said); await end();
+      })(),
+      (async () => { // a graphics chip that is too slow, and one that gives up
+        const { p, said, end } = await open(s, { ...W, path: '?lab&chip=hold', args: GL }); await p.waitForSelector('canvas.on'); await p.waitForTimeout(400); await p.evaluate(() => { for (let i = 0; i < 30; i++) __film.play.took(0.08); }); is(await p.evaluate(() => __film.play.kind), 'chip', 'held for the tests');
+        await p.evaluate(() => document.querySelector('.screen canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); await p.waitForFunction(() => __film.play.kind === 'paper', null, { timeout: 5000 }).catch(() => ok(false, 'a lost chip is replaced')); await p.waitForSelector('.screen canvas.on'); await roll(p, 0, 1, 700); await p.waitForFunction(() => __film.p === 1 && __film.sharp, null, { timeout: 9000 }).catch(() => ok(false, 'the film goes on after losing the chip'));
+        await p.goto(s.url + '?lab&chip=guard'); await p.waitForSelector('canvas.on'); await p.evaluate(() => { for (let i = 0; i < 11; i++) __film.play.took(0.08); }); is(await p.evaluate(() => document.querySelector('.screen canvas').width + __film.play.kind), '1120chip', 'a slow chip first draws smaller'); await p.evaluate(() => { for (let i = 0; i < 11; i++) __film.play.took(0.08); }); is(await p.evaluate(() => __film.play.kind), 'paper', 'and is then left out'); await p.waitForSelector('.screen canvas.on'); ok(true); is(said.length, 0, 'no errors: ' + said); await end();
+      })(),
+    ]); s.close();
+  },
+
+  // the house next to the quote form
+  async house() {
+    const s = await serve(root + 'dist'), fill = [['#q-msg', 'A 16 by 12 deck off the kitchen.'], ['#q-name', 'Test Person'], ['#q-place', '80202'], ['#q-phone', '303 555 0100']];
+    await Promise.all([[1280, 800, 'paper'], [390, 844, 'chip'], [390, 844, 'still'], [320, 568, 'paper']].map(async ([w, h, kind]) => {
+      const phone = w < 500, tag = `${w} ${kind}`, still = kind === 'still', { p, said, end } = await open(s, { w, h, path: '?lab' + (kind === 'chip' ? '&chip=hold' : ''), args: kind === 'chip' ? GL : [], isMobile: phone, hasTouch: phone, ...(still && { reducedMotion: 'reduce' }) });
+      const says = () => p.textContent('.house figcaption'), rest = async (n) => { if (still) { is(await p.getAttribute('.house .first', 'src'), `media/still-${n + 1}-w.webp`, `${tag}: picture ${n}`); return; } await p.waitForFunction((n) => __house.f === (n + 1) * 20 && document.querySelector('.house .sharp.on')?.src.includes(`still-${n + 1}-w`), n, { timeout: 12000 }).catch(async () => ok(false, `${tag}: layer ${n} is on (${await p.evaluate(() => [__house.layer, __house.f, __house.play?.held, document.querySelector('.house .sharp').src])})`)); };
+      await p.evaluate(() => document.querySelector('.house').scrollIntoView({ block: 'center' })); await p.waitForTimeout(300); await rest(0); is(await says(), 'Fill this in and the house goes up.', `${tag}: says what it does`);
+      await p.fill('#q-msg', 'a'); is(await p.evaluate(() => __house.layer), 0, `${tag}: an answer that is too short adds nothing`);
+      for (const [i, [q, v]] of fill.entries()) {
+        await p.locator(q).tap?.().catch(() => 0); await p.locator(q).focus(); const [a, b] = await p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(), k = document.querySelector('.house').getBoundingClientRect(), side = r.left > k.right; return [r.top - (side ? 60 : Math.max(60, k.top < r.top ? k.bottom : 60)), innerHeight - r.top]; }, q);
+        ok(a > -1 && b > 0, `${tag}: ${q} is in sight while typing (${a | 0}, ${b | 0})`); await p.fill(q, v); is(await p.evaluate(() => __house.layer), i + 1, `${tag}: ${q} adds a layer`);
+      }
+      await p.evaluate(() => document.querySelector('.house').scrollIntoView({ block: 'center' })); await rest(4); is(await says(), 'Siding up. Ready to send.', `${tag}: complete`); await p.fill('#q-place', ''); is(await p.evaluate(() => __house.layer), 3, `${tag}: a missing answer takes one off`); await p.fill('#q-place', '80202');
+      await p.click('#ask [type=submit]'); await p.waitForTimeout(1500); is(await p.evaluate(() => getComputedStyle(document.querySelector('.house .photo')).opacity), '1', `${tag}: sending shows the real building`); ok((await p.textContent('.said')).startsWith('Preview only: nothing was sent'), `${tag}: and says nothing was sent`); is(await p.getAttribute('.house', 'aria-hidden'), 'true', `${tag}: screen readers are not bothered with it`);
+      is(said.length, 0, `${tag}: no errors: ` + said.slice(0, 3)); await end();
+    })); s.close();
+  },
+
+  // every photo on the page is really painted, wherever the scroll stops
+  async photos() {
+    const s = await serve(root + 'dist');
+    { // printing before anything was scrolled into sight still shows all of it
+      const { p, end } = await open(s, { args: [] }); await p.waitForSelector('.moves'); await p.emulateMedia({ media: 'print' });
+      const hidden = await p.evaluate(() => [...document.querySelectorAll('main h2 b, main p, main li > *, main dd, .us, .ride, .jobs button')].filter((e) => !e.closest('.film, .deck, dialog')).filter((e) => { for (let x = e; x && x.tagName !== 'MAIN'; x = x.parentElement) { const c = getComputedStyle(x); if (c.display === 'none') return false; if (+c.opacity < 1 || (c.transform !== 'none' && c.transform !== 'matrix(1, 0, 0, 1, 0, 0)')) return true; } const k = getComputedStyle(e, '::after'); return e.matches('.unveil, .jobs button') && k.content !== 'none' && k.display !== 'none'; }).map((e) => e.tagName + ' ' + e.className + ' ' + e.textContent.trim().slice(0, 24)));
+      is(hidden.slice(0, 4).join(), '', 'print: nothing stays hidden'); await end();
+    }
+    await Promise.all([[1440, 900, 520], [390, 844, 560]].map(async ([w, h, step]) => {
+      const { p, end } = await open(s, { w, h, path: '?lab', isMobile: w < 500, hasTouch: w < 500, args: [] }); let seen = 0; const blank = new Set();
+      const [y0, y1] = await p.evaluate(() => [document.querySelector('.about').getBoundingClientRect().top + scrollY - 200, document.querySelector('.jobs').getBoundingClientRect().bottom + scrollY]);
+      for (let y = y0; y < y1; y += step) {
+        await p.evaluate((y) => scrollTo(0, y), y); await p.waitForTimeout(1750); const shot = (await p.screenshot()).toString('base64');
+        for (const [n, v] of await p.evaluate(async (d) => { const m = new Image(); m.src = 'data:image/png;base64,' + d; await m.decode(); const c = Object.assign(document.createElement('canvas'), { width: innerWidth, height: innerHeight }), g = c.getContext('2d'); g.drawImage(m, 0, 0, innerWidth, innerHeight); return [...document.querySelectorAll('.jobs button, .us, .ride')].map((e) => { const r = e.getBoundingClientRect(), t = Math.max(90, r.top + 10), k = Math.min(innerHeight, r.bottom) - t; if (k < 60) return null; const a = g.getImageData(Math.max(0, r.left + 10), t, r.width - 20, k).data; let most = 0; for (let c = 0; c < 3; c++) { let lo = 255, hi = 0; for (let i = c; i < a.length; i += 404) { lo = Math.min(lo, a[i]); hi = Math.max(hi, a[i]); } most = Math.max(most, hi - lo); } return [e.querySelector('img').currentSrc.split('/').pop(), most]; }).filter(Boolean); }, shot)) { // an empty frame is one even colour, even the darkest photo is not
+          seen++; if (v < 4) blank.add(n); }
+      }
+      ok(seen > 15, `${w}: photos looked at (${seen})`); is([...blank].join(), '', `${w}: no blank photos`); await end();
     })); s.close();
   },
 
