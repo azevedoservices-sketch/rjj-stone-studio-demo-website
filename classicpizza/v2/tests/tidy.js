@@ -24,6 +24,12 @@ const U = "file://" + path.resolve(process.argv[2] || ROOT + "/v2/site") + "/ind
     for (let y = 0; y < H - h; y += Math.round(h * 0.45)) {
       await p.evaluate(y => scrollTo({ top: y, behavior: "instant" }), y);
       await p.waitForTimeout(750);
+      // on a busy machine a fade takes longer: up to 3 seconds for it to finish
+      await p
+        .waitForFunction(() => !document.getAnimations().some(a => a.effect.target.classList.contains("rise")), null, {
+          timeout: 3000,
+        })
+        .catch(() => {});
       for (const x of await p.evaluate(() => {
         const R = [],
           V = r => r.width > 1 && r.bottom > 72 && r.top < innerHeight,

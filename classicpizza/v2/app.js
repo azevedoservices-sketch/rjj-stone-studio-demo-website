@@ -129,12 +129,15 @@
   const pictures = {},
     spread = ms => ms * (0.7 + 0.6 * Math.random());
   let pictureVersion = 0;
+  function drop(e) {
+    e.onload = e.onerror = null;
+    e.removeAttribute("src");
+  }
   function loadPicture(i) {
     const e = new Image(),
       bad = () => {
         clearTimeout(i.t);
-        e.onload = e.onerror = null;
-        e.removeAttribute("src");
+        drop(e);
         i.k++;
         i.t = i.k < 9 && setTimeout(() => loadPicture(i), spread(Math.min(30000, 500 * 2 ** i.k)));
       };
@@ -148,6 +151,7 @@
       L.forEach(f => f());
     };
     e.onerror = bad;
+    i.asked = e;
     i.t = setTimeout(bad, 9000 + 4000 * i.k);
     e.src = "media/" + i.n;
   }
@@ -161,6 +165,12 @@
     cb && i.cbs.add(cb);
     return null;
   }
+  // while the opening film is loading, the other pictures wait their turn
+  const begin = f => {
+    const t0 = Date.now(),
+      w = () => (window.cpi === true && !window.cpiGot && Date.now() - t0 < 26000 ? setTimeout(w, 150) : f());
+    w();
+  };
   const retryPictures = () => {
     if (!document.hidden)
       for (const n in pictures) {
@@ -168,7 +178,9 @@
         if (!i.ok && i.k) {
           clearTimeout(i.t);
           i.k = 1;
-          loadPicture(i);
+          // let go of a download that is stuck, and wait a moment, or the browser joins the new request to the old one
+          drop(i.asked);
+          i.t = setTimeout(() => loadPicture(i), 60);
         }
       }
   };
@@ -1169,12 +1181,6 @@
       );
       els.forEach(e => o.observe(e));
     };
-    // while the opening film is loading, the pictures further down wait their turn
-    const begin = f => {
-      const t0 = Date.now(),
-        w = () => (window.cpi === true && !window.cpiGot && Date.now() - t0 < 26000 ? setTimeout(w, 150) : f());
-      w();
-    };
     // links inside the page scroll there without leaving "#menu" in the address, so a refresh or a shared link always starts at the top
     document.addEventListener("click", e => {
       const l = e.target.closest && e.target.closest('a[href^="#"]');
@@ -1423,8 +1429,20 @@
       hero = $("#hero"),
       grab = $("#grab"),
       hint = $("#hint");
-    const DIR = 2.62,
-      HALF = 0.4,
+    // The pizza, the bare pan, the slice and the pulled cheese are pictures made for each other (v2/render/hero). All lengths are in pizza radii.
+    const DIR = 2.62, // which way the slice goes
+      HALF = 0.4, // half the slice's angle
+      FRAME = 440 / 1024, // the pizza's radius in the picture of the whole pan, as a part of its width
+      // The other six pictures lie side by side in one file. l: how far the slice was out, m: how far along the pull the
+      // picture's middle lies, o: how much it shows to every side of that point
+      PICTURES = [
+        { m: 0.8, o: 0.86 }, // the bare pan where the slice was
+        { m: 0.8, o: 0.86 }, // the slice
+        { l: 0.9, m: 0.92, o: 1 }, // torn ends of cheese
+        { l: 0.25, m: 0.8, o: 0.86 }, // the cheese, from near to far
+        { l: 0.56, m: 0.8, o: 0.86 },
+        { l: 0.9, m: 0.92, o: 1 },
+      ],
       ux = Math.cos(DIR),
       uy = Math.sin(DIR);
     let W,
@@ -1435,6 +1453,7 @@
       dpr,
       pie,
       slice,
+      cheese = null,
       vis = true,
       raf = 0,
       last = 0,
@@ -1455,37 +1474,43 @@
       },
     };
     const img = new Image();
-    const strands = [];
-    for (const s of [-1, 1])
-      for (let i = 0; i < 12; i++)
-        strands.push({
-          s,
-          a: 0.13 + (0.76 * i) / 11 + (rnd() - 0.5) * 0.03,
-          b: (rnd() - 0.5) * 0.06,
-          w: 0.055 + 0.055 * rnd(),
-          u: rnd() ** 1.3,
-          k: 1,
-          g: (rnd() - 0.35) * 0.16,
-          mx: 0,
-          my: 0,
-          vx: 0,
-          vy: 0,
-          cut: 0,
-        });
-    strands.push({ s: 0, a: 0.03, b: 0, w: 0.1, u: 0.9, k: 1, g: 0.08, mx: 0, my: 0, vx: 0, vy: 0, cut: 0 });
-    const wedge = (c, r) => {
+    // The cheese on either side of the slice lets go on its own: first one, then the other
+    // nx, ny: along this, the way from the cut edge of the pizza to the cut edge of the slice is measured
+    const strings = [1, -1].map(half => ({
+      half,
+      nx: ux + (uy * half) / Math.tan(HALF),
+      ny: uy - (ux * half) / Math.tan(HALF),
+      limit: 0,
+      cut: 0,
+    }));
+    const farthest = () => (W > 860 ? 1.05 : 0.8);
+    const wedge = c => {
       c.beginPath();
       c.moveTo(0, 0);
-      c.arc(0, 0, r, DIR - HALF, DIR + HALF);
+      c.arc(0, 0, R * 1.02, DIR - HALF, DIR + HALF);
       c.closePath();
     };
+    const wholePizza = c => {
+      const n = R / FRAME;
+      c.drawImage(photos ? photos[0] : img, -n / 2, -n / 2, n, n);
+    };
+    // A smaller picture of the whole pizza is part of the page. The large one and the cheese follow once the opening film has arrived.
+    let photos = null;
+    async function fetchPhotos() {
+      const both = ["hero.webp", "pull.webp"].map(n => getPicture(n, fetchPhotos));
+      if (photos || !both.every(Boolean)) return;
+      await Promise.all(both.map(i => i.decode && i.decode().catch(() => {})));
+      photos = both;
+      prep();
+    }
+    begin(fetchPhotos);
     function prep() {
       const w = hero.clientWidth,
         h = hero.clientHeight;
       if (!w || !img.complete) return;
       W = w;
       H = h;
-      dpr = Math.min(devicePixelRatio || 1, 2);
+      dpr = Math.min(devicePixelRatio || 1, W > 860 ? 2 : 3);
       cv.width = W * dpr;
       cv.height = H * dpr;
       if (W > 860) {
@@ -1497,243 +1522,184 @@
         cx = W * 0.62;
         cy = H - R - 46;
       }
-      for (const q of strands) q.k = 0.4 + (W > 860 ? 0.56 : 0.34) * q.u;
-      const mk = f => {
-          const c = document.createElement("canvas"),
-            n = R * 2.5;
-          c.width = c.height = n * dpr;
-          const k = c.getContext("2d");
-          k.scale(dpr, dpr);
-          k.translate(n / 2, n / 2);
-          f(k);
-          return c;
-        },
-        th = R * 0.035;
-      pie = mk(k => {
+      strings[0].limit = farthest() * 0.88;
+      strings[1].limit = farthest() * 0.95;
+      // a small drawing of its own: x, y is its middle and o its half width, seen from the middle of the pizza
+      const layer = (x, y, o, paint) => {
+        const c = document.createElement("canvas"),
+          k = c.getContext("2d");
+        c.width = c.height = Math.ceil(2 * o * dpr);
+        k.scale(dpr, dpr);
+        k.translate(o - x, o - y);
+        paint(k);
+        return { c, x: x - o, y: y - o, n: c.width / dpr };
+      };
+      const sheet = photos && photos[1],
+        z = sheet && sheet.naturalWidth / 3,
+        piece = (k, i) => {
+          const { m, o } = PICTURES[i];
+          k.drawImage(
+            sheet,
+            (i % 3) * z,
+            i < 3 ? 0 : z,
+            z,
+            z,
+            (ux * m - o) * R,
+            (uy * m - o) * R,
+            2 * o * R,
+            2 * o * R,
+          );
+        };
+      pie = layer(0, 0, R * 1.25, k => {
         k.save();
-        k.shadowColor = "#0008";
+        k.shadowColor = "#0009";
         k.shadowBlur = R * 0.12 * dpr;
         k.shadowOffsetY = R * 0.07 * dpr;
         k.fillStyle = "#1d1a19";
         k.beginPath();
-        k.arc(0, 0, R * 1.1, 0, 7);
+        k.arc(0, 0, R * 1.09, 0, 7);
         k.fill();
         k.restore();
-        const g = k.createLinearGradient(-R, -R, R, R);
-        g.addColorStop(0, "#d6d0cb");
-        g.addColorStop(0.5, "#5a5451");
-        g.addColorStop(1, "#a39c97");
-        k.strokeStyle = g;
-        k.lineWidth = R * 0.036;
+        k.save();
         k.beginPath();
-        k.arc(0, 0, R * 1.085, 0, 7);
-        k.stroke();
-        const s = k.createRadialGradient(-R * 0.4, R * 0.2, 0, 0, 0, R);
-        s.addColorStop(0, "#4a413c");
-        s.addColorStop(1, "#211d1b");
-        k.fillStyle = s;
-        k.beginPath();
-        k.arc(0, 0, R * 1.03, 0, 7);
-        k.fill();
-        k.fillStyle = "#e8b25c33";
-        for (let i = 0; i < 40; i++) {
-          const a = DIR + (rnd() - 0.5) * 0.7,
-            r = R * (0.2 + 0.75 * rnd());
-          k.beginPath();
-          k.arc(r * Math.cos(a), r * Math.sin(a), 1 + rnd() * 2.4, 0, 7);
-          k.fill();
-        }
-        const rest = r => {
-          k.beginPath();
-          k.moveTo(0, 0);
-          k.arc(0, 0, r, DIR + HALF, DIR - HALF + Math.PI * 2);
-          k.closePath();
+        k.arc(0, 0, R * 1.097, 0, 7);
+        k.clip();
+        wholePizza(k);
+        k.restore();
+        if (sheet) piece(k, 0);
+      });
+      cheese = null;
+      if (sheet) {
+        slice = layer(ux * R * 0.55, uy * R * 0.55, R * 0.8, k => {
+          k.shadowColor = "#000a";
+          k.shadowBlur = R * 0.09 * dpr;
+          k.shadowOffsetX = R * 0.03 * dpr;
+          k.shadowOffsetY = R * 0.07 * dpr;
+          piece(k, 1);
+        });
+        // end: only what hangs from the pizza (0) or from the slice (1), fading out towards the other side
+        const strung = (i, end) => {
+          const { l, m, o } = PICTURES[i];
+          return {
+            l,
+            ...layer(ux * m * R, uy * m * R, o * R, k => {
+              piece(k, i);
+              if (end == null) return;
+              k.globalCompositeOperation = "destination-in";
+              const fade = document.createElement("canvas"),
+                q = fade.getContext("2d");
+              fade.width = fade.height = k.canvas.width;
+              q.setTransform(k.getTransform());
+              for (const { half, nx, ny } of strings) {
+                const s = (l * R) / (nx * nx + ny * ny),
+                  g = q.createLinearGradient(...[0.35, 0.65].flatMap(t => [nx * s * t, ny * s * t]));
+                g.addColorStop(end ? 0 : 1, "#0000");
+                g.addColorStop(end ? 1 : 0, "#000");
+                q.save();
+                sideOf(q, half);
+                q.fillStyle = g;
+                q.fillRect(-3 * R, -3 * R, 6 * R, 6 * R);
+                q.restore();
+              }
+              k.setTransform(1, 0, 0, 1, 0, 0);
+              k.drawImage(fade, 0, 0);
+            }),
+          };
         };
-        k.save();
-        k.translate(0, th);
-        k.fillStyle = "#b87a35";
-        rest(R);
-        k.fill();
-        k.translate(0, -th * 0.45);
-        k.fillStyle = "#e9bd74";
-        rest(R);
-        k.fill();
-        k.restore();
-        k.save();
-        rest(R);
-        k.clip();
-        k.drawImage(img, -R, -R, 2 * R, 2 * R);
-        k.restore();
-      });
-      slice = mk(k => {
-        k.save();
-        k.shadowColor = "#000a";
-        k.shadowBlur = R * 0.1 * dpr;
-        k.shadowOffsetY = R * 0.09 * dpr;
-        k.translate(0, th);
-        k.fillStyle = "#b87a35";
-        wedge(k, R);
-        k.fill();
-        k.restore();
-        k.save();
-        k.translate(0, th * 0.55);
-        k.fillStyle = "#e9bd74";
-        wedge(k, R);
-        k.fill();
-        k.restore();
-        k.save();
-        wedge(k, R);
-        k.clip();
-        k.drawImage(img, -R, -R, 2 * R, 2 * R);
-        k.restore();
-      });
+        cheese = {
+          whole: [3, 4, 5].map(i => strung(i)),
+          ends: [strung(5, 0), strung(5, 1)],
+          torn: [strung(2, 0), strung(2, 1)],
+        };
+      }
       place();
       draw();
       kick();
     }
+    // keeps to one side of the middle of the slice: half is 1 or -1
+    function sideOf(c, half) {
+      const f = R * 3,
+        e = 0.7 / dpr,
+        vx = -uy * half,
+        vy = ux * half;
+      c.beginPath();
+      c.moveTo(-ux * f - vx * e, -uy * f - vy * e);
+      c.lineTo(ux * f - vx * e, uy * f - vy * e);
+      c.lineTo(ux * f + vx * f, uy * f + vy * f);
+      c.lineTo(-ux * f + vx * f, -uy * f + vy * f);
+      c.clip();
+    }
     function place() {
-      const d = R * L,
+      const d = cheese ? R * L : 0,
         mx = cx + ux * (R * 0.62 + d),
         my = cy + uy * (R * 0.62 + d) + side * R,
-        z = R * 0.72;
-      grab.style.cssText = `left:${mx - z / 2}px;top:${my - z / 2}px;width:${z}px;height:${z}px`;
-      hint.style.left = Math.max(76, cx + ux * (R * 1.0 + d)) + "px";
+        z = R * 0.72,
+        half = hint.offsetWidth / 2;
+      // nothing to pull until the pictures of the slice and the cheese are here
+      hint.style.visibility = cheese ? "" : "hidden";
+      grab.style.cssText = `left:${mx - z / 2}px;top:${my - z / 2}px;width:${z}px;height:${z}px;visibility:${cheese ? "visible" : "hidden"}`;
+      hint.style.left = Math.max(half + 10, cx + ux * (R * 1.0 + d)) + "px";
       hint.style.top = Math.min(H - 44, cy + uy * (R * 1.0 + d) + side * R + R * 0.24) + "px";
     }
-    // Every strand is an outline that flares softly into both cut edges, so neighbours melt together.
-    function shape(q, ox, oy, rot) {
-      const an = DIR + q.s * HALF,
-        cA = Math.cos(an),
-        sA = Math.sin(an),
-        bs = Math.max(0.02, q.a + q.b * Math.min(1, L * 3)),
-        c = Math.cos(rot),
-        s = Math.sin(rot),
-        px = bs * R * cA,
-        py = bs * R * sA;
-      const ax = q.a * R * cA,
-        ay = q.a * R * sA,
-        bx = px * c - py * s + ox,
-        by = px * s + py * c + oy,
-        dx = bx - ax,
-        dy = by - ay,
-        len = Math.hypot(dx, dy) || 1,
-        l = len / R;
-      // flares run along the cut edge itself, not across the strand
-      const ex = cA,
-        ey = sA,
-        fx = cA * c - sA * s,
-        fy = cA * s + sA * c,
-        sg = -dy * ex + dx * ey < 0 ? -1 : 1,
-        nx = (-dy / len) * sg,
-        ny = (dx / len) * sg,
-        w0 = q.w * R * 1.25,
-        neck = Math.max(R * 0.007, q.w * R * 0.62 * Math.exp(-l / 0.3)),
-        lam = Math.min(len * 0.3, R * 0.05),
-        N = 22;
-      const run = (t0, t1, cut) => {
-        const A = [],
-          C = [],
-          M = [];
-        for (let i = 0; i <= N; i++) {
-          const u = i / N,
-            t = t0 + (t1 - t0) * u,
-            b = 4 * t * (1 - t),
-            X = ax + dx * t + q.mx * b,
-            Y = ay + dy * t + q.my * b,
-            d0 = t * len,
-            d1 = (1 - t) * len,
-            f0 = Math.exp(-d0 / lam),
-            f1 = Math.exp(-d1 / lam);
-          let w = neck / 2;
-          if (cut) w *= u > 0.8 ? 1 + 1.5 * Math.sin(((u - 0.8) / 0.2) * Math.PI) : 1;
-          if (cut && u > 0.94) w *= Math.sqrt(Math.max(0, (1 - u) / 0.06));
-          const vx = nx * w + (ex * f0 + fx * f1) * w0,
-            vy = ny * w + (ey * f0 + fy * f1) * w0;
-          A.push([X + vx, Y + vy]);
-          C.unshift([X - vx, Y - vy]);
-          M.push([X, Y, w]);
-        }
-        return { p: A.concat(C), m: M };
-      };
-      if (!q.cut) return [run(0, 1, 0)];
-      const r = 0.44 * (1 - q.cut) ** 1.5 + Math.min(0.16, (0.05 * R) / len);
-      return [run(0, r, 1), run(1, 1 - r, 1)];
+    // Draws one side of a picture of the cheese so that both its ends stay on the cut edges when the slice is at dx, dy.
+    // Every string runs along the pull, so stretching the picture in that direction is exactly what the cheese does.
+    function stretch(p, { half, nx, ny }, dx, dy, tx, ty, alpha) {
+      if (alpha <= 0) return;
+      const mx = dx / R / p.l - ux,
+        my = dy / R / p.l - uy;
+      x.save();
+      x.globalAlpha = alpha;
+      x.transform(1 + mx * nx, my * nx, mx * ny, 1 + my * ny, tx, ty);
+      sideOf(x, half);
+      x.drawImage(p.c, p.x, p.y, p.n, p.n);
+      x.restore();
     }
-    function lip(c, s, a0) {
-      // melted edge that hangs over a cut face
-      const an = DIR + s * HALF,
-        ca = Math.cos(an),
-        sa = Math.sin(an),
-        n = 30,
-        o = [];
-      for (let i = 0; i <= n; i++) {
-        const r = (0.02 + (0.87 * i) / n) * R,
-          w =
-            R *
-            (0.012 + 0.009 * Math.sin(i * 1.7 + a0) + 0.007 * Math.sin(i * 0.63 + a0 * 3)) *
-            Math.min(1, (n - i) / 3 + 0.15);
-        o.push([r * ca - sa * w * c, r * sa + ca * w * c]);
-      }
-      for (let i = n; i >= 0; i--) {
-        const r = (0.02 + (0.87 * i) / n) * R,
-          w = R * (0.02 + 0.012 * Math.sin(i * 0.9 + a0 * 2)) * Math.min(1, (n - i) / 3 + 0.15);
-        o.push([r * ca + sa * w * c, r * sa - ca * w * c]);
-      }
-      return o;
-    }
-    const poly = (p, o) => {
-      p.forEach(([a, b], i) => (i ? x.lineTo(a, b + o) : x.moveTo(a, b + o)));
-      x.closePath();
+    const ease = (a, b, v) => {
+      const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+      return t * t * (3 - 2 * t);
     };
     function draw() {
       if (!pie) return;
-      const n = R * 2.5,
-        ox = ux * R * L,
-        oy = uy * R * L + side * R,
-        rot = side * 0.35 - L * 0.05;
+      const ox = ux * R * L,
+        oy = uy * R * L + side * R;
       x.setTransform(dpr, 0, 0, dpr, 0, 0);
       x.clearRect(0, 0, W, H);
       x.save();
       x.translate(cx, cy);
-      x.drawImage(pie, -n / 2, -n / 2, n, n);
-      x.save();
-      x.translate(ox, oy);
-      x.rotate(rot);
-      x.drawImage(slice, -n / 2, -n / 2, n, n);
-      x.restore();
-      if (L > 0.006) {
-        const all = strands.flatMap(q => shape(q, ox, oy, rot)),
-          k = Math.min(1, L * 8),
-          c = Math.cos(rot),
-          s = Math.sin(rot),
-          lips = [
-            lip(k, -1, 1),
-            lip(-k, 1, 2),
-            ...[lip(-k, -1, 4), lip(k, 1, 5)].map(p => p.map(([a, b]) => [a * c - b * s + ox, a * s + b * c + oy])),
-          ];
-        const paint = (o, f) => {
-          x.fillStyle = f;
-          for (const p of lips.concat(all.map(z => z.p))) {
-            x.beginPath();
-            poly(p, o);
-            x.fill();
+      x.drawImage(pie.c, pie.x, pie.y, pie.n, pie.n);
+      if (cheese) {
+        x.drawImage(slice.c, slice.x + ox, slice.y + oy, slice.n, slice.n);
+        const show = ease(0.01, 0.06, L),
+          mid = ease(0.37, 0.42, L),
+          far = ease(0.71, 0.77, L),
+          // the three pictures of the cheese melt into one another
+          seen = [2 * (1 - mid), Math.min(2 * mid, 2 * (1 - far)), 2 * far].map(a => show * Math.min(1, a));
+        for (const q of strings) {
+          if (!q.cut) {
+            cheese.whole.forEach((p, i) => stretch(p, q, ox, oy, 0, 0, seen[i]));
+            continue;
           }
-        };
-        paint(R * 0.032, "#2a0c0030");
-        paint(R * 0.02, "#2a0c0038");
-        paint(R * 0.009, "#c98a35");
-        const g = x.createLinearGradient(0, -R * 0.2, 0, R * 0.9);
-        g.addColorStop(0, "#fbe6ae");
-        g.addColorStop(0.5, "#f7d98f");
-        g.addColorStop(1, "#f0c56b");
-        paint(0, g);
-        x.lineCap = x.lineJoin = "round";
-        for (const z of all) {
-          x.beginPath();
-          z.m.forEach(([a, b, w], i) => (i ? x.lineTo(a, b - w * 0.35) : x.moveTo(a, b - w * 0.35)));
-          x.strokeStyle = "#fffaeacc";
-          x.lineWidth = Math.max(0.9, z.m[11][2] * 0.45);
-          x.stroke();
+          // it snaps: both ends spring back, and what is left hangs from the cut edges
+          const left = 1 - 0.75 * (1 - (1 - q.cut) ** 3),
+            [a, b] = cheese.ends,
+            gone = 1 - ease(0.25, 0.7, q.cut);
+          stretch(a, q, ox * left, oy * left, 0, 0, gone);
+          stretch(b, q, ox * left, oy * left, ox * (1 - left), oy * (1 - left), gone);
+          const [c, d] = cheese.torn,
+            k = c.l * Math.min(1, L / 0.5) * R,
+            hang = show * ease(0.1, 0.55, q.cut);
+          stretch(c, q, ux * k, uy * k, 0, 0, hang);
+          stretch(d, q, ux * k, uy * k, ox - ux * k, oy - uy * k, hang);
+        }
+        // home again: the cuts close
+        if (L < 0.03) {
+          x.globalAlpha = 1 - L / 0.03;
+          x.save();
+          wedge(x);
+          x.clip();
+          wholePizza(x);
+          x.restore();
+          x.globalAlpha = 1;
         }
       }
       x.restore();
@@ -1790,25 +1756,19 @@
         L += (drag.l - L) * Math.min(1, dt * 22);
         side += (drag.s - side) * Math.min(1, dt * 18);
       } else {
-        const g = goal + Math.sin(now / 1300) * 0.012;
+        const g = cheese ? goal + Math.sin(now / 1300) * 0.012 : 0;
         V += ((g - L) * 26 - V * 7.5) * dt;
         L += V * dt;
         sideV += (-side * 60 - sideV * 8) * dt;
         side += sideV * dt;
       }
       L = Math.max(0, L);
-      for (const q of strands) {
+      for (const q of strings) {
         const l = Math.hypot(L, side);
-        if (!q.cut && l > q.k) q.cut = 0.001;
+        if (!q.cut && l > q.limit) q.cut = 0.001;
         if (q.cut) q.cut = l < 0.05 ? 0 : Math.min(1, q.cut + dt * 3.2);
-        const tx = 0,
-          ty = q.g * l * R + l * l * R * 0.05;
-        q.vx += ((tx - q.mx) * 90 - q.vx * 5 - V * R * 2.2 * q.g) * dt;
-        q.vy += ((ty - q.my) * 90 - q.vy * 5 + V * R * 1.6 * q.g) * dt;
-        q.mx += q.vx * dt;
-        q.my += q.vy * dt;
       }
-      if (!won && strands.every(q => q.cut)) {
+      if (!won && strings.every(q => q.cut)) {
         won = true;
         hint.textContent = t("won");
         hint.dataset.t = "won";
@@ -1822,11 +1782,7 @@
       if (!raf && vis && !still.matches && pie && !document.hidden) raf = requestAnimationFrame(step);
     }
     function settle() {
-      for (const q of strands) {
-        q.cut = L > q.k ? 1 : 0;
-        q.mx = 0;
-        q.my = q.g * L * R;
-      }
+      for (const q of strings) q.cut = L > q.limit ? 1 : 0;
       place();
       draw();
     }
@@ -1839,7 +1795,7 @@
       const dx = (e.clientX - drag.x) / R,
         dy = (e.clientY - drag.y) / R,
         p = dx * ux + dy * uy,
-        max = W > 860 ? 1.05 : 0.8;
+        max = cheese ? farthest() : 0;
       drag.l = Math.max(0, Math.min(max, drag.l0 + p));
       drag.s = Math.max(-0.22, Math.min(0.22, drag.s0 + (dy - p * uy)));
       if (still.matches) {
@@ -1885,7 +1841,7 @@
     grab.addEventListener("pointercancel", end);
     grab.addEventListener("keydown", e => {
       const k = { ArrowLeft: 0.12, ArrowDown: 0.12, ArrowRight: -0.12, ArrowUp: -0.12 }[e.key];
-      if (k) goal = Math.max(0, Math.min(W > 860 ? 1.05 : 0.8, goal + k));
+      if (k) goal = Math.max(0, Math.min(farthest(), goal + k));
       else if (e.key == "Enter" || e.key == " ") goal = goal > 0.2 ? 0 : 0.56;
       else return;
       e.preventDefault();

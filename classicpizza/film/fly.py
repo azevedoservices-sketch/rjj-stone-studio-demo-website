@@ -135,6 +135,9 @@ def cam_state(t):
 def pizza_hi(old):
     RL = np.load(HERE + "relief.npy")
     n = RL.shape[0]
+    # the picture has a baked rim now: no toppings standing on it
+    g = np.linspace(-1, 1, n)
+    RL = RL * np.clip((0.91 - np.hypot(g[:, None], g[None])) / 0.05, 0, 1)
     im = bpy.data.images.load(HERE + "pizza_col.png")
     px = np.empty(n * n * 4, np.float32)
     im.pixels.foreach_get(px)

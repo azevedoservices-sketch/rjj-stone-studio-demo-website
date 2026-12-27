@@ -67,6 +67,7 @@ node v2/tests/hours.js                               # Open sign on normal days 
 node v2/tests/tidy.js                                # every screenful on 16 screens: overlaps, cut words, see-through photos
 node v2/tests/monkey.js                              # random taps in a locked-down frame
 node v2/tests/launch.js                              # v2/launch served with its security rules
+node v2/tests/pull.js                                # the cheese pull: drag, snap, keyboard, Reduce Motion, pictures that do not arrive
 node v2/tests/touch.js                               # real finger gestures: scrolling from the pizza, taps, double taps, tabs
 node v2/tests/layout.js                              # ten screens, both languages: every visible flaw found so far
 node v2/tests/wkbag.js name 393 760                  # Safari's engine: bag, builder, receipts
@@ -82,3 +83,9 @@ Put `DIST=intro/dist` in front of `cit_v2.js` or `lock_v2.js` to test the approv
 The pictures and films are already rendered, so this is only needed to change the 3D scenes. The scripts in `film/` and
 `v2/render/` need Blender's Python module and the free 3D files they name, placed in `film/3d/`. The raw frames are not kept here.
 The chef is made in this order: `chef_build.py`, `chef_dress.py`, then `hand.py export` (closes the hand round the peel).
+
+The homepage pizza and its pulled cheese (`hero.webp`, `pull.webp`, `art/hero-small.webp`) are made in `v2/render/hero/`: `pan.py` renders the
+steel pan, `make.py` turns the site's first pizza picture into a photographic one with a picture model that runs on your own computer (FLUX.2 klein
+base 4B, Apache 2.0, not included), with the restaurant's own photo as the example of the real food, and `layers.py` cuts the result into the parts the page moves.
+So this is a realistic picture of their pizza, not a photograph of it. A real photo from straight above would be better still.
+After a change, `film/prep_photo.py` puts the same pizza into the opening film, and frames 41 to 141 need rendering again (`film/fly.sh`, then `film/finish_fly.sh` and `film/finish_calm.sh`).

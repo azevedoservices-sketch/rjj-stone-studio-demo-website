@@ -127,7 +127,7 @@ def build():
         "f2": file_url(FONTS + "dm-sans-latin-wght-normal.woff2", "font/woff2"),
         "logo": file_url(PHOTOS + "logo.png", "image/png"),
         "fav": file_url(V2 + "icon/icon-96.png", "image/png"),
-        "pizza": file_url(V2 + "art/pizza2.webp", "image/webp"),
+        "pizza": file_url(V2 + "art/hero-small.webp", "image/webp"),
         "brick": file_url(V2 + "art/brick.webp", "image/webp"),
     }
     for name, value in parts.items():
