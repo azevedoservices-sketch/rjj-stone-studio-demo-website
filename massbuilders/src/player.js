@@ -4,6 +4,7 @@
 // moves smoothly when only a quarter of it has arrived. The graphics chip draws one flat picture, nothing in 3D.
 // Without a graphics chip the same pictures are shown with a short fade between them.
 import { MOVES } from './filmdata.js';
+import { FINE } from './finedata.js';
 
 export const LAST = 120, STEP = 20, LEAD = 12; // LEAD pictures come before the film: the shot that plays when the page opens
 export const SHAPES = { wide: { w: 1600, h: 900, x: 0.65, photo: [776, 82, 588, 784] }, tall: { w: 900, h: 1200, x: 0.42, photo: [0, 0, 900, 1200] } };
@@ -122,7 +123,7 @@ function paper(canvas, { w, h }) {
 // `need` is how many dots of the screen the whole picture covers, side to side. `lead` asks for the opening shot too.
 export function createPlayer(canvas, { shape, media, need = 0, reach = 8, onready, onlost, soft, plain, thin, lead }) {
   const full = SHAPES[shape], moves = MOVES[shape], size = (set) => ({ w: full.w * SETS[set].k, h: full.h * SETS[set].k, rw: full.w * REF, rh: full.h * REF, moves });
-  let set = !plain && need > full.w * REF * 1.08 ? 'fine' : 'small', art = plain ? null : chip(canvas, size(set), soft);
+  let set = !plain && FINE[shape] && need > full.w * REF * 1.08 ? 'fine' : 'small', art = plain ? null : chip(canvas, size(set), soft);
   if (!art) { if (!plain && canvas.getContext('webgl2')) { const c = canvas.cloneNode(); canvas.replaceWith(c); canvas = c; } set = 'small'; const S = size(set); canvas.width = S.w; canvas.height = S.h; art = paper(canvas, S); }
   art.fit(need || full.w * SETS[set].k);
   const books = shelf(shape, set, media), open = new Map(), opening = new Set(), queue = [];
