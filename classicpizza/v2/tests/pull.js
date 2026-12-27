@@ -92,9 +92,9 @@ async function look(p) {
 const near = (a, b, e = 8) => Math.abs(a - b) <= e,
   wait = (p, ms) => p.waitForTimeout(ms);
 /* pulls the slice to a height, and says what it looks like there before letting go */
-async function drag(p, to, ms = 900) {
-  const q = await p.evaluate(() => {
-    const b = document.getElementById("grab").getBoundingClientRect(),
+async function drag(p, to, ms = 900, by = "grab") {
+  const q = await p.evaluate(by => {
+    const b = document.getElementById(by).getBoundingClientRect(),
       a = cpHero.at();
     return {
       x: b.left + b.width / 2,
@@ -102,7 +102,7 @@ async function drag(p, to, ms = 900) {
       k: a.R / 345,
       up: (a.cy - parseFloat(document.getElementById("grab").style.top)) / (a.R / 345) - 349,
     };
-  });
+  }, by);
   await p.mouse.move(q.x, q.y);
   await p.mouse.down();
   await p.mouse.move(q.x, q.y - (to - q.up) * q.k, { steps: 8 });
@@ -144,6 +144,8 @@ const pulled = async (p, ok) => {
   ok("pushed down: it stops on top of the pizza", near(q.up, LOW, 3), q);
   q = await drag(p, 60);
   ok("pulled up: the cheese stretches", near(q.up, 60) && q.threads[1] >= 5, q);
+  q = await drag(p, 40, 900, "hint");
+  ok("the label pulls it too", near(q.up, 40) && q.threads[1] >= 5, q);
   q = await drag(p, 400, 1500);
   ok(
     "pulled all the way: it stops, everything has snapped, and it says so",
@@ -160,13 +162,20 @@ const pulled = async (p, ok) => {
   ok("let go: it hangs above the pizza, still torn off", near(q.up, 74, 14) && q.hint == "won", q);
   q = await rested(p);
   ok("a moment later it has been back for more cheese", near(q.up, 0) && q.hint == "hint" && q.threads[1] >= 5, q);
-  await p.focus("#grab");
-  await p.keyboard.press("Enter");
-  await wait(p, 2200);
-  q = await look(p);
-  ok("Enter pulls it off", q.up > 100 && q.hint == "won", q);
-  q = await rested(p);
-  ok("and it comes back", near(q.up, 0) && q.threads[1] >= 5, q);
+  const how = p.finger ? "tap" : "click";
+  for (const [say, act] of [
+    [`a ${how} on the slice`, () => p[how]("#grab", { force: true })],
+    [`a ${how} on the label`, () => p[how]("#hint", { force: true })],
+    ["a screen reader", () => p.evaluate(() => document.getElementById("grab").click())],
+    ["Enter", () => p.focus("#grab").then(() => p.keyboard.press("Enter"))],
+  ]) {
+    await act();
+    await wait(p, 2200);
+    q = await look(p);
+    ok(say + " pulls it off", q.up > 100 && q.hint == "won", q);
+    q = await rested(p);
+    ok("and it comes back", near(q.up, 0) && q.threads[1] >= 5, q);
+  }
   for (let i = 0; i < 3; i++) await p.keyboard.press("ArrowUp");
   await wait(p, 1500);
   q = await look(p);
@@ -197,6 +206,12 @@ const CASES = {
       const a = (await p.screenshot()).toString("base64");
       await wait(p, 700);
       ok("nothing on the screen moves", a == (await p.screenshot()).toString("base64"));
+      await p.click("#grab");
+      q = await look(p);
+      ok("a tap pulls it off at once", q.up == TOP && q.hint == "won" && q.threads[1] <= 4, q);
+      await p.click("#grab");
+      q = await look(p);
+      ok("a tap puts it back at once", q.up == LOW && q.hint == "hint", q);
       await p.focus("#grab");
       await p.keyboard.press("Enter");
       q = await look(p);
@@ -328,9 +343,11 @@ srv.listen(0, async () => {
       const p = await b.newPage({
           viewport: { width: c.size[0], height: c.size[1] },
           deviceScaleFactor: 1,
+          hasTouch: !!c.phone,
           reducedMotion: c.calm ? "reduce" : "no-preference",
         }),
         errors = [];
+      p.finger = c.phone;
       p.on("pageerror", e => errors.push(e.message));
       if (c.before) await p.addInitScript(c.before);
       const ok = (what, yes, q) => {

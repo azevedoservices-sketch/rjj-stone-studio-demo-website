@@ -365,26 +365,29 @@ h1 {
     background: #fff2;
   }
 }
-#grab {
-  position: absolute;
-  z-index: 3;
-  border-radius: 24px;
-  cursor: grab;
-  touch-action: pinch-zoom;
-}
-#grab:active {
-  cursor: grabbing;
-}
+#grab,
 #hint {
   position: absolute;
   z-index: 3;
+  cursor: grab;
+  touch-action: pinch-zoom;
+}
+#grab {
+  border-radius: 24px;
+}
+#grab:active,
+#hint:active {
+  cursor: grabbing;
+}
+#hint {
   font-weight: 750;
   font-size: 16px;
   background: var(--cheese);
   color: var(--ink);
   padding: 7px 14px;
   border-radius: 99px;
-  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
   white-space: nowrap;
   transform: translate(-50%, 0);
 }

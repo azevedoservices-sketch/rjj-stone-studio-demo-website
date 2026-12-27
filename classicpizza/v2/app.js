@@ -1583,7 +1583,7 @@
       hint.dataset.t = word;
       hint.textContent = t(word);
       // while the slice hangs free, a swipe that starts on it scrolls the page
-      grab.style.touchAction = word == "won" ? "pan-y pinch-zoom" : "";
+      hint.style.touchAction = grab.style.touchAction = word == "won" ? "pan-y pinch-zoom" : "";
       place();
     };
     const free = () => pull && pull.strands.every(q => q.snapped);
@@ -1645,9 +1645,24 @@
       place();
       paint();
     }
-    grab.addEventListener("pointerdown", e => {
+    // up until the cheese lets go, or back down for more
+    const send = to => {
+      goal = to;
+      held = 0;
+      dip = goal == LOW && pull.strands.some(q => q.snapped);
+      if (still.matches) {
+        slice.u = goal;
+        settle();
+      }
+    };
+    const toggle = () => pull && send(slice.u > 60 ? LOW : TOP);
+    // the slice and its label are one: either can be dragged or tapped
+    const on = (type, f, how) => [grab, hint].forEach(e => e.addEventListener(type, f, how));
+    let pressed = null; // where a press began, until it has moved too far to be a tap
+    on("pointerdown", e => {
+      pressed = [e.clientX, e.clientY];
       if (!pull || drag || (e.pointerType == "touch" && free())) return;
-      grab.setPointerCapture(e.pointerId);
+      e.currentTarget.setPointerCapture(e.pointerId);
       drag = {
         x: e.clientX,
         y: e.clientY,
@@ -1662,7 +1677,8 @@
       dip = false;
       goal = 0;
     });
-    grab.addEventListener("pointermove", e => {
+    on("pointermove", e => {
+      if (pressed && Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) > 8) pressed = null;
       if (!drag) return;
       const u = drag.u0 - (e.clientY - drag.y) / k;
       drag.u = hold(u, LOW, TOP);
@@ -1679,7 +1695,7 @@
         settle();
       }
     });
-    grab.addEventListener(
+    on(
       "touchmove",
       e => {
         if (drag && e.touches.length == 1 && e.cancelable) e.preventDefault();
@@ -1696,22 +1712,21 @@
         settle();
       }
     };
-    grab.addEventListener("pointerup", end);
-    grab.addEventListener("pointercancel", end);
-    grab.addEventListener("lostpointercapture", end);
+    on("pointerup", end);
+    on("pointercancel", end);
+    on("lostpointercapture", end);
+    // a tap does the whole pull by itself; a click without a press comes from a screen reader
+    on("click", e => {
+      if (pressed || !e.detail) toggle();
+      pressed = null;
+    });
     grab.addEventListener("keydown", e => {
       if (!pull) return;
       const by = { ArrowUp: 24, ArrowRight: 24, ArrowDown: -24, ArrowLeft: -24 }[e.key];
-      if (by) goal = hold((goal || slice.u) + by, LOW, TOP);
-      else if (e.key == "Enter" || e.key == " ") goal = slice.u > 60 ? LOW : TOP;
+      if (by) send(hold((goal || slice.u) + by, LOW, TOP));
+      else if (e.key == "Enter" || e.key == " ") toggle();
       else return;
       e.preventDefault();
-      held = 0;
-      dip = goal == LOW && pull.strands.some(q => q.snapped);
-      if (still.matches) {
-        slice.u = goal;
-        settle();
-      }
     });
     // The camera moves a little with the mouse, and with the page as it scrolls
     if (matchMedia("(hover: hover)").matches)
