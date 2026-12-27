@@ -50,7 +50,7 @@ section[id] { scroll-margin-top: calc(var(--bar) - 1px); }
 .moves .rise.in span + span b { transition-delay: .1s; }
 .unveil { position: relative; overflow: hidden; }
 .moves .unveil::after, .moves .jobs button::after { content: ''; position: absolute; inset: -1px; background: var(--night); transform-origin: 50% 0; pointer-events: none; }
-.moves .unveil.in::after, .moves .jobs .in button::after { transform: scaleY(0); transition: transform 1.25s var(--d, 0s) cubic-bezier(.6, .02, .12, 1); }
+.moves .unveil.in::after, .moves .jobs .in button::after { transform: scaleY(0); transition: transform 1.2s var(--d, 0s) cubic-bezier(.2, .62, .14, 1); } /* quick at first: the ground of a tall photo can be below the screen */
 .moves .jobs [data-in] p { opacity: 0; } .moves .jobs .in p { opacity: 1; transition: opacity .8s calc(var(--d, 0s) + .5s); }
 .ruled { position: relative; }
 .ruled::after { content: ''; position: absolute; inset: auto 0 0; height: 1px; background: var(--rule, var(--hair)); transform-origin: 0 0; }
