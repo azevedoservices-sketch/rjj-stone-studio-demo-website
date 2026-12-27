@@ -23,6 +23,11 @@ for f in range(a, b + 1):
     h, w = y1 - y0, x1 - x0
     if part.shape[:2] != (h, w):
         part = cv2.resize(part, (w, h), interpolation=cv2.INTER_LANCZOS4)
+    # the pan's deepest shadow is black, never blue
+    top = part.max(2)
+    m = np.clip((part[..., 0] - part[..., 2]) / 4, 0, 1) * np.clip((56 - top) / 16, 0, 1)
+    grey = part @ np.array([0.11, 0.59, 0.30], np.float32)
+    part += (grey[..., None] - part) * m[..., None]
     # soft edge, except where the window touches the edge of the picture
     yy, xx = np.mgrid[:h, :w].astype(np.float32)
     d = np.full((h, w), 1e3, np.float32)
