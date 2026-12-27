@@ -1,17 +1,22 @@
 // The opening: the scroll moves through a rendered film. player.js draws it, this file decides which moment to show.
 // `p` is the chapter, 0 to 6. Whole numbers are chapters at rest.
-import { createPlayer, pacing, SHAPES, STEP } from './player.js';
+// When the page opens, a shot plays by itself first: the camera comes down from the night sky to where the film starts (intro.js says when).
+import { createPlayer, pacing, LEAD, SHAPES, STEP } from './player.js';
 
 export const CHAPTERS = 6;
 const HOLD = 0.045, PHOTO = 5.68; // the last bit of scroll keeps the photo still; the film itself ends at PHOTO
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), span = (x, a, b) => clamp((x - a) / (b - a)), abs = Math.abs;
 const pictureAt = (p) => (p < 5 ? p * STEP : 5 * STEP + STEP * span(p, 5, PHOTO));
 
-export function openFilm(film, { media, calm, soft }) {
+// starts gently, then takes its time to settle
+const arrive = (x) => 1 - (1 - x ** 1.6) ** 3;
+
+export function openFilm(film, { media, calm, soft, opening }) {
   const $ = (s) => film.querySelector(s), stage = $('.stage'), beats = [...film.querySelectorAll('.beat')], steps = [...film.querySelectorAll('.line button')], line = $('.line'), fill = $('.line i'), dim = $('.dim'), real = $('.real'), sharp = $('.sharp'), snow = $('.flakes'), poster = $('.poster');
   const touch = matchMedia('(pointer: coarse)').matches, paces = {};
   let canvas = $('canvas'), shape = '', play = null, pace = null, plain = false, begun = false, top = 0, run = 1, on = true, busy = false, last = 0, chapter = -1, ride = 0, painted = false, stillFor = -1, stillOk = false, over = false;
-  let p = 0, v = 0, f = 0, goal = 0, seen = -1, heading = 1, idle = 0, held = -1;
+  let p = 0, v = 0, f = 0, goal = 0, seen = -1, heading = 1, idle = 0, held = -1, need = 0;
+  let lead = opening ? -LEAD : 0, rollAt = 0, rollFor = 0, hurry = false; // the opening shot: how many pictures before the film we are
   film.classList.replace('still', 'live');
 
   const chapterAt = (y) => { const u = clamp((y - top) / run) / (1 - HOLD), q = u >= 1 ? CHAPTERS : pace.at(u), i = Math.round(q); return abs(q - i) < 0.004 ? i : q; };
@@ -20,15 +25,17 @@ export function openFilm(film, { media, calm, soft }) {
   function measure() {
     const W = stage.clientWidth, H = stage.clientHeight, s = W / H < 1 ? 'tall' : 'wide', S = SHAPES[s];
     top = film.getBoundingClientRect().top + scrollY; run = Math.max(1, film.offsetHeight - H);
-    if (s !== shape) { play?.close(); shape = s; stillFor = -1; pace = paces[s] ??= pacing(s, pictureAt, CHAPTERS, { calm: 0.33, rest: 1.35, first: 0.5, width: 0.11 }); load(); }
+    const k = Math.max(W / S.w, H / S.h); need = S.w * k * Math.min(devicePixelRatio || 1, 3); // how many dots of this screen the whole picture covers
+    if (s !== shape) { play?.close(); shape = s; stillFor = -1; pace = paces[s] ??= pacing(s, pictureAt, CHAPTERS, { calm: 0.33, rest: 1.35, first: 0.5, width: 0.11 }); load(); } else play.fit(need);
     // where the photo sits, so it lands exactly on the building in the last picture
-    const k = Math.max(W / S.w, H / S.h), x = (W - S.w * k) * S.x, y = (H - S.h * k) / 2 + canvas.offsetTop, [a, b, c, d] = S.photo;
+    const x = (W - S.w * k) * S.x, y = (H - S.h * k) / 2 + canvas.offsetTop, [a, b, c, d] = S.photo;
     Object.assign(real.style, { left: x + a * k + 'px', top: y + b * k + 'px', width: c * k + 'px', height: d * k + 'px' });
     wake();
   }
   function load() {
     painted = false; canvas.classList.remove('on');
-    play = createPlayer(canvas, { shape, media, reach: shape === 'tall' ? 6 : 8, soft, plain, onready: wake, onlost: () => { const c = canvas.cloneNode(); canvas.replaceWith(c); canvas = c; plain = true; load(); wake(); } }); canvas = play.canvas; // a lost graphics chip: carry on without it
+    play = createPlayer(canvas, { shape, media, need, reach: 6, soft, plain, lead: lead < 0, onready: wake, onlost: () => { const c = canvas.cloneNode(); canvas.replaceWith(c); canvas = c; plain = true; load(); wake(); } }); canvas = play.canvas; // a lost graphics chip: carry on without it
+    if (!play.lead) lead = 0; // plain pictures have no opening shot
     go();
   }
 
@@ -59,8 +66,13 @@ export function openFilm(film, { media, calm, soft }) {
       const quick = touch ? 26 : 15, w = held >= 0 && idle ? clamp(abs(v) / Math.max(abs(gap), 1e-4), 4.6, quick) : quick, j = v + w * gap, e = Math.exp(-w * dt), x = (gap + j * dt) * e;
       if (x * gap <= 0) { p = goal; v = 0; } else { v = (v - w * j * dt) * e; p = goal + x; }
     }
-    const still = abs(goal - p) < 0.0012 && abs(v) < 0.02; if (still) { p = goal; v = 0; }
-    const aimed = pictureAt(p), was = f, whole = Math.round(aimed); f = still ? f + (whole - f) * (abs(whole - f) < 0.01 ? 1 : 1 - Math.exp(-dt / 0.09)) : aimed;
+    if (lead < 0) { // the opening shot runs by the clock. Scrolling away, or any sign of impatience, brings the film in at once
+      if (rollAt) lead = -LEAD * (1 - arrive(clamp((t - rollAt) / rollFor)));
+      if (hurry || p > 0.03) { rollAt = 0; lead *= Math.exp(-dt / 0.07); }
+      if (lead > -0.004) { lead = 0; rollAt = 0; play.opened(); }
+    }
+    const still = !lead && abs(goal - p) < 0.0012 && abs(v) < 0.02; if (still) { p = goal; v = 0; }
+    const aimed = pictureAt(p) + lead, was = f, whole = Math.round(aimed); f = still ? f + (whole - f) * (abs(whole - f) < 0.01 ? 1 : 1 - Math.exp(-dt / 0.09)) : aimed;
     if (!still && took) play.took(took);
     const exact = play.show(f, abs(f - was) < 1.3), i = Math.round(p), rest = still && exact && f === i * STEP;
     if (!painted && exact) { painted = true; canvas.classList.add('on'); }
@@ -86,7 +98,7 @@ export function openFilm(film, { media, calm, soft }) {
 
   measure(); p = goal = chapterAt(scrollY); f = pictureAt(p);
   // the film starts to load as soon as the first picture is on screen
-  const begin = () => { if (!begun) { begun = true; go(); wake(); } }; poster.decode().then(begin, begin); setTimeout(begin, 4000);
+  const begin = () => { if (!begun) { begun = true; go(); wake(); } }; if (lead < 0) begin(); else { poster.decode().then(begin, begin); setTimeout(begin, 4000); }
   if (document.readyState !== 'complete') addEventListener('load', measure, { once: true });
   let quiet = 0; addEventListener('scroll', () => { idle = 0; clearTimeout(quiet); quiet = setTimeout(() => { idle = 1; wake(); }, 140); wake(); }, { passive: true });
   document.addEventListener('visibilitychange', () => { play.again(); wake(); });
@@ -94,5 +106,11 @@ export function openFilm(film, { media, calm, soft }) {
   // phone address bars change the height while scrolling: only a real change of size counts
   let w0 = innerWidth, h0 = innerHeight; addEventListener('resize', () => { if (innerWidth !== w0 || abs(innerHeight - h0) > 130) { w0 = innerWidth; h0 = innerHeight; measure(); } });
   calm.addEventListener?.('change', (e) => { if (e.matches) { on = false; play.close(); film.classList.replace('live', 'still'); } });
-  return { get p() { return p; }, get f() { return f; }, get want() { return aim(); }, get play() { return play; }, get sharp() { return over; }, spot };
+  return {
+    get p() { return p; }, get f() { return f; }, get want() { return aim(); }, get play() { return play; }, get sharp() { return over; }, spot,
+    // the opening shot: can it play here, is its first picture on screen with the rest at hand, play it over `ms`, or (0) go straight to the film
+    get rolls() { return lead < 0 && play.lead; }, get ready() { return lead < 0 && painted && play.mapped && play.has(-LEAD, 0); },
+    roll(ms) { if (ms && lead < 0) { rollAt = performance.now(); rollFor = ms; } else if (lead) { lead = 0; rollAt = 0; play.opened(); } wake(); },
+    hurry() { hurry = true; wake(); },
+  };
 }

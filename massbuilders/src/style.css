@@ -94,6 +94,52 @@ section[id] { scroll-margin-top: calc(var(--bar) - 1px); }
 @media (max-width: 460px) { :root { --bar: 64px; } .bar { gap: 12px; } .call { display: none; } .brand { gap: 9px; } .brand img:first-child { height: 30px; } .brand img:last-child { height: 20px; } .act { gap: 14px; } .act .btn { padding: 8px 14px; min-height: 40px; } }
 @media (max-width: 374px) { .brand img:first-child { display: none; } }
 
+/* The title card. first.js adds `opening` before the page is drawn: the logo, large, in the middle of the night blue.
+   intro.js adds `opening-go`: the card clears, the logo goes to its place in the bar and the words arrive, while film.js brings the camera down
+   from the stars. Then `opening-past`, and nothing here applies any more. `opening-flat` is the same without the camera. */
+:root { --mid: 50vh; --mw: 91.84; --ww: 127.88; --wx: calc((var(--mw) + 13 + var(--ww) / 2) * 1px); --ms: 2; --ws: 1.8; --my: 46px; --wy: 36px; --ry: 84px; }
+@supports (height: 1dvh) { :root { --mid: 50dvh; } }
+.cover { display: none; }
+.opening .cover { display: block; position: fixed; inset: 0; z-index: 39; background: var(--night); pointer-events: none; }
+.opening-past .cover { display: none; }
+.cover i { position: absolute; left: calc(50% - 60px); top: calc(var(--mid) + var(--ry)); width: 120px; height: 1px; background: var(--gold); animation: draw .9s .3s var(--ease) both; }
+@keyframes draw { from { transform: scaleX(0); } }
+@keyframes card { from { opacity: 0; transform: translate3d(0, 14px, 0); } }
+.bar { container-type: inline-size; }
+.opening:not(.opening-go, .opening-past) .brand img { animation: card .8s var(--ease) both; }
+.opening:not(.opening-go, .opening-past) .brand img + img { animation-delay: .12s; }
+.opening:not(.opening-past) .bar::before { opacity: 0; }
+/* the logo's two parts, moved from their place in the bar to the middle of the screen. 50cqw is half the bar */
+.opening:not(.opening-go, .opening-past) .brand img:first-child { translate: calc(50vw - var(--pad) - var(--mw) * .5px) calc(var(--mid) - var(--bar) / 2 - var(--my)); translate: calc(50cqw - var(--mw) * .5px) calc(var(--mid) - var(--bar) / 2 - var(--my)); scale: var(--ms); }
+.opening:not(.opening-go, .opening-past) .brand img:last-child { translate: calc(50vw - var(--pad) - var(--wx)) calc(var(--mid) - var(--bar) / 2 + var(--wy)); translate: calc(50cqw - var(--wx)) calc(var(--mid) - var(--bar) / 2 + var(--wy)); scale: var(--ws); }
+.opening:not(.opening-go, .opening-past) .hero h1 b { transform: translate3d(0, 120%, 0); }
+.opening:not(.opening-go, .opening-past) .hero > p { opacity: 0; transform: translate3d(0, 18px, 0); }
+.opening:not(.opening-go, .opening-past) .line, .opening:not(.opening-go, .opening-past) .bar nav, .opening:not(.opening-go, .opening-past) .act { opacity: 0; }
+.opening-go { --t: 1.75s; } .opening-go.opening-flat { --t: .75s; }
+.opening-go .cover { opacity: 0; transition: opacity .9s .05s; }
+/* the emblem flies to the bar. The name would cross it on the way, so it clears on the card and forms again beside the emblem as that lands */
+.opening-go .brand img:first-child { transition: translate 1.25s .5s cubic-bezier(.66, 0, .12, 1), scale 1.25s .5s cubic-bezier(.66, 0, .12, 1); }
+.opening-go .brand img:last-child { animation: name 1.7s .4s both; }
+@keyframes name {
+  0% { opacity: 1; translate: calc(50cqw - var(--wx)) calc(var(--mid) - var(--bar) / 2 + var(--wy)); scale: var(--ws); }
+  24% { opacity: 0; translate: calc(50cqw - var(--wx)) calc(var(--mid) - var(--bar) / 2 + var(--wy)); scale: var(--ws); }
+  24.1%, 62% { opacity: 0; translate: 0 0; scale: 1; }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+.opening-go .hero h1 b { transition: transform 1.15s var(--t) var(--ease); }
+.opening-go .hero h1 span + span b { transition-delay: calc(var(--t) + .13s); }
+.opening-go .hero > p { transition: opacity 1s calc(var(--t) + .42s) var(--ease), transform 1s calc(var(--t) + .42s) var(--ease); }
+.opening-go .hero > .go { transition-delay: calc(var(--t) + .56s); }
+.opening-go .line, .opening-go .bar nav, .opening-go .act { transition: opacity .9s calc(var(--t) + .7s); }
+@media (min-width: 900px) and (min-height: 560px) { :root { --ms: 2.8; --ws: 2.4; --my: 62px; --wy: 48px; --ry: 110px; } }
+@media (max-width: 460px) { :root { --mw: 65.6; --ww: 94.73; --wx: calc((var(--mw) + 9 + var(--ww) / 2) * 1px); --ms: 2.2; --ws: 2; --my: 37px; --wy: 30px; --ry: 72px; } }
+@media (max-width: 374px) { /* the bar has no room for the emblem here: it shows on the card, then fades */
+  :root { --wx: calc(var(--ww) / 2 * 1px); }
+  .opening:not(.opening-past) .brand { position: relative; }
+  .opening:not(.opening-past) .brand img:first-child { display: block; position: absolute; left: 0; top: calc(50% - 15px); }
+  .opening-go .brand img:first-child { animation: none; opacity: 0; translate: calc(50cqw - var(--mw) * .5px) calc(var(--mid) - var(--bar) / 2 - var(--my)); scale: var(--ms); transition: opacity .5s .4s; }
+}
+
 /* opening */
 .film { position: relative; background: var(--night); color: #fff; }
 .live { height: 880vh; height: 880svh; }
@@ -109,7 +155,8 @@ section[id] { scroll-margin-top: calc(var(--bar) - 1px); }
 .dim { position: absolute; inset: 0; background: var(--night); opacity: 0; }
 .real { position: absolute; opacity: 0; }
 .real img { width: 100%; height: 100%; object-fit: cover; }
-.live .screen { animation: arrive 3.2s cubic-bezier(.16, .8, .24, 1) backwards; transform-origin: 65% 60%; }
+.live .screen { transform-origin: 65% 60%; }
+:root:not(.opening) .live .screen, .opening-flat .live .screen { animation: arrive 3.2s cubic-bezier(.16, .8, .24, 1) backwards; }
 @keyframes arrive { from { transform: scale(1.09); } }
 .scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(2, 19, 38, .86) 0, rgba(2, 19, 38, .74) 22%, rgba(2, 19, 38, .34) 42%, transparent 60%), linear-gradient(0deg, rgba(2, 19, 38, .86) 0, rgba(2, 19, 38, .5) 13%, transparent 30%), linear-gradient(180deg, rgba(2, 19, 38, .6) 0, transparent 17%); }
 .flakes, .flakes i { position: absolute; inset: 0; pointer-events: none; }
@@ -154,10 +201,10 @@ h1 b { display: block; font-weight: inherit; }
   .away .flakes i, .flakes.off i { animation-play-state: paused; }
   @keyframes fall { to { transform: translate3d(0, 640px, 0); } }
   @keyframes fall2 { to { transform: translate3d(0, 400px, 0); } }
-  .hero h1 b { animation: up 1.1s .1s var(--ease) both; }
-  .hero h1 span + span b { animation-delay: .2s; }
-  .hero > p { animation: in 1s .5s var(--ease) both; }
-  .hero > .go { animation-delay: .62s; }
+  :root:not(.opening) .hero h1 b { animation: up 1.1s .1s var(--ease) both; }
+  :root:not(.opening) .hero h1 span + span b { animation-delay: .2s; }
+  :root:not(.opening) .hero > p { animation: in 1s .5s var(--ease) both; }
+  :root:not(.opening) .hero > .go { animation-delay: .62s; }
   @keyframes up { from { transform: translate3d(0, 105%, 0); } }
   @keyframes in { from { opacity: 0; transform: translate3d(0, 18px, 0); } }
 }
@@ -421,5 +468,5 @@ dialog button:hover { text-decoration-color: var(--gold); }
 .notes li span { color: var(--soft); }
 
 @media (prefers-reduced-motion: reduce) { *, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; } }
-@media print { .bar, .film, .deck { display: none; } .house { position: static; }
+@media print { .bar, .film, .deck, .cover { display: none !important; } .house { position: static; }
   .moves [data-in], .moves .ruled > *, .moves .rise b, .moves .jobs p, .moves .ruled::after { opacity: 1 !important; transform: none !important; } .moves .unveil::after, .moves .jobs button::after { display: none; } }

@@ -50,12 +50,15 @@ Everything is in `content.json`.
 ## Files
 
 - `src/page.mjs` the page, `src/style.css` its looks, `src/main.js` what it does
-- `src/film.js` decides which moment of the opening to show: the pace, the glide to the next chapter, the text
-- `src/player.js` draws that moment. It loads every 4th picture first and can already move smoothly with those. It uses the graphics chip (WebGL 2); without one, with a slow one, or when the chip gives up, it shows plain pictures with a short fade. It keeps about 25 pictures in memory at a time
+- `src/first.js` and `src/intro.js` the title card and what follows when the page opens: the logo on dark blue, then the camera comes down from the night sky to the house while the logo goes to its place in the bar. `first.js` is loaded before the page is drawn. Any scroll, touch or key ends it. No title card with Reduce Motion, after the back button, or when a link leads into the page
+- `src/film.js` decides which moment of the opening to show: the opening shot, the pace, the glide to the next chapter, the text
+- `src/player.js` draws that moment. It loads every 4th picture first and can already move smoothly with those. It uses the graphics chip (WebGL 2); without one, with a slow one, or when the chip gives up, it shows plain pictures with a short fade. On phones and large screens it plays the fine pictures (below) and keeps about 12 of them in memory at a time
 - `src/house.js` the house next to the quote form. `src/filmdata.js` is written by `film/flow.py`
 - `src/deck.js` the deck sketch in live 3D, `src/kit.js` its tools, `src/deckfacts.js` its counts. It loads only when someone reaches it and stops scrolling
 - `src/media/` their logo and photos. The job photos are cropped, compressed and evenly toned (calmer blues and greens). The two photos of the owners are only cropped and compressed
-- `src/media/film/` the film: `w` for wide screens, `t` for phones. `move-w.webp` and `move-t.webp` hold the maps. `still-*-w.webp` and `still-*-t.webp` are finer versions of the pictures people stop on, also used by the still version
+- `src/media/film/` the film, small: all 121 pictures, `w` for wide screens, `t` for phones. For small panes and for devices that show plain pictures. `move-w.webp` and `move-t.webp` hold the maps
+- `src/media/film/fine/` the film at twice that size (1260 × 1680 for phones, 2240 × 1260 for wide screens): every 2nd picture, and `wi12` to `wi02`, `ti12` to `ti02`, the opening shot. A phone has three dots for every point of the page, so the small film looked soft there
+- `src/media/still-*-w.webp` and `still-*-t.webp` are the pictures people stop on, finer still, also used by the still version
 - `src/media/deck.webp` stands in for the deck sketch where there is no 3D. After changing `deck.js`, build, run `node tests/deckpic.mjs`, and build again
 - `src/fonts/` Archivo, with its licence
 - `functions/api/quote.js` receives the quote form
@@ -69,9 +72,10 @@ Only needed when the building, the camera or the light changes. Everything is in
 
 - `house.mjs` the building, measured from photo `p08` with the camera in `cam.json` (average error 1.1 pixels)
 - `land.py` mountains, snow and trees, `scene.py` materials, light, camera and timing (Blender's Cycles)
-- `render.sh <work folder>` renders all 242 pictures, about three hours on four cores, then makes the maps. It can be stopped and started again
+- `render.sh <work folder>` renders everything, about five hours on four cores: all 242 pictures small, every 2nd one and the opening shot at twice the size, then the maps and the files for the site. It can be stopped and started again
 - `moves.py` measures in the 3D scene how far each spot travels between two pictures, `flow.py` turns that into the maps and sets the pace of the scroll
 - `encode.py <work folder>` compresses them into `src/media/`. Build afterwards
+- In `scene.py`, `LEAD` and `RISE` set the opening shot: 12 pictures before the film, how far up the camera looks at its start and how far back it stands
 
 ## Rules quoted on the page
 

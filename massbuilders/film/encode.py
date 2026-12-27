@@ -1,5 +1,6 @@
 """Turns finished frames into the pictures the site plays.   v/bin/python encode.py WORK [--draft]
-Reads WORK/frames and WORK/rest (finer versions of the six pictures people stop on), writes ../src/media/film and still-*.webp.
+Reads WORK/frames (every picture, small), WORK/fine (every 2nd picture and the opening shot, twice that size) and WORK/rest (the six pictures
+people stop on, finer still). Writes ../src/media/film, ../src/media/film/fine and still-*.webp.
 Frames that are not rendered yet are left out. With --draft they are filled with the nearest finished one, so the page can be worked on meanwhile."""
 import os, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -8,7 +9,8 @@ from PIL import Image, ImageFilter
 
 WORK, HERE = sys.argv[1], os.path.dirname(os.path.abspath(__file__))
 MEDIA = os.path.join(HERE, '..', 'src', 'media'); os.makedirs(os.path.join(MEDIA, 'film'), exist_ok=True)
-LAST, SIZE = 120, {'wide': (1120, 630), 'tall': (630, 840)}  # exactly the size film.js draws them, so nothing is scaled while scrolling
+LAST, LEAD, SIZE = 120, 12, {'wide': (1120, 630), 'tall': (630, 840)}
+FINE = {'wide': (2240, 1260), 'tall': (1260, 1680)}; os.makedirs(os.path.join(MEDIA, 'film', 'fine'), exist_ok=True)  # a phone shows three dots for each point of the page
 
 
 def grade(im):
@@ -41,9 +43,16 @@ for f in ('wide', 'tall'):
         near = min(have, key=lambda m: abs(m - n)); missing += near != n
         if near != n and '--draft' not in sys.argv: continue
         jobs.append((f'{WORK}/frames/{f}_{near:03d}.png', f'{MEDIA}/film/{f[0]}{n:03d}.webp', SIZE[f], 64))
+    # the fine film: the chapters come from the finer pictures in WORK/rest, so the film and the still that fades in over it are one and the same
+    src = lambda n: f'{WORK}/fine/{f}_i{-n:02d}.png' if n < 0 else f'{WORK}/rest/{f}_{n:03d}.png' if n % 20 == 0 and n < LAST else f'{WORK}/fine/{f}_{n:03d}.png'
+    ready = [n for n in range(-LEAD, LAST + 1, 2) if os.path.exists(src(n))]
+    for n in range(-LEAD, LAST + 1, 2):
+        near = min(ready, key=lambda m: abs(m - n)) if ready else None; missing += near != n
+        if near is None or (near != n and '--draft' not in sys.argv): continue
+        jobs.append((src(near), f"{MEDIA}/film/fine/{f[0]}{'i%02d' % -n if n < 0 else '%03d' % n}.webp", FINE[f], 40))
     for i in range(6):
         fine = f'{WORK}/rest/{f}_{i * 20:03d}.png'; src = fine if os.path.exists(fine) else f'{WORK}/frames/{f}_{min(have, key=lambda m: abs(m - i * 20)):03d}.png'
         jobs.append((src, f'{MEDIA}/still-{i}-{f[0]}.webp', None, 72))
 with ThreadPoolExecutor(3) as ex: made = sum(ex.map(one, jobs))
-size = lambda p: sum(os.path.getsize(f'{MEDIA}/film/{x}') for x in os.listdir(f'{MEDIA}/film') if x.startswith(p)) / 1e6
-print(f'{made} written, {missing} frames not rendered yet. wide {size("w"):.1f} MB, tall {size("t"):.1f} MB')
+size = lambda d, p: sum(os.path.getsize(f'{MEDIA}/{d}/{x}') for x in os.listdir(f'{MEDIA}/{d}') if x.startswith(p) and x.endswith('.webp')) / 1e6
+print(f'{made} written, {missing} frames not rendered yet. small: wide {size("film", "w"):.1f} MB, tall {size("film", "t"):.1f} MB. fine: wide {size("film/fine", "w"):.1f} MB, tall {size("film/fine", "t"):.1f} MB')

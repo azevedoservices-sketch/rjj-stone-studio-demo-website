@@ -41,7 +41,7 @@ export function owners(c) {
   return L;
 }
 
-export function page(c, { mode, media, css, js }) {
+export function page(c, { mode, media, css, js, first = '' }) {
   const pv = mode === 'preview';
   const pic = (n, alt, sizes, o = {}) => `<img src="${media(`${n}-${o.w || 600}.webp`)}" srcset="${media(`${n}-${o.s || 600}.webp`)} ${o.s || 600}w, ${media(`${n}-1200.webp`)} 1200w" sizes="${sizes}" alt="${esc(alt)}" width="${o.iw || 1200}" height="${o.ih || 1600}"${o.eager ? '' : ' loading="lazy"'} decoding="async">`;
   const shape = (n) => ({ p00: 1017, p03: 900, p04: 900 })[n] || 1600;
@@ -69,14 +69,16 @@ ${pv ? '<meta name="robots" content="noindex, nofollow">' : `<link rel="canonica
 <meta name="theme-color" content="#021326">
 <meta property="og:type" content="website"><meta property="og:title" content="Mass Builders | Built strong. Built to last."><meta property="og:description" content="Decks, siding, roofing and remodels in Colorado, by two friends who will show you what's behind the wall.">${pv ? '' : `<meta property="og:url" content="${c.site}/"><meta property="og:image" content="${c.site}/media/og.jpg"><meta name="twitter:card" content="summary_large_image">`}
 <link rel="icon" href="${media('icon.png')}"><link rel="apple-touch-icon" href="${media('icon.png')}">
+${first}
 <link rel="preload" as="image" href="${media('still-0-w.webp')}" media="(min-aspect-ratio: 1/1)" fetchpriority="high"><link rel="preload" as="image" href="${media('still-0-t.webp')}" media="not all and (min-aspect-ratio: 1/1)" fetchpriority="high">
 ${css}
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
 <a class="skip" href="#about">Skip to who we are</a>
+<div class="cover" aria-hidden="true"><i></i></div>
 <header class="bar">
-  <a class="brand" href="#top" aria-label="Mass Builders, top of the page"><img src="${media('mark.webp')}" alt="" width="328" height="150"><img src="${media('word.webp')}" alt="Mass Builders" width="521" height="110"></a>
+  <a class="brand" href="#top" aria-label="Mass Builders, top of the page"><img src="${media('mark.webp')}" alt="" width="492" height="225"><img src="${media('word.webp')}" alt="Mass Builders" width="625" height="132"></a>
   <nav id="nav" aria-label="Main"><a href="#about">About</a><a href="#check">Check us out</a><a href="#work">Work</a><a href="#deck">Sketch a deck</a><a href="#services">Services</a></nav>
   <div class="act">${c.phone ? `<a class="call" href="tel:${tel(c.phone)}">${esc(c.phone)}</a>` : ''}<a class="btn" href="#quote">Get a quote</a><button class="menu" type="button" aria-expanded="false" aria-controls="nav"><span>Menu</span></button></div>
 </header>

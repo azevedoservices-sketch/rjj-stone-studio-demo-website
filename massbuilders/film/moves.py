@@ -1,5 +1,6 @@
 """Measures in the 3D scene itself how far every spot of the picture travels to the next picture.
   v/bin/python moves.py wide|tall WORK FROM-TO [FROM-TO ...]      writes WORK/moves/wide_000.npy and so on; finished ones are skipped
+`lead` in place of FROM-TO does the opening shot, the pictures before the film (wide_i12.npy to wide_i01.npy).
 From the moment halfway between two pictures it looks through each spot, finds what is there, and asks the two cameras where that thing is
 in their own picture. Nothing is guessed from the pictures, so a panel that appears is never mistaken for one that moves. flow.py packs the result."""
 import os, sys
@@ -10,7 +11,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 import scene
-from scene import LAST, S, V, VO, W, H
+from scene import LAST, LEAD, S, V, VO, W, H
 
 CELL, RAYS = 20, 2  # one map cell per 20 points of the picture (14 pixels of the film), 2 x 2 looks through each
 
@@ -27,8 +28,8 @@ px = np.stack(np.meshgrid((np.arange(gw)[:, None] + o).ravel() * CELL, (np.arang
 os.makedirs(os.path.join(WORK, 'moves'), exist_ok=True)
 for part in PARTS:
     a, _, b = part.partition('-')
-    for n in range(int(a), min(LAST, int(b or a) + 1)):
-        out = os.path.join(WORK, 'moves', f'{FMT}_{n:03d}.npy')
+    for n in range(-LEAD, 0) if part == 'lead' else range(int(a), min(LAST, int(b or a) + 1)):
+        out = os.path.join(WORK, 'moves', scene.name(FMT, n)[:-4] + '.npy')
         if os.path.exists(out): continue
         ends = []
         for k in (n, n + 1): scene.camera(6 * k / LAST); ends.append(lens())

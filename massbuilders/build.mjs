@@ -27,6 +27,8 @@ const common = { bundle: true, minify: !process.env.PLAIN, target: 'es2021', leg
 // split, so the 3D deck tool only downloads when someone reaches it
 const made = Object.keys((await build({ ...common, entryPoints: [join(src, 'main.js')], outdir: join(out, 'assets'), format: 'esm', splitting: true, entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', metafile: true })).metafile.outputs).map((f) => f.split('/').pop());
 const mainFile = made.find((f) => /^main-/.test(f));
+const firstJs = (await build({ ...common, entryPoints: [join(src, 'first.js')], write: false, bundle: false, format: 'iife', target: 'es2015' })).outputFiles[0].text, firstName = `first-${hash(firstJs)}.js`;
+writeFileSync(join(out, 'assets', firstName), firstJs);
 const css = (await build({ ...common, entryPoints: [join(src, 'style.css')], write: false, external: ['*.woff2', '*.webp'] })).outputFiles[0].text;
 const font = readFileSync(join(src, 'fonts/archivo.woff2')), fontName = `archivo-${hash(font)}.woff2`;
 writeFileSync(join(out, 'assets', fontName), font);
@@ -38,6 +40,7 @@ writeFileSync(join(out, 'index.html'), page(content, {
   mode: launch ? 'launch' : 'preview', media: (n) => 'media/' + n,
   css: `<link rel="preload" href="assets/${fontName}" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="assets/${cssName}">`,
   js: `<script type="module" src="assets/${mainFile}"></script>`,
+  first: `<script src="assets/${firstName}"></script>`,
 }));
 
 if (launch) {
@@ -58,6 +61,6 @@ if (launch) {
   writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${content.site}/</loc></url></urlset>\n`);
 }
 // nothing is ever deleted: files from earlier builds stay until someone empties the folder
-const old = readdirSync(join(out, 'assets')).filter((f) => ![...made, fontName, cssName].includes(f));
+const old = readdirSync(join(out, 'assets')).filter((f) => ![...made, fontName, cssName, firstName].includes(f));
 if (old.length) console.log(`${old.length} unused files from earlier builds are still in ${out}/assets`);
 console.log(`${out} built`);

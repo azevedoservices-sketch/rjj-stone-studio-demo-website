@@ -1,5 +1,5 @@
 // npm test            runs the groups side by side, then the smoothness check by itself
-// node tests/run.mjs page | sizes | film | motion | house | photos | smooth | off | launch | mail | access    runs one
+// node tests/run.mjs page | sizes | film | intro | motion | house | photos | smooth | off | launch | mail | access    runs one
 import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,11 +13,13 @@ let bad = 0, good = 0;
 const ok = (v, what) => { if (v) good++; else { bad++; console.log('  FAIL', what); } };
 const is = (a, b, what) => ok(a === b, `${what}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`);
 
-async function open(site, { w = 1280, h = 800, args = GL, path = '', watch = true, ...o } = {}) {
+// the title card and the opening shot have their own group (`intro`); everywhere else the page starts without them
+async function open(site, { w = 1280, h = 800, args = GL, path = '', watch = true, intro = false, waitUntil = 'load', ...o } = {}) {
+  if (!intro && !/\.txt$/.test(path)) path += (path.includes('?') ? '&' : '?') + 'nointro';
   const { chromium } = require('playwright'), b = await chromium.launch({ args });
   const c = await b.newContext({ viewport: { width: w, height: h }, ...o }), p = await c.newPage(), said = [];
   if (watch) { p.on('pageerror', (e) => said.push(e.message)); p.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/GL Driver|GPU stall|Automatic fallback to software WebGL/.test(m.text())) said.push(m.text()); }); p.on('response', (r) => { if (r.status() >= 400) said.push(r.status() + ' ' + r.url()); }); }
-  await p.goto(site.url + path);
+  await p.goto(site.url + path, { waitUntil });
   return { p, c, said, end: () => b.close() };
 }
 
@@ -105,6 +107,45 @@ const groups = {
     })); s.close();
   },
 
+  // the title card and the shot that plays when the page opens
+  async intro() {
+    const s = await serve(root + 'dist'), state = (p) => p.evaluate(() => ({ cls: document.documentElement.className, cover: getComputedStyle(document.querySelector('.cover')).display, h1: getComputedStyle(document.querySelector('.hero h1 b')).transform, text: +getComputedStyle(document.querySelector('.hero > p')).opacity, nav: +getComputedStyle(document.querySelector('.act')).opacity, mark: (() => { const r = document.querySelector('.brand img').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.height]; })() }));
+    const flat = (m) => m === 'none' || m === 'matrix(1, 0, 0, 1, 0, 0)';
+    await Promise.all([
+      (async () => { // a phone with three dots per point: the fine film, and the camera coming down
+        const { p, said, end } = await open(s, { w: 390, h: 664, path: '?lab&chip=hold', intro: true, isMobile: true, hasTouch: true, deviceScaleFactor: 3, waitUntil: 'commit' });
+        await p.waitForSelector('.cover', { state: 'attached' }); const a = await state(p); ok(/\bopening\b/.test(a.cls) && a.cover === 'block', 'phone: the title card is up first'); ok(Math.abs(a.mark[0] - 195) < 2 && Math.abs(a.mark[1] - 295) < 24 && a.mark[2] > 60, `phone: with the logo large in the middle (${a.mark.map(Math.round)})`); ok(!flat(a.h1) && a.text === 0 && a.nav === 0, 'phone: and nothing else yet');
+        await p.waitForFunction(() => window.__intro?.state === 'go', null, { timeout: 8000 }); const b = await p.evaluate(() => [__film.play.kind, __film.play.set, document.querySelector('.screen canvas').width, __film.f < -6, document.documentElement.classList.contains('opening-flat')].join()); is(b, 'chip,fine,1260,true,false', 'phone: the camera shot starts, from fine pictures');
+        await p.evaluate(() => { window.F = []; window.D = new Set(); const f = () => { F.push(__film.f); D.add(__film.play.drawn.split('/').slice(0, 2).join()); if (__intro.state !== 'done') requestAnimationFrame(f); }; f(); });
+        await p.waitForFunction(() => __intro.state === 'done', null, { timeout: 15000 }); await p.waitForTimeout(400);
+        const r = await p.evaluate(() => ({ back: Math.max(0, ...F.slice(1).map((x, i) => F[i] - x)), first: F[0], last: __film.f, pairs: D.size, held: __film.play.held, n: F.length })); ok(r.back < 0.001 && r.first < -6 && r.last === 0, `phone: it comes down without stepping back and ends where the film starts (${r.first.toFixed(1)} to ${r.last}, ${r.n} screens)`); ok(r.pairs >= 5, `phone: drawn from its own pictures (${r.pairs} pairs)`); ok(r.held <= 12, `phone: its pictures are let go afterwards (${r.held} held)`);
+        const c = await state(p); ok(/opening-past/.test(c.cls) && !/opening-go|opening-skip/.test(c.cls) && c.cover === 'none', 'phone: the card is gone'); ok(flat(c.h1) && c.text === 1 && c.nav === 1, 'phone: headline, words and buttons are there'); ok(Math.abs(c.mark[1] - 32) < 1.5 && Math.abs(c.mark[2] - 30) < 1 && c.mark[0] < 70, `phone: the logo sits in the bar (${c.mark.map(Math.round)})`);
+        await p.evaluate(() => scrollTo(0, __film.spot(1))); await p.waitForFunction(() => __film.f === 20 && __film.sharp, null, { timeout: 20000 }).catch(() => ok(false, 'phone: the film plays on after the opening')); is(said.length, 0, 'phone: no errors: ' + said.slice(0, 3)); await end();
+      })(),
+      (async () => { // no usable graphics chip: the card clears and the house comes closer, without the camera
+        const { p, said, end } = await open(s, { w: 1280, h: 720, path: '?lab', intro: true, args: [] }); await p.waitForFunction(() => window.__intro?.state !== 'title', null, { timeout: 8000 });
+        ok(await p.evaluate(() => document.documentElement.classList.contains('opening-flat') && __film.play.kind === 'paper' && __film.f === 0), 'plain pictures: the card clears without the camera shot'); await p.waitForFunction(() => __intro.state === 'done', null, { timeout: 9000 }); await p.waitForTimeout(300);
+        const c = await state(p); ok(c.cover === 'none' && flat(c.h1) && c.text === 1 && c.nav === 1 && Math.abs(c.mark[1] - 38) < 1.5 && Math.abs(c.mark[2] - 42) < 1, `plain pictures: the page is all there (${c.mark.map(Math.round)})`); is(said.length, 0, 'plain pictures: no errors: ' + said.slice(0, 3)); await end();
+      })(),
+      (async () => { // impatient: one turn of the wheel ends it
+        const { p, said, end } = await open(s, { w: 1280, h: 720, path: '?lab&chip=hold', intro: true }); await p.waitForFunction(() => window.__intro?.state === 'go', null, { timeout: 8000 }); await p.waitForTimeout(300);
+        const t = Date.now(); await p.mouse.move(600, 400); await p.mouse.wheel(0, 240); await p.waitForFunction(() => __intro.state === 'done' && __film.f >= 0, null, { timeout: 5000 }).catch(() => ok(false, 'skip: scrolling ends the opening')); ok(Date.now() - t < 2500, `skip: at once (${Date.now() - t} ms)`); await p.waitForTimeout(400);
+        const c = await state(p); ok(c.cover === 'none' && c.nav === 1 && Math.abs(c.mark[1] - 38) < 1.5, 'skip: the page is all there'); ok(await p.evaluate(() => scrollY > 100), 'skip: and the scroll went through'); is(said.length, 0, 'skip: no errors: ' + said.slice(0, 3)); await end();
+      })(),
+      (async () => { // no title card where it would be in the way
+        for (const [name, o] of [['a link into the page', { path: '#work' }], ['reduced motion', { reducedMotion: 'reduce' }]]) { const { p, end } = await open(s, { intro: true, args: [], ...o }); await p.waitForTimeout(300); const c = await state(p); ok(!/opening/.test(c.cls) && c.cover === 'none' && c.nav === 1, `${name}: no title card`); await end(); }
+        const { p, end } = await open(s, { intro: true, args: [], path: '?lab' }); await p.waitForFunction(() => window.__intro?.state === 'done', null, { timeout: 9000 }); await p.goto(s.url + 'blank.txt'); await p.goBack(); await p.waitForTimeout(500); const c = await state(p); ok(c.cover === 'none' && c.nav === 1, 'the back button: no title card again'); await end();
+      })(),
+      (async () => { // the rest of the page never arrives: the card must still clear
+        const { p, end } = await open(s, { path: 'blank.txt', args: [], watch: false }); await p.route(/assets\/main-.*\.js$/, (r) => r.abort()); await p.goto(s.url); await p.waitForTimeout(600); is((await state(p)).cover, 'block', 'stuck page: the title card is up');
+        await p.waitForFunction(() => getComputedStyle(document.querySelector('.cover')).opacity === '0' && getComputedStyle(document.querySelector('.hero > p')).opacity === '1', null, { timeout: 9000 }).then(() => ok(true), () => ok(false, 'stuck page: the card clears by itself')); await end();
+      })(),
+      (async () => { // each screen gets pictures to match its dots
+        for (const [w, h, d, want] of [[1280, 720, 1, 'fine 1280'], [1440, 810, 2, 'fine 2240'], [320, 568, 1, 'small 426']]) { const { p, end } = await open(s, { w, h, path: '?lab&chip=hold', deviceScaleFactor: d, isMobile: w < 500, hasTouch: w < 500 }); await p.waitForSelector('canvas.on'); is(await p.evaluate(() => __film.play.set + ' ' + document.querySelector('.screen canvas').width), want, `${w} at ${d} dots per point`); await end(); }
+      })(),
+    ]); s.close();
+  },
+
   // the parts that make the film move without steps: drawing between pictures, even pace, coming to rest, weak and lost graphics
   async motion() {
     const { pacing } = await import('../src/player.js'), { MOVES } = await import('../src/filmdata.js');
@@ -116,13 +157,13 @@ const groups = {
     const s = await serve(root + 'dist'), W = { w: 1280, h: 720 }, roll = (p, a, b, ms) => p.evaluate(([a, b, ms]) => new Promise((k) => { const A = __film.spot(a), B = __film.spot(b), t0 = performance.now(), g = (t) => { const q = Math.min(1, Math.max(0, (t - t0) / ms)); scrollTo(0, A + (B - A) * q); if (q < 1) requestAnimationFrame(g); else k(); }; requestAnimationFrame(g); }), [a, b, ms]);
     await Promise.all([
       (async () => { // only every 4th picture arrives: the ones in between must still come out right
-        const { p, said, end } = await open(s, { ...W, path: 'blank.txt', args: GL, watch: false }); await p.route(/film\/w(\d+)\.webp$/, (r) => (/w(\d+)\.webp$/.exec(r.request().url())[1] % 4 ? r.abort() : r.continue()));
-        await p.goto(s.url + '?lab&chip=hold'); await p.waitForSelector('canvas.on'); is(await p.evaluate(() => __film.play.kind), 'chip', 'the graphics chip draws the film'); await p.waitForFunction(() => __film.play.got >= 31, null, { timeout: 20000 });
+        const { p, said, end } = await open(s, { ...W, path: 'blank.txt', args: GL, watch: false }); await p.route(/film\/(fine\/)?w(\d+)\.webp$/, (r) => (/w(\d+)\.webp$/.exec(r.request().url())[1] % 4 ? r.abort() : r.continue()));
+        await p.goto(s.url + '?lab&chip=hold&nointro'); await p.waitForSelector('canvas.on'); is(await p.evaluate(() => __film.play.kind + ' ' + __film.play.set), 'chip fine', 'the graphics chip draws the film, from the fine pictures'); await p.waitForFunction(() => __film.play.got >= 31, null, { timeout: 20000 });
         const r = [];
         for (const n of [30, 54, 70, 90]) {
           await p.evaluate((n) => scrollTo(0, __film.spot(n / 20)), n); await p.waitForFunction((n) => Math.abs(__film.f - n) < 0.01 && __film.play.drawn.startsWith(`${Math.floor(n / 4) * 4}/${Math.floor(n / 4) * 4 + 4}/`), n, { timeout: 15000 });
           r.push(await p.evaluate(async (n) => {
-            const pic = async (k) => { const m = new Image(); m.src = `media/film/w${String(k).padStart(3, '0')}.webp?real`; await m.decode(); return m; }, data = (d) => { const c = Object.assign(document.createElement('canvas'), { width: 560, height: 315 }), g = c.getContext('2d'); d(g); return g.getImageData(0, 0, 560, 315).data; };
+            const pic = async (k) => { const m = new Image(); m.src = `media/film/fine/w${String(k).padStart(3, '0')}.webp?real`; await m.decode(); return m; }, data = (d) => { const c = Object.assign(document.createElement('canvas'), { width: 560, height: 315 }), g = c.getContext('2d'); d(g); return g.getImageData(0, 0, 560, 315).data; };
             const a = Math.floor(n / 4) * 4, [A, B, T] = await Promise.all([pic(a), pic(a + 4), pic(n)]), drawn = data((g) => { __film.play.again(); __film.play.show(n); g.drawImage(document.querySelector('.screen canvas'), 0, 0, 560, 315); }), truth = data((g) => g.drawImage(T, 0, 0, 560, 315)), fade = data((g) => { g.drawImage(A, 0, 0, 560, 315); g.globalAlpha = (n - a) / 4; g.drawImage(B, 0, 0, 560, 315); });
             const off = (x) => { let e = 0; for (let i = 0; i < x.length; i += 4) e += (x[i] - truth[i]) ** 2 + (x[i + 1] - truth[i + 1]) ** 2 + (x[i + 2] - truth[i + 2]) ** 2; return Math.sqrt(e / (x.length * 0.75)); }; return [off(drawn), off(fade)];
           }, n));
@@ -138,7 +179,7 @@ const groups = {
       (async () => { // a graphics chip that is too slow, and one that gives up
         const { p, said, end } = await open(s, { ...W, path: '?lab&chip=hold', args: GL }); await p.waitForSelector('canvas.on'); await p.waitForTimeout(400); await p.evaluate(() => { for (let i = 0; i < 30; i++) __film.play.took(0.08); }); is(await p.evaluate(() => __film.play.kind), 'chip', 'held for the tests');
         await p.evaluate(() => document.querySelector('.screen canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); await p.waitForFunction(() => __film.play.kind === 'paper', null, { timeout: 5000 }).catch(() => ok(false, 'a lost chip is replaced')); await p.waitForSelector('.screen canvas.on'); await roll(p, 0, 1, 700); await p.waitForFunction(() => __film.p === 1 && __film.sharp, null, { timeout: 9000 }).catch(() => ok(false, 'the film goes on after losing the chip'));
-        await p.goto(s.url + '?lab&chip=guard'); await p.waitForSelector('canvas.on'); await p.evaluate(() => { for (let i = 0; i < 11; i++) __film.play.took(0.08); }); is(await p.evaluate(() => document.querySelector('.screen canvas').width + __film.play.kind), '1120chip', 'a slow chip first draws smaller'); await p.evaluate(() => { for (let i = 0; i < 11; i++) __film.play.took(0.08); }); is(await p.evaluate(() => __film.play.kind), 'paper', 'and is then left out'); await p.waitForSelector('.screen canvas.on'); ok(true); is(said.length, 0, 'no errors: ' + said); await end();
+        await p.goto(s.url + '?lab&chip=guard&nointro'); await p.waitForSelector('canvas.on'); await p.evaluate(() => { for (let i = 0; i < 11; i++) __film.play.took(0.08); }); is(await p.evaluate(() => document.querySelector('.screen canvas').width + __film.play.kind), '896chip', 'a slow chip first draws smaller'); await p.evaluate(() => { for (let i = 0; i < 11; i++) __film.play.took(0.08); }); is(await p.evaluate(() => __film.play.kind), 'paper', 'and is then left out'); await p.waitForSelector('.screen canvas.on'); ok(true); is(said.length, 0, 'no errors: ' + said); await end();
       })(),
     ]); s.close();
   },

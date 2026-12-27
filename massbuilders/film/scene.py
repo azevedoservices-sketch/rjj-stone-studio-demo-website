@@ -1,5 +1,6 @@
 """Renders the opening film.  python scene.py wide|tall WORK OUT FRAMES [scale] [samples]
-FRAMES is `all`, or like 0-20 or 0,40,80. Finished frames are skipped, so it can be stopped and started again.
+FRAMES is `all`, or like 0-20 or 0,40,80. i12 is the 12th picture before the film: the opening shot that plays when the page opens (i12 to i1).
+Finished frames are skipped, so it can be stopped and started again.
 `all` renders the frames people stop on at full size and the ones in between, which are only seen moving, at 70%.
 Coordinates in house.mjs and cam.json are x right, y up, z towards you. Blender's z is up: (x, y, z) -> (x, -z, y)."""
 import json, math, os, struct, sys, time
@@ -11,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import land
 
 FMT, WORK, OUT, WANT = sys.argv[1:5]; SCALE = float(sys.argv[5]) if len(sys.argv) > 5 else 1; SPP = int(sys.argv[6]) if len(sys.argv) > 6 else 48
-LAST = 120; W, H = {'wide': (1600, 900), 'tall': (900, 1200)}[FMT]
+LAST, LEAD = 120, 12; W, H = {'wide': (1600, 900), 'tall': (900, 1200)}[FMT]
 cam = json.load(open(os.path.join(HERE, 'cam.json')))
 B = lambda p: (p[0], -p[2], p[1])
 clamp = lambda x, a=0.0, b=1.0: min(b, max(a, x)); span = lambda x, a, b: clamp((x - a) / (b - a)); smooth = lambda x: x * x * (3 - 2 * x)
@@ -257,6 +258,7 @@ DAY = [
 
 
 def light(p):
+    on = 1 - smooth(span(-p * LAST / 6 / LEAD, 0.1, 0.56)); p = max(p, 0.0)  # in the opening shot the work lights are still off, and come on as the camera arrives
     i = min(5, int(p)); t = smooth(p - i); a, b = DAY[i], DAY[i + 1]; col = lambda k: lin(a[k]) * (1 - t) + lin(b[k]) * t; num = lambda k: a[k] * (1 - t) + b[k] * t; vec = lambda k: np.array(a[k]) * (1 - t) + np.array(b[k]) * t
     for k in ('top', 'mid', 'low', 'glow', 'cloud'): SKY[k].outputs[0].default_value = (*col(k), 1)
     for k in ('ga', 'stars', 'power', 'ca'): SKY[k].outputs[0].default_value = num(k)
@@ -264,7 +266,7 @@ def light(p):
     for q, v in zip('XYZ', B(g)): SKY['dir'].inputs[q].default_value = v
     for ob, c_, i_, d_ in ((SUN, 'sun', 'si', 'sd'), (ALP, 'alp', 'ai', 'ad')): ob.data.color = col(c_); ob.data.energy = num(i_); ob.data.angle = math.radians(num('ang')); ob.rotation_euler = Vector(B(vec(d_))).to_track_quat('Z', 'Y').to_euler()
     for em, f in HAZE: em.inputs[0].default_value = (*col('haze'), 1); em.inputs[1].default_value = num('hp'); f.outputs[0].default_value = num('hz')
-    k = num('lamp')
+    k = num('lamp') * on
     for l, w in bulbs: l.energy = w * k * 2.0
     glow.inputs[1].default_value = 60 * k + 0.02; S.view_settings.exposure = num('ev')
 
@@ -277,6 +279,7 @@ SHOTS = {'wide': [((12.6, 0.7, 14.4), (-3.6, 3.9, -3.4), 45), ((8.8, 1.3, 12.6),
 FROM, PHOTO = ((1040, 470, 860), (1070, 474, 588)) if FMT == 'wide' else ((450, 640, 930), (450, 600, 900))
 END_Q = (Matrix.Rotation(cam['ry'], 3, 'Y') @ Matrix.Rotation(cam['rx'], 3, 'X') @ Matrix.Rotation(cam['rz'], 3, 'Z')).to_quaternion(); END_P = Vector((cam['cx'], cam['cy'], cam['cz'])); END_FOV = 2 * math.degrees(math.atan(600 / cam['f']))
 TOB = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
+RISE = (34, 3.5) if FMT == 'tall' else (29, 3.5)  # the opening shot: degrees the camera looks up at its start, and metres it stands back
 
 
 def spline(P, x):
@@ -285,12 +288,15 @@ def spline(P, x):
 
 
 def camera(p):
+    u = max(0.0, -p * LAST / 6 / LEAD); p = max(p, 0.0)  # u: how far before the film, 1 at the start of the opening shot
     x = min(p, 5.0); i = int(min(x, 4.999)); t = x - i; e = i + t + (smooth(t) - t) * 0.72  # slows at every chapter, never stops dead
     pos, look, fov = Vector(spline([s[0] for s in SHOTS], e)), Vector(spline([s[1] for s in SHOTS], e)), float(spline([[s[2]] for s in SHOTS], e)[0]); go = smooth(span(p, 5.0, 5.72))
     z = (pos - look).normalized(); xa = Vector((0, 1, 0)).cross(z).normalized(); q = Matrix((xa, z.cross(xa), z)).transposed().to_quaternion()
     if go > 0: pos = pos.lerp(END_P, go); q = q.slerp(END_Q, go); fov += (END_FOV - fov) * go
     cx, cy, s = (a + (b - a) * go for a, b in zip(FROM, PHOTO)); fpx = s / 2 / math.tan(math.radians(fov) / 2)
     V.lens = fpx * 36 / W; big = max(W, H); V.shift_x = (W / 2 - cx) / W; V.shift_y = (cy - H / 2) / W
+    if u > 0:  # the opening shot: from a little further back the camera looks up at the stars, then comes down to where the film starts
+        back = Vector((pos.x - look.x, 0, pos.z - look.z)).normalized(); pos = pos + back * (RISE[1] * u); q = q @ Quaternion((1, 0, 0), math.radians(RISE[0]) * u)
     VO.matrix_world = Matrix.Translation(TOB @ pos) @ (TOB @ q.to_matrix()).to_4x4()
 
 
@@ -301,11 +307,16 @@ def pose(p):
         for k in ks: L[k].at(span(p, a, b) * over)
 
 
+def name(fmt, f): return f'{fmt}_{f:03d}.png' if f >= 0 else f'{fmt}_i{-f:02d}.png'
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True); frames = [f for step in (20, 10, 5, 1) for f in range(0, LAST + 1, step)] if WANT == 'all' else []
-    for part in WANT.split(',') if WANT != 'all' else []: a, _, b = part.partition('-'); frames += range(int(a), int(b or a) + 1)
+    for part in WANT.split(',') if WANT != 'all' else []:
+        if part[0] == 'i': frames.append(-int(part[1:])); continue
+        a, _, b = part.partition('-'); frames += range(int(a), int(b or a) + 1)
     for f in frames:
-        out = os.path.join(OUT, f'{FMT}_{f:03d}.png')
+        out = os.path.join(OUT, name(FMT, f))
         if os.path.exists(out): continue
         if WANT == 'all': rest = min(f % 20, 20 - f % 20) <= 2; R.resolution_percentage = 100 if rest else 70; C.samples = 16 if rest else 13
         t = time.time(); pose(6 * f / LAST); R.filepath = out[:-4] + '.part.png'; bpy.ops.render.render(write_still=True); os.replace(R.filepath, out); print('done', f, round(time.time() - t, 1), 's', flush=True)

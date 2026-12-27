@@ -1,4 +1,5 @@
 import { openFilm } from './film.js';
+import { openIntro } from './intro.js';
 import { openHouse } from './house.js';
 import { rows } from './rows.js';
 import { count, feet } from './deckfacts.js';
@@ -47,7 +48,9 @@ if (!calm.matches) {
 
 /* the opening */
 const moving = !calm.matches && !navigator.connection?.saveData && 'createImageBitmap' in window && !/[?&]still\b/.test(location.search), lab = /[?&]lab\b/.test(location.search), soft = /[?&]chip=(\w+)/.exec(location.search)?.[1]; // lab and chip are for the tests
-if (moving) { const f = openFilm(film, { media, calm, soft }); if (lab) window.__film = f; }
+const root = document.documentElement, titled = root.classList.contains('opening'); let opening = null; // first.js put the title card up
+if (moving) { opening = openFilm(film, { media, calm, soft, opening: titled && scrollY < 6 }); if (lab) window.__film = opening; }
+if (titled) { const i = openIntro(root, opening); if (lab) window.__intro = i; }
 const house = openHouse($('.house'), { media, moving, soft }); if (lab) window.__house = house;
 
 /* checks */

@@ -1,5 +1,5 @@
 // The house next to the quote form. It uses the same film as the opening: each answer puts the next layer on.
-import { createPlayer, pacing, STEP } from './player.js';
+import { createPlayer, pacing, SHAPES, STEP } from './player.js';
 
 const SAYS = ['Fill this in and the house goes up.', 'Weather layer on.', 'Windows and doors in.', 'Roof on.', 'Siding up. Ready to send.', 'And this one is real. We built it.'];
 
@@ -15,7 +15,8 @@ export function openHouse(box, { media, moving, soft }) {
     m.decode().then(() => { if (rest === i) { sharp.src = src; return sharp.decode().catch(() => 0).then(() => { if (rest === i) sharp.classList.add('on'); }); } }, () => 0);
   }
   function load() {
-    play = createPlayer(canvas, { shape: 'wide', media, reach: 6, soft, plain, thin: true, onready: wake, onlost: () => { const c = canvas.cloneNode(); canvas.replaceWith(c); canvas = c; plain = true; load(); wake(); } }); canvas = play.canvas; play.run(near);
+    const pane = canvas.parentElement, need = Math.max(pane.clientWidth / SHAPES.wide.w, pane.clientHeight / SHAPES.wide.h) * SHAPES.wide.w * Math.min(devicePixelRatio || 1, 3); // dots of the screen the whole picture covers
+    play = createPlayer(canvas, { shape: 'wide', media, need, reach: 6, soft, plain, thin: true, onready: wake, onlost: () => { const c = canvas.cloneNode(); canvas.replaceWith(c); canvas = c; plain = true; load(); wake(); } }); canvas = play.canvas; play.run(near);
   }
   function tick(t) {
     busy = false; if (!near || document.hidden) { last = 0; return; }
