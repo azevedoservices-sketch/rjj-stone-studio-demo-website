@@ -84,6 +84,8 @@ The pictures and films are already rendered, so this is only needed to change th
 `v2/render/` need Blender's Python module and the free 3D files they name, placed in `film/3d/`. The raw frames are not kept here.
 The chef is made in this order: `chef_build.py`, `chef_dress.py`, then `hand.py export` (closes the hand round the peel).
 
+When only the pizza's picture changes, `film/pizza.sh tall` and `film/pizza.sh wide` redraw just the pizza and the pan in every frame.
+
 The homepage pizza and its pulled cheese (`hero.webp`, `pull.webp`, `art/hero-small.webp`) are made in `v2/render/hero/`: `pan.py` renders the
 steel pan, `make.py` turns the site's first pizza picture into a photographic one with a picture model that runs on your own computer (FLUX.2 klein
 base 4B, Apache 2.0, not included), with the restaurant's own photo as the example of the real food, and `layers.py` cuts the result into the parts the page moves.

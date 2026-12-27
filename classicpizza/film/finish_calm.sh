@@ -5,12 +5,12 @@
 # The still close-up is one picture:  3d/v/bin/python scene.py tall calm_src 1 40 73 --fly --fast --notree --pre=ACCURATE --nomb   (wide: 72)
 set -e
 cd "$(dirname "$0")"
-m=$1; O=$4; H=73; Z=1080x1920
+m=$1; O=$4; H=73; Z=1080x1920; export GRADED=${GRADED:-graded3}; F=${CALM:-calm_src}
 if [ "$m" = wide ]; then H=72; Z=1920x1080; fi
 W=calm_work/$m
 mkdir -p "$W/sign" "$W/pizza" "$W/cut" "$O"
-ffmpeg -v error -y -framerate 24 -start_number 1 -t 0.75 -i graded3/${m}_%04d.png -vf "setpts=4*PTS,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" "$W/sign/%04d.png" &
-for r in 42-68 69-95 96-121; do python3 post.py $m calm_src "$W/pizza" $r $Z --fly --hold=$H & done
+ffmpeg -v error -y -framerate 24 -start_number 1 -t 0.75 -i $GRADED/${m}_%04d.png -vf "setpts=4*PTS,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1" "$W/sign/%04d.png" &
+for r in 42-68 69-95 96-121; do python3 post.py $m $F "$W/pizza" $r $Z --fly --hold=$H & done
 wait
 python3 calm.py $m
 python3 sound.py "$W/sound.wav" --calm

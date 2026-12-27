@@ -1,11 +1,13 @@
-"""calm.py wide|tall : lays out the calm cut from calm_work/<mode>/sign, calm_work/<mode>/pizza and graded3. Called by finish_calm.sh."""
+"""calm.py wide|tall : lays out the calm cut from calm_work/<mode>/sign, calm_work/<mode>/pizza and the graded film. Called by finish_calm.sh."""
 
+import os
 import sys
 import numpy as np
 from PIL import Image
 
 m = sys.argv[1]
 W = f"calm_work/{m}/"
+G = os.environ.get("GRADED", "graded3")
 
 
 def s(a, b, x):
@@ -25,6 +27,6 @@ for f in range(1, 142):
     if a > 0 and c < 1:
         o = o + g(W + f"pizza/{m}_{f:04d}.png") * a * (1 - c)
     if c > 0:
-        o = o + g(f"graded3/{m}_{f:04d}.png") * c
+        o = o + g(f"{G}/{m}_{f:04d}.png") * c
     Image.fromarray(np.uint8(np.clip(o + 0.5, 0, 255))).save(W + f"cut/{f:04d}.png", compress_level=1)
 print("calm", m, "laid out")

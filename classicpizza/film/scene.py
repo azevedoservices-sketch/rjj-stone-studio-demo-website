@@ -1103,7 +1103,7 @@ def pan():
     e = bpy.data.objects.new("pan", None)
     e.location = (TX, TY, CZ)
     col.objects.link(e)
-    m = mat("panin", (36, 31, 29), 0.5, 0.25, rvar=0.03, vscale=8)
+    m = mat("panin", (13, 17, 23), 0.45, 0.1, rvar=0.06, vscale=8, spec=0.3)
     lathe("pn", [(0, 0.004), (PR * 1.062, 0.004), (PR * 1.074, 0.009)], m, 160, parent=e)
     lathe(
         "rim",
@@ -1115,7 +1115,7 @@ def pan():
             (PR * 1.103, 0.0105),
             (PR * 1.103, 0.0),
         ],
-        mat("rim", (112, 109, 106), 0.46, 0.35, rvar=0.05),
+        mat("rim", (72, 71, 70), 0.42, 0.45, var=0.5, vscale=150, rvar=0.1, bump=0.0002, bscale=220),
         160,
         parent=e,
     )
@@ -1173,7 +1173,7 @@ def pizza():
     L = nt.links
     b = N["Principled BSDF"]
     t = N.new("ShaderNodeTexImage")
-    t.image = im
+    t.image = bpy.data.images.load(HERE + "pizza_fine.png")
     t.interpolation = "Cubic"
     L.new(t.outputs[0], b.inputs["Base Color"])
     at = N.new("ShaderNodeAttribute")
@@ -1561,7 +1561,36 @@ if "--track" in sys.argv:
         json.dump(C, open("/tmp/claude-0/s/081203327826/scratchpad/film/cam_%s.json" % mode, "w"))
     json.dump(T, open(HERE + ("trackf_%s.json" if FLY else "track_%s.json") % mode, "w"))
     sys.exit()
+import json
 import time
+
+ONLY = (
+    "--pizza" in sys.argv
+)  # draw only a window round the pizza (and the pan, once it is back in view); paste.py lays it over the frame
+
+
+def window(f, sf):
+    pts = []
+    for d in (0, r.motion_blur_shutter if r.use_motion_blur else 0):
+        sc.frame_set(int(sf + d), subframe=(sf + d) % 1)
+        bpy.context.view_layer.update()
+        for o, reach, on in ((PZ, 1.16, True), (PAN, 1.20, f >= 88)):
+            for k in range(48):
+                for z in (-0.012, 0.035):
+                    a = k * math.pi / 24
+                    p = o.matrix_world @ Vector((PR * reach * math.cos(a), PR * reach * math.sin(a), z))
+                    v = wcv(sc, cam, p)
+                    if on and v.z > 0.05:
+                        pts.append((v.x, 1 - v.y))
+    x, y = np.array(pts).T
+    W, H = (1920, 1080) if WIDE else (1080, 1920)
+    pad = 26 / W, 26 / H
+    x0, x1, y0, y1 = x.min() - pad[0], x.max() + pad[0], y.min() - pad[1], y.max() + pad[1]
+    # whole pixels at every size: multiples of 12
+    lo = lambda v, n: max(0, int(v * n) // 12 * 12)
+    hi = lambda v, n: min(n, -(-int(v * n) // 12) * 12)
+    return lo(x0, W), hi(x1, W), lo(y0, H), hi(y1, H), W, H
+
 
 for f in frames:
     p = f"{sys.argv[2]}/{mode}_{f:04d}.png"
@@ -1570,6 +1599,11 @@ for f in frames:
     sf = scene_frame(f) if FLY else f  # with --fly the numbers on the command line are film frames
     cy.samples = int(sys.argv[4]) * (2 if sf >= 126 else 1)
     t0 = time.time()
+    if ONLY:
+        x0, x1, y0, y1, W, H = window(f, sf)
+        r.use_border = r.use_crop_to_border = True
+        r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = x0 / W, x1 / W, 1 - y1 / H, 1 - y0 / H
+        json.dump([x0, x1, y0, y1], open(p[:-3] + "json", "w"))
     sc.frame_set(int(sf), subframe=sf - int(sf))
     r.filepath = p
     bpy.ops.render.render(write_still=True)

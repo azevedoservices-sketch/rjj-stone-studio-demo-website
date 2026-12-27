@@ -36,3 +36,5 @@ classicpizza/v2/render/out/*
 !classicpizza/v2/render/out/track/
 classicpizza/v2/render/out/track/*
 !classicpizza/v2/render/out/track/*.json
+classicpizza/film/windows/
+classicpizza/film/pizza_fine.png

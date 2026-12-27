@@ -154,7 +154,11 @@ def pizza_hi(old):
     a = np.arange(na) * 2 * np.pi / na
     q = np.repeat(rr, na)
     A = np.tile(a, len(rr))
-    x, y = q * np.cos(A), q * np.sin(A)
+    # the crust ends where it ends in the picture: not a perfect circle
+    rim = np.load(HERE + "pizza_rim.npy") / 0.992
+    edge = np.interp(A / (2 * np.pi), np.arange(len(rim) + 1) / len(rim), np.append(rim, rim[0]))
+    p = np.where(q > 0.8, 0.8 + (q - 0.8) / 0.2 * (edge - 0.8), q)
+    x, y = p * np.cos(A), p * np.sin(A)
 
     def samp(M):
         u, v = (x + 1) / 2 * (n - 1), (y + 1) / 2 * (n - 1)
@@ -167,7 +171,6 @@ def pizza_hi(old):
             + M[j + 1, i + 1] * fu * fv
         )
 
-    wob = np.where(q > 0.9, 1 + 0.004 * np.sin(A * 7 + 1) + 0.003 * np.sin(A * 13) + 0.002 * np.sin(A * 29 + 2), 1)
     h = samp(H)
     base = 0.0125 + 0.0085 * np.exp(-(((q - 0.945) / 0.045) ** 2))
     wall = 1 - np.clip((q - 0.965) / 0.035, 0, 1) ** 2.2 * 0.86
@@ -192,8 +195,8 @@ def pizza_hi(old):
         + h * 0.002 * np.clip((1 - q) / 0.05, 0, 1)
     )
     out = 1 + (0.018 + 0.010 * lump) * np.clip((q - 0.955) / 0.045, 0, 1) ** 1.5
-    V0 = np.c_[PR * x * wob, PR * y * wob, z0]
-    V1 = np.c_[PR * x * wob * out, PR * y * wob * out, z1]
+    V0 = np.c_[PR * x, PR * y, z0]
+    V1 = np.c_[PR * x * out, PR * y * out, z1]
     last = len(rr) * na - na
 
     def close(V):
@@ -295,10 +298,10 @@ def pizza_hi(old):
     rp = N.new("ShaderNodeValToRGB")
     E = rp.color_ramp.elements
     E[0].position = 0.08
-    E[0].color = lin(214, 170, 108)
+    E[0].color = lin(212, 172, 118)
     E[1].position = 1
     E[1].color = lin(44, 24, 16)
-    for p_, c_ in ((0.30, (190, 134, 70)), (0.52, (158, 98, 44)), (0.74, (108, 60, 28))):
+    for p_, c_ in ((0.30, (184, 134, 82)), (0.52, (150, 98, 54)), (0.74, (98, 58, 34))):
         z_ = E.new(p_)
         z_.color = lin(*c_)
     L.new(su.outputs[0], rp.inputs[0])
@@ -312,7 +315,7 @@ def pizza_hi(old):
     L.new(rg_.outputs[0], mm.inputs[1])
     ra = me.attributes.new("rimmix", "FLOAT", "POINT")
     ra.data.foreach_set(
-        "value", np.r_[0, np.clip((q - 0.915 + 0.012 * lump) / 0.03, 0, 1), np.ones(na)].astype(np.float32)
+        "value", np.r_[0, np.clip((q - 0.948 + 0.008 * lump) / 0.03, 0, 1), np.ones(na)].astype(np.float32)
     )
     mx = N.new("ShaderNodeMix")
     mx.data_type = "RGBA"
@@ -359,7 +362,7 @@ def pizza_hi(old):
         L.new(v, r_.inputs[0])
         return r_.outputs[0]
 
-    m1 = rng_(noise(330, 5, 0.72), 0.3, 0.7, 0.74, 1.24)
+    m1 = rng_(noise(330, 5, 0.72), 0.3, 0.7, 0.92, 1.09)
     mf_ = N.new("ShaderNodeMix")
     mf_.data_type = "FLOAT"
     L.new(g, mf_.inputs[0])
@@ -370,10 +373,14 @@ def pizza_hi(old):
     L.new(b.inputs["Base Color"].links[0].from_socket, sv.inputs[0])
     L.new(mf_.outputs[0], sv.inputs["Scale"])
     hv = N.new("ShaderNodeHueSaturation")
-    hv.inputs["Saturation"].default_value = 1.16
-    hv.inputs["Value"].default_value = 0.86
+    hv.inputs["Saturation"].default_value = 1.0
+    hv.inputs["Value"].default_value = 1.0
     L.new(g, hv.inputs["Fac"])
-    L.new(sv.outputs[0], hv.inputs["Color"])
+    # the photo's own light and shade, a little deeper while the camera is close
+    gm = N.new("ShaderNodeGamma")
+    L.new(sv.outputs[0], gm.inputs["Color"])
+    L.new(rng_(g, 0, 1, 1, 1.22), gm.inputs["Gamma"])
+    L.new(gm.outputs[0], hv.inputs["Color"])
     L.new(hv.outputs[0], b.inputs["Base Color"])
     b3 = N.new("ShaderNodeBump")
     b3.inputs["Distance"].default_value = 0.0011
@@ -381,7 +388,7 @@ def pizza_hi(old):
     st_ = N.new("ShaderNodeMath")
     st_.operation = "MULTIPLY"
     L.new(g, st_.inputs[0])
-    st_.inputs[1].default_value = 0.75
+    st_.inputs[1].default_value = 0.35
     L.new(st_.outputs[0], b3.inputs["Strength"])
     L.new(noise(410, 4, 0.6), b3.inputs["Height"])
     L.new(b.inputs["Normal"].links[0].from_socket, b3.inputs["Normal"])

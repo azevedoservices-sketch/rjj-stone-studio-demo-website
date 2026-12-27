@@ -50,7 +50,7 @@ N1, N2 = fbm(1024, 1024, 3), fbm(1024, 1024, 8)
 S1, S2 = (cv2.GaussianBlur(q, (0, 0), 16) for q in (N1, N2))
 
 
-def cream(a, k, hs=8.5, ss=0.38):
+def cream(a, k, hs=3.0, ss=0.14):
     """Close to the pizza: lemon yellows become warm, creamy melted cheese. Reds, blacks, crust and wood stay put."""
     st = lambda x, p, q: (lambda t: t * t * (3 - 2 * t))(np.clip((x - p) / (q - p), 0, 1))
     mx, mn = a.max(2), a.min(2)
