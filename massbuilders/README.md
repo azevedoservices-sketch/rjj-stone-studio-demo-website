@@ -58,6 +58,7 @@ Everything is in `content.json`.
 - `src/media/` their logo and photos. The job photos are cropped, compressed and evenly toned (calmer blues and greens). The two photos of the owners are only cropped and compressed
 - `src/media/film/` the film, small: all 121 pictures, `w` for wide screens, `t` for phones. For small panes and for devices that show plain pictures. `move-w.webp` and `move-t.webp` hold the maps
 - `src/media/film/fine/` the film at twice that size (1260 × 1680 for phones, 2240 × 1260 for wide screens): every 2nd picture, and `wi12` to `wi02`, `ti12` to `ti02`, the opening shot. A phone has three dots for every point of the page, so the small film looked soft there
+- `src/finedata.js` says which shapes have their whole fine film (written by `film/encode.py`). A shape that is not complete plays the small film
 - `src/media/still-*-w.webp` and `still-*-t.webp` are the pictures people stop on, finer still, also used by the still version
 - `src/media/deck.webp` stands in for the deck sketch where there is no 3D. After changing `deck.js`, build, run `node tests/deckpic.mjs`, and build again
 - `src/fonts/` Archivo, with its licence

@@ -25,6 +25,8 @@ export function openIntro(root, film) {
   }
   for (const e of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(e, skip, { passive: true, capture: true });
   addEventListener('scroll', () => { if (scrollY > 6) skip(); }, { passive: true });
-  if (scrollY > 6) skip(); else wait();
+  // this file came so late that first.js already cleared the card: the words are arriving, so no camera shot now
+  if (root.classList.contains('opening-go')) { state = 'go'; film?.roll(0); timer = setTimeout(done, 2600); }
+  else if (scrollY > 6) skip(); else wait();
   return { get state() { return state; }, skip };
 }

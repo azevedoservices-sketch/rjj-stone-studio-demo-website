@@ -1,4 +1,4 @@
-// npm test            runs the groups side by side, then the smoothness check by itself
+// npm test            runs the groups four at a time, then the opening and the smoothness check by themselves
 // node tests/run.mjs page | sizes | film | intro | motion | house | photos | smooth | off | launch | mail | access    runs one
 import { createRequire } from 'node:module';
 import { execFileSync, spawn } from 'node:child_process';
@@ -139,6 +139,11 @@ const groups = {
       (async () => { // the rest of the page never arrives: the card must still clear
         const { p, end } = await open(s, { path: 'blank.txt', args: [], watch: false }); await p.route(/assets\/main-.*\.js$/, (r) => r.abort()); await p.goto(s.url); await p.waitForTimeout(600); is((await state(p)).cover, 'block', 'stuck page: the title card is up');
         await p.waitForFunction(() => getComputedStyle(document.querySelector('.cover')).opacity === '0' && getComputedStyle(document.querySelector('.hero > p')).opacity === '1', null, { timeout: 9000 }).then(() => ok(true), () => ok(false, 'stuck page: the card clears by itself')); await end();
+      })(),
+      (async () => { // the rest of the page arrives very late: the card has cleared by itself, and the page then settles without a second opening
+        const { p, said, end } = await open(s, { path: 'blank.txt', watch: true }); await p.route(/assets\/main-.*\.js$/, async (r) => { await new Promise((f) => setTimeout(f, 5200)); r.continue(); }); await p.goto(s.url + '?lab&chip=hold', { waitUntil: 'commit' });
+        await p.waitForFunction(() => window.__intro?.state === 'done', null, { timeout: 20000 }).catch(() => ok(false, 'late page: the opening ends')); await p.waitForTimeout(300); const c = await state(p);
+        ok(/opening-past/.test(c.cls) && c.cover === 'none' && flat(c.h1) && c.nav === 1 && await p.evaluate(() => __film.f === 0), 'late page: all there, at the start of the film'); is(said.filter((x) => !/blank\.txt|404/.test(x)).length, 0, 'late page: no errors: ' + said.slice(0, 3)); await end();
       })(),
       (async () => { // each screen gets pictures to match its dots
         for (const [w, h, d, want] of [[1280, 720, 1, 'fine 1280'], [1440, 810, 2, 'fine 2240'], [320, 568, 1, 'small 426']]) { const { p, end } = await open(s, { w, h, path: '?lab&chip=hold', deviceScaleFactor: d, isMobile: w < 500, hasTouch: w < 500 }); await p.waitForSelector('canvas.on'); is(await p.evaluate(() => __film.play.set + ' ' + document.querySelector('.screen canvas').width), want, `${w} at ${d} dots per point`); await end(); }
@@ -313,6 +318,9 @@ if (pick) {
   console.log(`${pick}: ${good} passed, ${bad} failed (${Math.round((Date.now() - t) / 1000)} s)`); process.exit(bad ? 1 : 0);
 } else {
   const start = (g) => new Promise((k) => { let o = ''; const c = spawn('node', [new URL(import.meta.url).pathname, g]); c.stdout.on('data', (d) => { o += d; }); c.stderr.on('data', (d) => { o += d; }); c.on('close', (x) => { process.stdout.write(o); k(x); }); });
-  const r = await Promise.all(Object.keys(groups).filter((g) => g !== 'smooth').map(start)); r.push(await start('smooth')); // timing needs a quiet machine
+  // four at a time, as many as this machine has cores: more and the graphics chip imitated in software falls behind. Timing needs a quiet machine
+  const quiet = ['intro', 'smooth'], rest = Object.keys(groups).filter((g) => !quiet.includes(g)), r = [];
+  await Promise.all([0, 1, 2, 3].map(async () => { while (rest.length) r.push(await start(rest.shift())); }));
+  for (const g of quiet) r.push(await start(g));
   process.exit(r.some(Boolean) ? 1 : 0);
 }

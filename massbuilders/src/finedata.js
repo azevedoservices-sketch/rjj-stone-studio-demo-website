@@ -1,2 +1,2 @@
 // written by film/encode.py: which shapes have their whole fine film
-export const FINE = { wide: false, tall: true };
+export const FINE = { wide: true, tall: true };
