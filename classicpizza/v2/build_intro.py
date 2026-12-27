@@ -87,10 +87,12 @@ def restaurant(anchor, town, street, zip_code, phone, order):
 
 
 def build_preview():
+    for folder in (PREVIEW, LIVE):
+        shutil.rmtree(folder, ignore_errors=True)  # nothing from an earlier build stays behind
     shutil.copytree(V2 + "site/", PREVIEW, dirs_exist_ok=True)
-    copy_films(PREVIEW)
+    copy_films(V2, PREVIEW)
     page = read(V2 + "site/index.html")
-    page = add_film(page, storage_key="classic-pizza", after='<link rel="artifact-thumbnail" href="share.jpg">')
+    page = add_film(page, V2, storage_key="classic-pizza", after='<link rel="artifact-thumbnail" href="share.jpg">')
     about = 'content="A preview website for Classic Pizza, a pizzeria in Marlborough and Milford, Massachusetts'
     page = replace_once(page, about + ". Drag", about + ", opening with a short film. Drag")
     write(PREVIEW + "index.html", page)

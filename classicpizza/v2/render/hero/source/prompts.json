@@ -1,0 +1,61 @@
+{
+ "model": "FLUX.2 klein base 4B",
+ "example": "assets/p1.jpg, the restaurant's own photo",
+ "photo": {
+  "prompt": "Professional food photograph, three-quarter view, camera about 35 degrees above a dark walnut table. The same pizza as in the reference photo, whole and round, thick and puffy with a browned crust, sitting in a round black steel pan: melted mozzarella with golden brown blisters, halved cherry tomatoes, seared beef cubes, sliced black olives, slices of hearts of palm with oregano. One triangular slice has been cut out of the right side of the pizza, leaving an open wedge-shaped gap where the black bottom of the pan and the thick bready cut sides of the pizza are visible. That slice is held in the air just above the gap on a flat stainless steel pizza server whose handle comes in from the right edge of the picture. The point of the slice faces left towards the middle of the pizza, its crust faces right. Many thick glossy strands of melted mozzarella stretch from the two cut edges and the point of the slice down to the cut edges of the gap. Behind the table an old dark red brick wall, softly out of focus, falling into shadow. Warm window light from the left, deep natural shadows, a little steam, shallow depth of field, 50mm lens, real unretouched photograph, fine natural texture.",
+  "size": [
+   832,
+   832
+  ],
+  "steps": 20,
+  "cfg": 4,
+  "cfg_until": 0.7,
+  "seed": 1
+ },
+ "opening_without_the_slice": {
+  "prompt": "Macro food photograph of a thick, puffy pan pizza in a round black steel pan. One slice has been taken out: a dark V-shaped gap between the two parts shows the bare black pan. The left part: melted mozzarella, black olive rings, a halved cherry tomato at the back, browned crust, and its cut side shows airy white bread with melted cheese running down over it. The right part: melted mozzarella with golden blisters, a glossy halved cherry tomato at its back edge, beef cubes, olive rings. The dark grey rim of the steel pan curves unbroken from the back to the right, with a thin highlight, in front of a dark walnut table. No handle, no tools. Sharp focus, warm window light from the left, real unretouched photograph, fine natural texture.",
+  "strength": 0.93,
+  "size": [
+   768,
+   512
+  ],
+  "steps": 24,
+  "cfg": 4,
+  "cfg_until": 0.7,
+  "seed": 5
+ },
+ "its_last_corner": {
+  "prompt": "Macro food photograph of a thick, puffy pan pizza in a round black steel pan. One slice has been taken out: a dark V-shaped gap between the two parts shows the bare black pan. The left part: melted mozzarella, black olive rings, a halved cherry tomato at the back, browned crust, and its cut side shows airy white bread with melted cheese running down over it. The right part: melted mozzarella with golden blisters, a glossy halved cherry tomato at its back edge, beef cubes, olive rings. The dark grey rim of the steel pan curves unbroken from the back to the right, with a thin highlight, in front of a dark walnut table. No handle, no tools. Sharp focus, warm window light from the left, real unretouched photograph, fine natural texture.",
+  "strength": 0.86,
+  "size": [
+   768,
+   512
+  ],
+  "steps": 22,
+  "cfg": 4,
+  "cfg_until": 0.7,
+  "seed": 4
+ },
+ "oven_tall": {
+  "prompt": "Close food photograph in the kitchen of an old pizzeria. The same pizza as in the reference photo, whole and round, just baked: bubbling melted mozzarella with golden brown blisters, halved cherry tomatoes, seared beef cubes, sliced black olives, hearts of palm, thick puffy browned crust. It lies on a wide wooden pizza peel and is just coming out of the open mouth of a stainless steel deck oven; behind it the oven's stone floor glows deep orange in the dark. Wisps of steam rise from the cheese. Three-quarter view from the front, camera about 35 degrees above the pizza, tall upright picture, the pizza fills the width in the middle of the frame, the dark oven above it, the wooden peel towards the viewer below. Warm light, deep natural shadows, very shallow depth of field, 50mm lens, real unretouched photograph, fine natural texture. No hands, no people, no text.",
+  "size": [
+   576,
+   1024
+  ],
+  "steps": 20,
+  "cfg": 4,
+  "cfg_until": 0.65,
+  "seed": 3
+ },
+ "oven_wide": {
+  "prompt": "Close food photograph in the kitchen of an old pizzeria. The same pizza as in the reference photo, whole and round, just baked: bubbling melted mozzarella with golden brown blisters, halved cherry tomatoes, seared beef cubes, sliced black olives, hearts of palm, thick puffy browned crust. It lies on a wide wooden pizza peel and is just coming out of the open mouth of a stainless steel deck oven; behind it the oven's stone floor glows deep orange in the dark. Wisps of steam rise from the cheese. Three-quarter view from the front, camera about 35 degrees above the pizza, wide cinematic picture, the pizza large in the middle of the frame, steel oven to both sides. Warm light, deep natural shadows, very shallow depth of field, 50mm lens, real unretouched photograph, fine natural texture. No hands, no people, no text.",
+  "size": [
+   1024,
+   576
+  ],
+  "steps": 20,
+  "cfg": 4,
+  "cfg_until": 0.65,
+  "seed": 4
+ }
+}

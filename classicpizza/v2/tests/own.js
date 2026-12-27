@@ -32,6 +32,16 @@ const SC = {
     js: `{const g=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'currentTime');Object.defineProperty(HTMLMediaElement.prototype,'currentTime',{get(){return Math.min(g.get.call(this),1.4)},set(x){g.set.call(this,x)}})}`,
     by: "freeze",
   },
+  freezesearly: {
+    say: "the video starts, then freezes at once",
+    js: `{const g=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'currentTime');Object.defineProperty(HTMLMediaElement.prototype,'currentTime',{get(){return Math.min(g.get.call(this),0.2)},set(x){g.set.call(this,x)}})}`,
+    by: "freeze",
+  },
+  interrupted: {
+    say: "the phone pauses the video in the middle",
+    js: `addEventListener('DOMContentLoaded',()=>{const i=setInterval(()=>{const v=document.querySelector('#cpi video');if(!v||v.currentTime>4){clearInterval(i);v&&v.pause()}},50)});`,
+    by: "freeze",
+  },
   oldphone: { say: "older phone in Low Power Mode, cannot draw it either", js: REFUSE + NODEC, by: "site" },
   baddecoder: { say: "slow data and a decoder that refuses", js: BADDEC, mbps: 5, by: "video" },
   soundnormal: { say: "a phone that allows it, Sound tapped", by: "video", tap: 1 },
@@ -42,6 +52,7 @@ const SC = {
 };
 const T = {
   ".html": "text/html",
+  ".js": "text/javascript",
   ".jpg": "image/jpeg",
   ".mp4": "video/mp4",
   ".webm": "video/webm",
@@ -51,7 +62,7 @@ const T = {
 };
 // runs in the page: notes the film time, who shows it, and small copies of the picture
 const SPY = `{window.L={start:0,max:0,by:'site',film:'',asked:0,err:[],gap:0,pics:[],snd:0};addEventListener('error',e=>L.err.push(e.message));addEventListener('unhandledrejection',e=>L.err.push('promise '+(e.reason&&e.reason.message)));let l=0,ln=0;const s=document.createElement('canvas');s.width=54;s.height=96;const want=[.5,1.5,2.5,3.5,4.5,5.3];
-const f=n=>{const b=document.getElementById('cpi');if(b&&window.cpiAt){if([...b.querySelectorAll('button')].some(q=>/play|ver a/i.test(q.textContent)))L.asked++;const a=cpiAt();if(a.t>.02){if(!L.start){L.start=Math.round(n);L.by=a.by;L.film=a.film}else L.gap=Math.max(L.gap,Math.abs((a.t-l)-(n-ln)/1000));L.max=Math.max(L.max,a.t);const v=b.querySelector('video');if(a.t>3.5&&a.t<6.6){const on=document.getElementById('cpiSound').getAttribute('aria-pressed')=='true';L.snd=on?1:2;if(on)L.lag=Math.max(L.lag||0,a.sound==null||a.by=='video'&&(v.error||v.readyState<3)?99:Math.abs(a.sound-a.t))}
+const f=n=>{const b=document.getElementById('cpi');if(b&&window.cpiAt){if([...b.querySelectorAll('button')].some(q=>/play|ver a/i.test(q.textContent)))L.asked++;const a=cpiAt();if(a.t>.02){if(!L.start){L.start=Math.round(n);L.by=a.by;L.film=a.film}else L.gap=Math.max(L.gap,Math.abs((a.t-l)-(n-ln)/1000));L.max=Math.max(L.max,a.t);L.still=(n-L.start)/1000-L.max;const v=b.querySelector('video');if(a.t>3.5&&a.t<6.6){const on=document.getElementById('cpiSound').getAttribute('aria-pressed')=='true';L.snd=on?1:2;if(on)L.lag=Math.max(L.lag||0,a.sound==null||a.by=='video'&&(v.error||v.readyState<3)?99:Math.abs(a.sound-a.t))}
 if(want.length&&a.t>=want[0]){const g=s.getContext('2d',{willReadFrequently:true}),c=a.by=='page'?b.querySelector('canvas'):v;try{g.drawImage(c,0,0,54,96);L.pics.push([a.by=='page'?a.t:v.currentTime,[...g.getImageData(0,0,54,96).data].filter((_,i)=>i%4<3)])}catch(e){}want.shift()}}l=a.t;ln=n}requestAnimationFrame(f)};requestAnimationFrame(f)}`;
 const later = ms => new Promise(r => setTimeout(r, ms));
 function serve(sc) {
@@ -246,7 +257,7 @@ async function follow(ex, shot, sc, tap) {
         (sc.by == "site"
           ? !r.start
           : sc.by == "freeze"
-            ? r.start && (r.max < 2 || (r.by == "page" && plays))
+            ? plays && r.still < 1.6 // the page takes over within a moment and shows the rest
             : plays &&
               (r.by == sc.by || (!/refused/i.test(sc.say) && (!sc.js || sc.any))) &&
               /* where a video is allowed, whichever is ready first may show it */ (!sc.film ||
@@ -260,6 +271,7 @@ async function follow(ex, shot, sc, tap) {
       sc.by == "site" && !r.start
         ? "goes straight to the site"
         : `shown by the ${r.by}, starts at ${(r.start / 1000).toFixed(1)} s, runs ${(r.max || 0).toFixed(1)} s, largest hiccup ${Math.round(r.gap * 1000)} ms`,
+      sc.by == "freeze" ? `stood still for ${r.still.toFixed(1)} s` : "",
       r.asked ? "ASKED TO PLAY" : "",
       tapped
         ? r.snd == 1

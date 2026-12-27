@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import shutil
 
 from PIL import Image
 
@@ -57,6 +58,14 @@ def save_photos():
             photo.save(out, "WEBP", quality=80, method=6)
 
 
+def save_homepage_pizza():
+    """The homepage pizza, as a picture and as text in a script. 3D drawing may always use the second, wherever the page is shown."""
+    for name in ("hero-tall", "hero-wide", "pull"):
+        shutil.copy(f"{V2}art/{name}.webp", MEDIA)
+        with open(f"{MEDIA}{name}.js", "w", encoding="utf8") as file:
+            file.write(f'cpPicture("{name}.webp","{file_url(f"{V2}art/{name}.webp", "image/webp")}");\n')
+
+
 def mini_pizzas():
     """The five sauces side by side."""
     sheet = Image.new("RGBA", (240 * len(SAUCES), 240))
@@ -99,6 +108,7 @@ def compact(data):
 def build():
     os.makedirs(MEDIA, exist_ok=True)
     save_photos()
+    save_homepage_pizza()
     page = read(V2 + "page.html")
 
     # Where the pizza lies in each filmed scene of "How it's made"
@@ -108,13 +118,15 @@ def build():
         "__MENU__": read(V2 + "art/menu.json"),
         "__WORDS__": compact(read_words(page)),
         "__QUADS__": compact(quads),
+        "__PULL__;": read(V2 + "pull.js"),
+        "__PARTS__": read(V2 + "art/parts.json"),
         "__LIVE__": "/*LIVE*/false",
     }.items():
         assert code.count(name) == 1, name
         code = code.replace(name, value)
 
     favorites = "".join(
-        f'<li><img loading="lazy" src="media/{name}.webp" alt="{text}"><div><b></b><span></span><button>+</button></div></li>'
+        f'<li><img loading="lazy" fetchpriority="low" src="media/{name}.webp" alt="{text}"><div><b></b><span></span><button>+</button></div></li>'
         for name, text in FAVORITES
     )
     parts = {
@@ -128,7 +140,6 @@ def build():
         "logo": file_url(PHOTOS + "logo.png", "image/png"),
         "fav": file_url(V2 + "icon/icon-96.png", "image/png"),
         "pizza": file_url(V2 + "art/hero-small.webp", "image/webp"),
-        "brick": file_url(V2 + "art/brick.webp", "image/webp"),
     }
     for name, value in parts.items():
         page = page.replace("{{%s}}" % name, value)

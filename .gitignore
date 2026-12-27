@@ -21,6 +21,8 @@ classicpizza/v2/dist/
 classicpizza/v2/launch/
 classicpizza/v2/samples/
 classicpizza/v2/site/index.html
+classicpizza/v2/site/media/hero-*
+classicpizza/v2/site/media/pull.*
 
 # film working frames, about 2.8 GB. The finished films and a high quality master are kept
 classicpizza/film/3d/
@@ -38,3 +40,4 @@ classicpizza/v2/render/out/track/*
 !classicpizza/v2/render/out/track/*.json
 classicpizza/film/windows/
 classicpizza/film/pizza_fine.png
+classicpizza/film/pull_work/

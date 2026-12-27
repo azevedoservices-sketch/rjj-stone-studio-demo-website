@@ -1,4 +1,6 @@
-"""Synthesised restaurant sound, timed to the one-take film (fly.py). No samples, no music, nothing licensed."""
+"""Synthesised restaurant sound, timed to the film. No samples, no music, nothing licensed.
+sound.py out.wav [--calm] [--pull]     --calm: the cut for Reduce Motion, --pull: version 2, which ends with the cheese pull
+"""
 
 import numpy as np, wave, sys
 
@@ -105,17 +107,28 @@ for i in rng.integers(0, len(z) - 400, 900):
 z = norm(band(z, 2600, 9000)) + 0.22 * norm(band(noise(3.6), 3500, 9500))
 k = np.linspace(0, 3.6, len(z))
 put(z * smooth(0, 0.7, k) * (1 - smooth(1.9, 3.4, k)), 1.95, 0.115)
-# blade meets the pan, pizza slides, pan rings once
-put(norm(band(noise(0.1), 200, 1400)) * env(0.1, 0.001, 0.02), 4.77, 0.2)
-s = norm(band(noise(0.62), 900, 5200))
-put(s * np.sin(np.pi * np.linspace(0, 1, len(s)) ** 0.8) ** 1.4, 4.84, 0.07, 0.05)
-k = np.arange(int(1.1 * SR)) / SR
-ring = sum(
-    a * np.sin(2 * np.pi * f * k) * np.exp(-k / d)
-    for f, a, d in ((612, 1, 0.1), (1420, 0.6, 0.16), (2310, 0.4, 0.12), (3650, 0.2, 0.07))
-)
-put(ring, 5.29, 0.07)
-put(norm(band(noise(0.14), 70, 380)) * env(0.14, 0.002, 0.035), 5.29, 0.3)
+if "--pull" in sys.argv:
+    # version 2: the server slides under the slice, then warm cheese stretches: soft, close, a little sticky
+    s = norm(band(noise(0.42), 1500, 6500))
+    put(s * np.sin(np.pi * np.linspace(0, 1, len(s)) ** 0.7) ** 2, 3.72, 0.05, 0.25)
+    s = norm(band(noise(1.5), 260, 1500))
+    k = np.linspace(0, 1, len(s))
+    sticky = 0.35 + 0.65 * np.clip(norm(band(noise(1.5), 6, 26)), 0, 1)
+    put(s * sticky * np.sin(np.pi * k**0.75) ** 2, 4.0, 0.05, 0.05)
+    for at, g in ((4.62, 1.0), (4.93, 0.7), (5.21, 0.8), (5.46, 0.5)):
+        put(norm(band(noise(0.03), 700, 3200)) * env(0.03, 0.001, 0.006), at, 0.035 * g, 0.1)
+else:
+    # blade meets the pan, pizza slides, pan rings once
+    put(norm(band(noise(0.1), 200, 1400)) * env(0.1, 0.001, 0.02), 4.77, 0.2)
+    s = norm(band(noise(0.62), 900, 5200))
+    put(s * np.sin(np.pi * np.linspace(0, 1, len(s)) ** 0.8) ** 1.4, 4.84, 0.07, 0.05)
+    k = np.arange(int(1.1 * SR)) / SR
+    ring = sum(
+        a * np.sin(2 * np.pi * f * k) * np.exp(-k / d)
+        for f, a, d in ((612, 1, 0.1), (1420, 0.6, 0.16), (2310, 0.4, 0.12), (3650, 0.2, 0.07))
+    )
+    put(ring, 5.29, 0.07)
+    put(norm(band(noise(0.14), 70, 380)) * env(0.14, 0.002, 0.035), 5.29, 0.3)
 # small room reverb
 ir = rng.normal(size=(int(0.5 * SR), 2)) * np.exp(-np.arange(int(0.5 * SR)) / SR / 0.11)[:, None]
 wet = np.stack(

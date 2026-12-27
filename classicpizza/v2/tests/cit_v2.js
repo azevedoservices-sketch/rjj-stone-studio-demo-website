@@ -191,8 +191,16 @@ const G = {
     const p = await pg({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false });
     await p.goto(U);
     await playing(p);
+    // the film stands still during the scan
     await p.evaluate(() => {
+      const next = requestAnimationFrame,
+        held = [];
+      window.requestAnimationFrame = f => held.push(f);
       document.querySelector("#cpi video").pause();
+      window.goOn = () => {
+        window.requestAnimationFrame = next;
+        held.forEach(f => next(f));
+      };
     });
     const seq = [];
     for (let i = 0; i < 5; i++) {
@@ -232,6 +240,7 @@ const G = {
     );
     await p.click("#cpiSound");
     T("and off again", await p.evaluate(() => document.querySelector("#cpi video").muted));
+    await p.evaluate(() => goOn());
     await p.focus("#cpiSkip");
     await p.keyboard.press("Enter");
     await gone(p);

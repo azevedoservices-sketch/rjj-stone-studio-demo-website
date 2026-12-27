@@ -1,11 +1,18 @@
-// pull.js [name filter]: the cheese pull on the homepage. Drag, snap, push back, keyboard, Reduce Motion, and pictures that do not arrive.
+// pull.js [name filter]: the cheese pull on the homepage. Drag, stretch, snap, back for more, keyboard, Reduce Motion, a phone that takes its
+// drawing memory back, a locked frame, no 3D drawing at all, and pictures that do not arrive.
 const { chromium } = require("playwright"),
   http = require("http"),
   fs = require("fs"),
   path = require("path");
 const D = path.join(__dirname, "../dist/"),
   only = process.argv[2] || "",
-  TYPES = { ".html": "text/html", ".webp": "image/webp", ".jpg": "image/jpeg", ".png": "image/png" };
+  TYPES = {
+    ".html": "text/html",
+    ".js": "text/javascript",
+    ".webp": "image/webp",
+    ".jpg": "image/jpeg",
+    ".png": "image/png",
+  };
 // each case has its own address (/case/...), so all of them can run at the same time
 const broken = {},
   srv = http.createServer((q, r) => {
@@ -17,198 +24,332 @@ const broken = {},
       r.writeHead(wrong ? 503 : 404);
       return r.end();
     }
-    r.writeHead(200, { "content-type": TYPES[path.extname(file)] || "text/plain", "cache-control": "no-store" });
+    r.writeHead(200, {
+      "content-type": TYPES[path.extname(file)] || "text/plain",
+      "cache-control": "no-store",
+      ...(name == "locked" && { "content-security-policy": "sandbox allow-scripts" }),
+    });
     r.end(fs.readFileSync(file));
   });
-// how far the slice is out, and how much of the gap beside it is bright (cheese) near both cuts and halfway
-const look = () => {
-  const cv = document.getElementById("cv"),
-    k = cv.getContext("2d"),
-    { cx, cy, R } = cpHero.at(),
-    g = document.getElementById("grab"),
-    b = g.getBoundingClientRect(),
-    h = document.getElementById("hero").getBoundingClientRect(),
-    ux = Math.cos(2.62),
-    uy = Math.sin(2.62),
-    out = ((b.left + b.width / 2 - h.left - cx) * ux + (b.top + b.height / 2 - h.top - cy) * uy) / R - 0.62,
-    s = cv.width / cv.clientWidth,
-    cheese = [0, 0, 0],
-    seen = [0, 0, 0];
-  for (const side of [-1, 1])
-    for (let v = 0.08; v < 0.34; v += 0.01)
-      for (let i = 0; i < 24; i++) {
-        const t = (i + 0.5) / 24,
-          u = v / Math.tan(0.4) + 0.03 + t * (out - 0.06),
-          p = k.getImageData(
-            (cx + (u * ux - side * v * uy) * R) * s,
-            (cy + (u * uy + side * v * ux) * R) * s,
-            1,
-            1,
-          ).data,
-          z = t < 0.25 ? 0 : t > 0.75 ? 2 : 1;
-        seen[z]++;
-        if (Math.max(p[0], p[1], p[2]) > 120 && p[3] > 200) cheese[z]++;
-      }
-  const hint = document.getElementById("hint");
-  return {
-    out: +out.toFixed(2),
-    cheese: cheese.map((n, i) => Math.round((100 * n) / seen[i])),
-    hint: getComputedStyle(hint).visibility == "visible" ? hint.dataset.t || "drag" : "none",
-    can: getComputedStyle(g).visibility == "visible",
-    edge: Math.round(hint.getBoundingClientRect().left),
-  };
-};
-const near = (a, b, e = 0.06) => Math.abs(a - b) <= e,
-  attached = q => q.cheese.every(n => n > 12 && n < 97),
+const LOW = -66,
+  TOP = 150;
+/* What is on the screen. up: how high the slice is, in the photograph's units (0 is the photograph itself).
+   threads: how many separate bright strings cross a line just under the slice and one just above the pizza. */
+async function look(p) {
+  const q = await p.evaluate(() => {
+      const { cx, cy, R } = cpHero.at(),
+        k = R / 345,
+        g = document.getElementById("grab"),
+        hint = document.getElementById("hint"),
+        h = document.getElementById("hero").getBoundingClientRect();
+      return {
+        up: +((cy - parseFloat(g.style.top)) / k - 349).toFixed(1),
+        x: h.left + cx,
+        y: h.top + cy,
+        k,
+        hint: getComputedStyle(hint).visibility == "visible" ? hint.dataset.t || "hint" : "none",
+        can: getComputedStyle(g).visibility == "visible",
+        label: [hint.getBoundingClientRect().left, innerWidth - hint.getBoundingClientRect().right].map(Math.round),
+        drawn: document.getElementById("cv").className == "on",
+      };
+    }),
+    png = (await p.screenshot()).toString("base64");
+  const lines = [350 - q.up, 384].map(y => (y - 545) * q.k + q.y),
+    from = (396 - 385) * q.k + q.x,
+    wide = 210 * q.k;
+  const seen = await p.evaluate(
+    async ([png, lines, from, wide]) => {
+      const i = new Image();
+      i.src = "data:image/png;base64," + png;
+      await i.decode();
+      const s = i.width / innerWidth,
+        c = Object.assign(document.createElement("canvas"), { width: i.width, height: i.height }).getContext("2d");
+      c.drawImage(i, 0, 0);
+      const row = y => c.getImageData(from * s, y * s, wide * s, 1).data;
+      const light = lines.map(y => {
+        if (y < 0 || y >= innerHeight) return -1;
+        const d = row(y);
+        let n = 0,
+          on = false;
+        for (let x = 0; x < d.length; x += 4) {
+          const v = (d[x] + d[x + 1] + d[x + 2]) / 3,
+            was = on;
+          on = v > (on ? 95 : 120);
+          if (on && !was) n++;
+        }
+        return n;
+      });
+      // how light and how colourful the middle of the pizza is
+      const m = c.getImageData((from + 40) * s, (lines[1] + wide * 0.76) * s, 60 * s, 30 * s).data;
+      let sum = 0;
+      for (let x = 0; x < m.length; x += 4) sum += (m[x] + m[x + 1] + m[x + 2]) / 3;
+      return { light, pizza: Math.round((4 * sum) / m.length) };
+    },
+    [png, lines, from, wide],
+  );
+  return { up: q.up, threads: seen.light, pizza: seen.pizza, hint: q.hint, can: q.can, label: q.label, drawn: q.drawn };
+}
+const near = (a, b, e = 8) => Math.abs(a - b) <= e,
   wait = (p, ms) => p.waitForTimeout(ms);
+/* pulls the slice to a height, and says what it looks like there before letting go */
 async function drag(p, to, ms = 900) {
   const q = await p.evaluate(() => {
     const b = document.getElementById("grab").getBoundingClientRect(),
-      h = document.getElementById("hero").getBoundingClientRect(),
       a = cpHero.at();
-    return { x: b.left + b.width / 2, y: b.top + b.height / 2, cx: h.left + a.cx, cy: h.top + a.cy, R: a.R };
+    return {
+      x: b.left + b.width / 2,
+      y: b.top + b.height / 2,
+      k: a.R / 345,
+      up: (a.cy - parseFloat(document.getElementById("grab").style.top)) / (a.R / 345) - 349,
+    };
   });
-  const ux = Math.cos(2.62),
-    uy = Math.sin(2.62),
-    now = ((q.x - q.cx) * ux + (q.y - q.cy) * uy) / q.R - 0.62;
   await p.mouse.move(q.x, q.y);
   await p.mouse.down();
-  await p.mouse.move(q.x + (to - now) * q.R * ux, q.y + (to - now) * q.R * uy, { steps: 8 });
+  await p.mouse.move(q.x, q.y - (to - q.up) * q.k, { steps: 8 });
   await wait(p, ms);
-  const r = await p.evaluate(look);
+  const r = await look(p);
   await p.mouse.up();
   return r;
 }
-// The slice only moves while it can be seen. The page glides to the menu first (#menu), and on the smallest phones the slice is below the first screen.
+// on the smallest phones the slice is below the first screen, and it only moves while it can be seen
 const inView = p =>
   p.evaluate(() => {
     const h = document.getElementById("hero").getBoundingClientRect();
     scrollTo({ top: Math.max(0, scrollY + h.bottom - innerHeight), behavior: "instant" });
   });
-// on a busy machine the slice comes out later: up to 15 seconds for it
 const rested = async p => {
   let q;
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 40; i++) {
     await inView(p);
-    q = await p.evaluate(look);
-    if (q.can && near(q.out, 0.56)) break;
+    q = await look(p);
+    if (q.can && near(q.up, 0) && q.hint == "hint") break;
     await wait(p, 500);
   }
   return q;
 };
-const pulled = async (p, ok, far) => {
+const pulled = async (p, ok) => {
   let q = await rested(p);
-  ok("rests half pulled, cheese attached", near(q.out, 0.56) && attached(q), q);
-  q = await drag(p, 0.28);
-  ok("pushed in: still attached", near(q.out, 0.28) && attached(q), q);
-  q = await drag(p, far * 0.82);
-  ok("pulled far: still attached", near(q.out, far * 0.82) && q.cheese.every(n => n > 5), q);
-  q = await drag(p, far + 0.5, 1300);
-  ok("pulled out: it snaps and says so", near(q.out, far) && q.cheese[1] < 4 && q.hint == "won", q);
-  ok("the label stays on the screen", q.edge >= 4, q);
-  ok("torn ends are left on both sides", q.cheese[0] > 4 && q.cheese[2] > 4, q);
-  await wait(p, 1500);
-  q = await p.evaluate(look);
-  ok("let go: back to half way, still torn", near(q.out, 0.56) && q.cheese[1] < 25, q);
-  await drag(p, -0.2);
-  await wait(p, 900);
-  q = await p.evaluate(look);
-  ok("pushed home: the pizza is whole", near(q.out, 0, 0.03), q);
+  ok(
+    "rests a little above the pizza, on strings of cheese",
+    near(q.up, 0) && q.threads[0] >= 5 && q.threads[1] >= 5,
+    q,
+  );
+  ok("the pizza is there", q.pizza > 70, q.pizza);
+  ok(
+    "the label stays on the screen",
+    q.label.every(v => v >= 4),
+    q.label,
+  );
+  q = await drag(p, -160);
+  ok("pushed down: it stops on top of the pizza", near(q.up, LOW, 3), q);
+  q = await drag(p, 60);
+  ok("pulled up: the cheese stretches", near(q.up, 60) && q.threads[1] >= 5, q);
+  q = await drag(p, 400, 1500);
+  ok(
+    "pulled all the way: it stops, everything has snapped, and it says so",
+    near(q.up, TOP, 4) && q.threads[1] <= 4 && q.hint == "won",
+    q,
+  );
+  ok(
+    "that label stays on the screen too",
+    q.label.every(v => v >= 4),
+    q.label,
+  );
+  await wait(p, 1300);
+  q = await look(p);
+  ok("let go: it hangs above the pizza, still torn off", near(q.up, 74, 14) && q.hint == "won", q);
+  q = await rested(p);
+  ok("a moment later it has been back for more cheese", near(q.up, 0) && q.hint == "hint" && q.threads[1] >= 5, q);
   await p.focus("#grab");
   await p.keyboard.press("Enter");
   await wait(p, 2200);
-  q = await p.evaluate(look);
-  ok("Enter pulls it out again, cheese attached", near(q.out, 0.56) && attached(q), q);
-  for (let i = 0; i < 5; i++) await p.keyboard.press("ArrowLeft");
-  await wait(p, 1800);
-  q = await p.evaluate(look);
-  ok("arrow keys pull it all the way", near(q.out, far, 0.08) && q.cheese[1] < 4, q);
+  q = await look(p);
+  ok("Enter pulls it off", q.up > 100 && q.hint == "won", q);
+  q = await rested(p);
+  ok("and it comes back", near(q.up, 0) && q.threads[1] >= 5, q);
+  for (let i = 0; i < 3; i++) await p.keyboard.press("ArrowUp");
+  await wait(p, 1500);
+  q = await look(p);
+  ok("the arrow keys pull it up", q.up > 45, q);
+  for (let i = 0; i < 8; i++) await p.keyboard.press("ArrowDown");
+  // it goes down to the pizza and, if some of the cheese had snapped, comes up again with new strings
+  const low = await p.evaluate(async () => {
+    let low = 99;
+    for (const end = performance.now() + 2500; performance.now() < end; await new Promise(requestAnimationFrame)) {
+      const a = cpHero.at();
+      low = Math.min(low, (a.cy - parseFloat(document.getElementById("grab").style.top)) / (a.R / 345) - 349);
+    }
+    return Math.round(low);
+  });
+  ok("and put it back down", low < -40, low);
 };
 const CASES = {
-  computer: { size: [1440, 900], run: (p, ok) => pulled(p, ok, 1.05) },
-  phone: { size: [390, 844], phone: true, run: (p, ok) => pulled(p, ok, 0.8) },
-  small: { size: [320, 568], phone: true, run: (p, ok) => pulled(p, ok, 0.8) },
+  computer: { size: [1440, 900], run: pulled },
+  phone: { size: [390, 844], phone: true, run: pulled },
+  small: { size: [320, 568], phone: true, run: pulled },
+  tablet: { size: [820, 1180], phone: true, run: pulled },
   calm: {
     size: [390, 844],
     calm: true,
     async run(p, ok) {
-      let q = await p.evaluate(look);
-      ok("Reduce Motion: stands still, half pulled", near(q.out, 0.56, 0.01) && attached(q), q);
+      let q = await look(p);
+      ok("Reduce Motion: stands still on its strings of cheese", q.up == 0 && q.threads[1] >= 5, q);
+      const a = (await p.screenshot()).toString("base64");
+      await wait(p, 700);
+      ok("nothing on the screen moves", a == (await p.screenshot()).toString("base64"));
       await p.focus("#grab");
       await p.keyboard.press("Enter");
-      q = await p.evaluate(look);
-      ok("Enter puts it back at once", near(q.out, 0, 0.01), q);
+      q = await look(p);
+      ok("Enter pulls it off at once", q.up == TOP && q.hint == "won" && q.threads[1] <= 4, q);
       await p.keyboard.press("Enter");
-      q = await p.evaluate(look);
-      ok("Enter pulls it out at once", near(q.out, 0.56, 0.01) && attached(q), q);
+      q = await look(p);
+      ok("Enter puts it back at once", q.up == LOW && q.hint == "hint", q);
+      q = await drag(p, 40, 200);
+      ok("it can still be pulled by hand", near(q.up, 40) && q.threads[1] >= 5, q);
+    },
+  },
+  memory: {
+    size: [390, 844],
+    async run(p, ok) {
+      await rested(p);
+      for (let i = 0; i < 3; i++) {
+        await p.evaluate(() => {
+          window.lost = document.getElementById("cv").getContext("webgl").getExtension("WEBGL_lose_context");
+          lost.loseContext();
+        });
+        await wait(p, 900);
+      }
+      const q = await rested(p);
+      ok(
+        "the phone takes the drawing memory back three times: the pizza returns each time",
+        near(q.up, 0) && q.threads[1] >= 5 && q.pizza > 70,
+        q,
+      );
+    },
+  },
+  no3d: {
+    size: [390, 844],
+    before: () => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...more) {
+        return /webgl/.test(kind) ? null : real.call(this, kind, ...more);
+      };
+    },
+    async run(p, ok) {
+      await inView(p);
+      let q = await look(p);
+      ok(
+        "no 3D drawing on the device: the photograph, nothing to pull, no hint",
+        q.drawn && q.threads[1] >= 5 && q.pizza > 70 && !q.can && q.hint == "none",
+        q,
+      );
+      await p.setViewportSize({ width: 844, height: 390 });
+      await wait(p, 1200);
+      await inView(p);
+      q = await look(p);
+      ok("turned on its side: still there", q.drawn && q.pizza > 70, q);
+    },
+  },
+  // a demo link shows the page inside a locked frame, where the browser treats every other file as a stranger's
+  locked: {
+    size: [390, 844],
+    async run(p, ok) {
+      const q = await rested(p);
+      ok(
+        "in a locked frame: the pizza is there and the slice can be pulled",
+        near(q.up, 0) && q.threads[1] >= 5 && q.can,
+        q,
+      );
+    },
+  },
+  // scripts refused: the plain picture is used
+  noscript: {
+    size: [390, 844],
+    wrong: f => (/\.js$/.test(f) ? "fail" : ""),
+    async run(p, ok) {
+      const q = await rested(p);
+      ok("its scripts are refused: the plain pictures do", near(q.up, 0) && q.threads[1] >= 5 && q.can, q);
     },
   },
   ...Object.fromEntries(
     [
-      ["nocheese", "pull.webp", "fail"],
-      ["nopizza", "hero.webp", "fail"],
-      ["hanging", "pull.webp", "hang"],
+      ["nocheese", /pull/, "fail"],
+      ["nopizza", /hero-tall/, "fail"],
+      ["hanging", /pull/, "hang"],
     ].map(([name, file, how]) => [
       name,
       {
         size: [390, 844],
-        wrong: f => (f.endsWith(file) ? how : ""),
+        wrong: f => (file.test(f) ? how : ""),
         async run(p, ok) {
-          let q = await p.evaluate(look);
+          await inView(p);
+          let q = await look(p);
           ok(
-            "without the pictures: a whole pizza, nothing to pull, no hint",
-            near(q.out, 0, 0.01) && !q.can && q.hint == "none",
+            "without the large pictures: the small photograph, nothing to pull, no hint",
+            q.threads[1] >= 5 && q.pizza > 70 && !q.can && q.hint == "none",
             q,
           );
-          const c = await p.evaluate(() => {
-            const { cx, cy } = cpHero.at(),
-              cv = document.getElementById("cv"),
-              s = cv.width / cv.clientWidth;
-            return [...cv.getContext("2d").getImageData((cx - 40) * s, (cy - 40) * s, 80 * s, 80 * s).data]
-              .filter((_, i) => i % 4 == 0)
-              .reduce((a, v, _, l) => a + v / l.length, 0);
-          });
-          ok("the pizza is there", c > 90, Math.round(c));
           await wait(p, name == "hanging" ? 9500 : 0); // stuck for longer than the first try allows
           broken[name] = null;
           await p.evaluate(() => dispatchEvent(new Event("online")));
           q = await rested(p);
-          ok("back online: the slice and its cheese appear", near(q.out, 0.56) && attached(q) && q.can, q);
+          ok("back online: the slice can be pulled", near(q.up, 0) && q.threads[1] >= 5 && q.can, q);
         },
       },
     ]),
   ),
+  // whatever goes wrong in the 3D drawing, there is a pizza
+  broken3d: {
+    size: [390, 844],
+    before: () => {
+      WebGLRenderingContext.prototype.texImage2D = () => {
+        throw new Error("no");
+      };
+    },
+    async run(p, ok) {
+      await inView(p);
+      const q = await look(p);
+      ok(
+        "3D drawing breaks off: the photograph, nothing to pull, no hint",
+        q.drawn && q.threads[1] >= 5 && q.pizza > 70 && !q.can && q.hint == "none",
+        q,
+      );
+    },
+  },
 };
 srv.listen(0, async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({
+    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  });
   let bad = 0;
+  const jobs = Object.entries(CASES).filter(([n]) => n.includes(only)),
+    one = async ([name, c]) => {
+      broken[name] = c.wrong;
+      const p = await b.newPage({
+          viewport: { width: c.size[0], height: c.size[1] },
+          deviceScaleFactor: 1,
+          reducedMotion: c.calm ? "reduce" : "no-preference",
+        }),
+        errors = [];
+      p.on("pageerror", e => errors.push(e.message));
+      if (c.before) await p.addInitScript(c.before);
+      const ok = (what, yes, q) => {
+        if (!yes) bad++;
+        console.log(yes ? "ok  " : "BAD ", name + ":", what, yes ? "" : JSON.stringify(q));
+      };
+      // a link to a section skips the opening film
+      await p.goto(`http://localhost:${srv.address().port}/${name}/index.html#menu`, { waitUntil: "domcontentloaded" });
+      await wait(p, 1500);
+      await inView(p);
+      await wait(p, 2500);
+      await c.run(p, ok).catch(e => ok("the test itself ran", false, e.message));
+      ok("no errors on the page", !errors.length, errors);
+      await p.close();
+    };
   await Promise.all(
-    Object.entries(CASES)
-      .filter(([n]) => n.includes(only))
-      .map(async ([name, c]) => {
-        broken[name] = c.wrong;
-        const p = await b.newPage({
-            viewport: { width: c.size[0], height: c.size[1] },
-            deviceScaleFactor: c.phone ? 2 : 1,
-            reducedMotion: c.calm ? "reduce" : "no-preference",
-          }),
-          errors = [];
-        p.on("pageerror", e => errors.push(e.message));
-        const ok = (what, yes, q) => {
-          if (!yes) bad++;
-          console.log(yes ? "ok  " : "BAD ", name + ":", what, yes ? "" : JSON.stringify(q));
-        };
-        // a link to a section skips the opening film
-        await p.goto(`http://localhost:${srv.address().port}/${name}/index.html#menu`, {
-          waitUntil: "domcontentloaded",
-        });
-        await wait(p, 1500);
-        await inView(p);
-        await wait(p, 2000);
-        await c.run(p, ok);
-        ok("no errors on the page", !errors.length, errors);
-        await p.close();
-      }),
+    [0, 1, 2, 3].map(async () => {
+      while (jobs.length) await one(jobs.shift());
+    }),
   );
   console.log(bad ? bad + " BAD" : "all ok");
   await b.close();

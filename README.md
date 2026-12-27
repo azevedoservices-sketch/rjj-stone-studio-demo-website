@@ -11,8 +11,8 @@ Two separate websites. Neither takes payment itself. Classic Pizza version 2 sen
 
 - `classic-pizza-demo.html`: the approved page, in one file. Do not edit it by hand.
 - `src/`: source of the approved page
-- `intro/`: the opening film, shared by the approved page and version 2. Finished films are in `intro/film/`. It always starts by itself: as a video where that is allowed, drawn by the page (`reel.js`) where it is not, with its sound from a small file of its own (`sound.js`). The `-calm` films are for people with Reduce Motion on (`film/finish_calm.sh`)
-- `v2/`: version 2. `page.html` is the page, `style.css` its looks, `app.js` what it does, `words.json` every word in English and Portuguese, `art/menu.json` the menu. Its pictures are in `v2/site/media/`
+- `intro/`: the player of the opening film, for the approved page and version 2. The approved page's film is in `intro/film/`, version 2's in `v2/film/`. It always starts by itself: as a video where that is allowed, drawn by the page (`reel.js`) where it is not, with its sound from a small file of its own (`sound.js`). The `-calm` films are for people with Reduce Motion on
+- `v2/`: version 2. `page.html` is the page, `style.css` its looks, `app.js` what it does, `pull.js` the slice and its melted cheese, `words.json` every word in English and Portuguese, `art/menu.json` the menu. Its pictures are in `v2/site/media/`
 - `film/`: 3D scene scripts and high quality film masters (`film/master/`)
 - `assets/`: the restaurant's logo and photos, used with the owner's permission
 - `fonts/`: Shrikhand and DM Sans, with their licences
@@ -56,7 +56,8 @@ Needs Node with `playwright` and `axe-core`. Run from `classicpizza` after build
 
 ```
 node v2/tests/real.js v2/dist/                       # does the film start: weak signal, Low Power Mode, refresh, Reduce Motion
-node v2/tests/own.js safari                          # the film starts by itself where a phone refuses videos, nobody is asked to tap, sound stays with the picture
+node v2/tests/own.js safari                          # the film plays to the end where a phone refuses, freezes or pauses videos; nobody is asked to tap
+xvfb-run -a -s "-screen 0 1700x1100x24" node v2/tests/own.js chrome  # the same in Chrome's engine (ELECTRON=its folder)
 python3 v2/tests/own_match.py safari_refused          # and shows the right picture at the right moment (run after own.js)
 node v2/tests/cit_v2.js skip,gates,fail,a11y,shift   # skip, failures and accessibility of the film
 node v2/tests/lock_v2.js 390x844,1440x900            # film to page hand-off
@@ -67,7 +68,7 @@ node v2/tests/hours.js                               # Open sign on normal days 
 node v2/tests/tidy.js                                # every screenful on 16 screens: overlaps, cut words, see-through photos
 node v2/tests/monkey.js                              # random taps in a locked-down frame
 node v2/tests/launch.js                              # v2/launch served with its security rules
-node v2/tests/pull.js                                # the cheese pull: drag, snap, keyboard, Reduce Motion, pictures that do not arrive
+node v2/tests/pull.js                                # the cheese pull: drag, snap, keyboard, Reduce Motion, a locked frame, no 3D drawing
 node v2/tests/touch.js                               # real finger gestures: scrolling from the pizza, taps, double taps, tabs
 node v2/tests/layout.js                              # ten screens, both languages: every visible flaw found so far
 node v2/tests/wkbag.js name 393 760                  # Safari's engine: bag, builder, receipts
@@ -84,10 +85,20 @@ The pictures and films are already rendered, so this is only needed to change th
 `v2/render/` need Blender's Python module and the free 3D files they name, placed in `film/3d/`. The raw frames are not kept here.
 The chef is made in this order: `chef_build.py`, `chef_dress.py`, then `hand.py export` (closes the hand round the peel).
 
-When only the pizza's picture changes, `film/pizza.sh tall` and `film/pizza.sh wide` redraw just the pizza and the pan in every frame.
+The approved page's film: `film/fly.sh`, then `film/finish_fly.sh` and `film/finish_calm.sh`. When only the pizza's picture changes,
+`film/pizza.sh tall` and `film/pizza.sh wide` redraw just the pizza and the pan in every frame.
 
-The homepage pizza and its pulled cheese (`hero.webp`, `pull.webp`, `art/hero-small.webp`) are made in `v2/render/hero/`: `pan.py` renders the
-steel pan, `make.py` turns the site's first pizza picture into a photographic one with a picture model that runs on your own computer (FLUX.2 klein
-base 4B, Apache 2.0, not included), with the restaurant's own photo as the example of the real food, and `layers.py` cuts the result into the parts the page moves.
-So this is a realistic picture of their pizza, not a photograph of it. A real photo from straight above would be better still.
-After a change, `film/prep_photo.py` puts the same pizza into the opening film, and frames 41 to 141 need rendering again (`film/fly.sh`, then `film/finish_fly.sh` and `film/finish_calm.sh`).
+Version 2's film uses the first two seconds of that one (the street, the doors, the kitchen). Then come a photograph of the pizza at the oven
+(`film/oven_shot.py`) and the cheese pull, drawn with the homepage's own code (`film/pull_shot.js`), so its last picture is the homepage itself.
+`film/finish_pull.sh tall` and `film/finish_pull.sh wide` make all of it, once the frames of the first film are there. Run them again when the homepage's pizza changes.
+
+### The homepage pizza
+
+The pizza is one photograph-like picture, cut into parts that move: the room, the lifted slice and ten strands of cheese.
+`v2/render/hero/layers.py` cuts them out of the two pictures in `v2/render/hero/source/` into `v2/art/` (about 15 seconds; no 3D software
+needed). The build also saves them as text in small scripts (`media/pull.js`): 3D drawing may use those wherever the page is shown, even
+inside a locked frame. `v2/pull.js` draws them with depth, stretches the cheese and lets it snap.
+
+The two pictures and the one at the oven (`film/oven/`) were made with a picture model that ran on our own computer (FLUX.2 klein base 4B, Apache 2.0), with the
+restaurant's own photo of this pizza as the example. What it was asked for is in `v2/render/hero/source/prompts.json`. So this is a realistic picture of
+their pizza, not a photograph of it, and the owner should approve it. A real photo or a ten-second phone video of a slice being lifted would be better still.

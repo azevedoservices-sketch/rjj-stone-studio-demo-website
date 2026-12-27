@@ -153,24 +153,35 @@
     e.onerror = bad;
     i.asked = e;
     i.t = setTimeout(bad, 9000 + 4000 * i.k);
-    e.src = "media/" + i.n;
+    // 3D drawing may only use pictures from the page's own address, and in a locked frame the page has none. So the homepage pizza comes as
+    // text, in a small script. Should that fail twice, the plain picture is tried: it can at least be shown.
+    if (/^(hero|pull)/.test(i.n) && i.k % 3 != 2) {
+      const s = document.createElement("script");
+      s.src = `media/${i.n.replace("webp", "js")}${i.k ? "?" + i.k : ""}`;
+      s.onload = () => s.remove();
+      s.onerror = () => (s.remove(), i.asked == e && bad());
+      document.head.append(s);
+    } else e.src = "media/" + i.n;
   }
+  window.cpPicture = (n, url) => {
+    if (pictures[n] && !pictures[n].ok) pictures[n].asked.src = url;
+  };
   function getPicture(n, cb) {
     let i = pictures[n];
     if (!i) {
       i = pictures[n] = { n, k: 0, ok: 0, cbs: new Set() };
-      loadPicture(i);
+      begin(() => loadPicture(i));
     }
     if (i.ok) return i.el;
     cb && i.cbs.add(cb);
     return null;
   }
-  // while the opening film is loading, the other pictures wait their turn
-  const begin = f => {
+  // while the opening film is loading, everything else waits its turn
+  function begin(f) {
     const t0 = Date.now(),
       w = () => (window.cpi === true && !window.cpiGot && Date.now() - t0 < 26000 ? setTimeout(w, 150) : f());
     w();
-  };
+  }
   const retryPictures = () => {
     if (!document.hidden)
       for (const n in pictures) {
@@ -1424,458 +1435,307 @@
 
   /* ---------- the cheese pull ---------- */
   {
-    const cv = $("#cv"),
-      x = cv.getContext("2d"),
-      hero = $("#hero"),
+    __PULL__;
+    const PARTS = __PARTS__;
+    // All lengths are in the photograph's own units (pull.js). The slice goes from LOW, back on the pizza, over 0, the photograph, to TOP.
+    const LOW = -66,
+      TOP = 150,
+      SMALL = 860; // up to this width the page is laid out for phones
+    const hero = $("#hero"),
+      scene = $("#scene"),
       grab = $("#grab"),
-      hint = $("#hint");
-    // The pizza, the bare pan, the slice and the pulled cheese are pictures made for each other (v2/render/hero). All lengths are in pizza radii.
-    const DIR = 2.62, // which way the slice goes
-      HALF = 0.4, // half the slice's angle
-      FRAME = 440 / 1024, // the pizza's radius in the picture of the whole pan, as a part of its width
-      // The other six pictures lie side by side in one file. l: how far the slice was out, m: how far along the pull the
-      // picture's middle lies, o: how much it shows to every side of that point
-      PICTURES = [
-        { m: 0.8, o: 0.86 }, // the bare pan where the slice was
-        { m: 0.8, o: 0.86 }, // the slice
-        { l: 0.9, m: 0.92, o: 1 }, // torn ends of cheese
-        { l: 0.25, m: 0.8, o: 0.86 }, // the cheese, from near to far
-        { l: 0.56, m: 0.8, o: 0.86 },
-        { l: 0.9, m: 0.92, o: 1 },
-      ],
-      ux = Math.cos(DIR),
-      uy = Math.sin(DIR);
-    let W,
-      H,
-      R,
-      cx,
-      cy,
-      dpr,
-      pie,
-      slice,
-      cheese = null,
+      hint = $("#hint"),
+      words = $(".proof > span:last-child");
+    let cv = $("#cv"),
+      W = 0,
+      H = 0,
+      k = 1, // screen pixels in one unit
+      left = 0,
+      top = 0,
+      pull = null, // the moving picture, once its parts are here
+      kind = "",
+      tries = 0,
       vis = true,
       raf = 0,
       last = 0,
-      won = false;
-    let seed = 11;
-    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    let L = 0,
-      V = 0,
-      side = 0,
+      time = 0,
+      seen = 0; // how much of the steam has come up
+    const slice = { u: 0, side: 0, tilt: 0 };
+    let V = 0,
       sideV = 0,
-      goal = 0.56,
-      drag = null;
+      goal = 0,
+      drag = null,
+      held = 0, // seconds left before the slice goes back for more cheese
+      dip = false,
+      eye = [0, 0],
+      look = [0, 0],
+      zoom = 1;
+    const FOCUS = [430, 470];
     window.cpHero = {
-      at: () => ({ cx, cy, R }),
+      // the middle of the pizza on the screen, and half its width
+      at: () => (W ? { cx: (385 - left) * k, cy: (545 - top) * k, R: 345 * k } : { cx: 0, cy: 0, R: 0 }),
       go() {
         last = performance.now();
         kick();
       },
     };
-    const img = new Image();
-    // The cheese on either side of the slice lets go on its own: first one, then the other
-    // nx, ny: along this, the way from the cut edge of the pizza to the cut edge of the slice is measured
-    const strings = [1, -1].map(half => ({
-      half,
-      nx: ux + (uy * half) / Math.tan(HALF),
-      ny: uy - (ux * half) / Math.tan(HALF),
-      limit: 0,
-      cut: 0,
-    }));
-    const farthest = () => (W > 860 ? 1.05 : 0.8);
-    const wedge = c => {
-      c.beginPath();
-      c.moveTo(0, 0);
-      c.arc(0, 0, R * 1.02, DIR - HALF, DIR + HALF);
-      c.closePath();
-    };
-    const wholePizza = c => {
-      const n = R / FRAME;
-      c.drawImage(photos ? photos[0] : img, -n / 2, -n / 2, n, n);
-    };
-    // A smaller picture of the whole pizza is part of the page. The large one and the cheese follow once the opening film has arrived.
-    let photos = null;
-    async function fetchPhotos() {
-      const both = ["hero.webp", "pull.webp"].map(n => getPicture(n, fetchPhotos));
-      if (photos || !both.every(Boolean)) return;
-      await Promise.all(both.map(i => i.decode && i.decode().catch(() => {})));
-      photos = both;
-      prep();
-    }
-    begin(fetchPhotos);
-    function prep() {
-      const w = hero.clientWidth,
-        h = hero.clientHeight;
-      if (!w || !img.complete) return;
-      W = w;
-      H = h;
-      dpr = Math.min(devicePixelRatio || 1, W > 860 ? 2 : 3);
-      cv.width = W * dpr;
-      cv.height = H * dpr;
-      if (W > 860) {
-        R = Math.min(W * 0.245, H * 0.42);
-        cx = W * 0.735;
-        cy = H * 0.47;
+    const wideShot = () => W > SMALL,
+      hold = (v, low, high) => Math.max(low, Math.min(high, v));
+    function measure() {
+      W = hero.clientWidth;
+      H = hero.clientHeight;
+      if (wideShot()) {
+        const a = PARTS.area.wide;
+        k = Math.max(H / 832, W / a[2]);
+        left = 832 - W / k;
       } else {
-        R = Math.min(W * 0.4, 200);
-        cx = W * 0.62;
-        cy = H - R - 46;
+        const a = PARTS.area.tall;
+        k = W / a[2];
+        left = a[0];
       }
-      strings[0].limit = farthest() * 0.88;
-      strings[1].limit = farthest() * 0.95;
-      // a small drawing of its own: x, y is its middle and o its half width, seen from the middle of the pizza
-      const layer = (x, y, o, paint) => {
-        const c = document.createElement("canvas"),
-          k = c.getContext("2d");
-        c.width = c.height = Math.ceil(2 * o * dpr);
-        k.scale(dpr, dpr);
-        k.translate(o - x, o - y);
-        paint(k);
-        return { c, x: x - o, y: y - o, n: c.width / dpr };
-      };
-      const sheet = photos && photos[1],
-        z = sheet && sheet.naturalWidth / 3,
-        piece = (k, i) => {
-          const { m, o } = PICTURES[i];
-          k.drawImage(
-            sheet,
-            (i % 3) * z,
-            i < 3 ? 0 : z,
-            z,
-            z,
-            (ux * m - o) * R,
-            (uy * m - o) * R,
-            2 * o * R,
-            2 * o * R,
-          );
-        };
-      pie = layer(0, 0, R * 1.25, k => {
-        k.save();
-        k.shadowColor = "#0009";
-        k.shadowBlur = R * 0.12 * dpr;
-        k.shadowOffsetY = R * 0.07 * dpr;
-        k.fillStyle = "#1d1a19";
-        k.beginPath();
-        k.arc(0, 0, R * 1.09, 0, 7);
-        k.fill();
-        k.restore();
-        k.save();
-        k.beginPath();
-        k.arc(0, 0, R * 1.097, 0, 7);
-        k.clip();
-        wholePizza(k);
-        k.restore();
-        if (sheet) piece(k, 0);
-      });
-      cheese = null;
-      if (sheet) {
-        slice = layer(ux * R * 0.55, uy * R * 0.55, R * 0.8, k => {
-          k.shadowColor = "#000a";
-          k.shadowBlur = R * 0.09 * dpr;
-          k.shadowOffsetX = R * 0.03 * dpr;
-          k.shadowOffsetY = R * 0.07 * dpr;
-          piece(k, 1);
-        });
-        // end: only what hangs from the pizza (0) or from the slice (1), fading out towards the other side
-        const strung = (i, end) => {
-          const { l, m, o } = PICTURES[i];
-          return {
-            l,
-            ...layer(ux * m * R, uy * m * R, o * R, k => {
-              piece(k, i);
-              if (end == null) return;
-              k.globalCompositeOperation = "destination-in";
-              const fade = document.createElement("canvas"),
-                q = fade.getContext("2d");
-              fade.width = fade.height = k.canvas.width;
-              q.setTransform(k.getTransform());
-              for (const { half, nx, ny } of strings) {
-                const s = (l * R) / (nx * nx + ny * ny),
-                  g = q.createLinearGradient(...[0.35, 0.65].flatMap(t => [nx * s * t, ny * s * t]));
-                g.addColorStop(end ? 0 : 1, "#0000");
-                g.addColorStop(end ? 1 : 0, "#000");
-                q.save();
-                sideOf(q, half);
-                q.fillStyle = g;
-                q.fillRect(-3 * R, -3 * R, 6 * R, 6 * R);
-                q.restore();
-              }
-              k.setTransform(1, 0, 0, 1, 0, 0);
-              k.drawImage(fade, 0, 0);
-            }),
-          };
-        };
-        cheese = {
-          whole: [3, 4, 5].map(i => strung(i)),
-          ends: [strung(5, 0), strung(5, 1)],
-          torn: [strung(2, 0), strung(2, 1)],
-        };
+      top = 832 - H / k;
+      const most = wideShot() ? 2 : 3,
+        dpr = Math.min(devicePixelRatio || 1, most, Math.sqrt(5e6 / (W * H)));
+      const w = Math.round(W * dpr),
+        h = Math.round(H * dpr);
+      if (cv.width != w || cv.height != h) {
+        cv.width = w;
+        cv.height = h;
       }
+    }
+    const view = () => {
+      const w = W / k / zoom,
+        h = H / k / zoom;
+      return [FOCUS[0] - (FOCUS[0] - left) / zoom, FOCUS[1] - (FOCUS[1] - top) / zoom, w, h];
+    };
+    const paint = () => pull && W && pull.draw(slice, view(), eye, time, still.matches ? 0 : 0.5 * seen);
+    // A small copy of the photograph is part of the page. The sharp one and its parts follow once the opening film has arrived.
+    async function dress() {
+      if (!W) return;
+      const name = wideShot() ? "wide" : "tall";
+      if (kind == name && pull) return;
+      const both = [`hero-${name}.webp`, "pull.webp"].map(n => getPicture(n, dress));
+      if (!both.every(Boolean)) return;
+      await Promise.all(both.map(i => i.decode && i.decode().catch(() => {})));
+      if ((kind == name && pull) || name != (wideShot() ? "wide" : "tall")) return;
+      kind = name;
+      if (pull) fresh();
+      try {
+        pull = cheesePull(cv, ...both, PARTS);
+      } catch {}
+      if (!pull) return (fresh(), measure(), flat(both));
+      cv.addEventListener("webglcontextlost", lost);
+      measure();
       place();
-      draw();
+      paint();
+      if (cv.classList.contains("on") == false && !still.matches && !window.cpi && !tries) {
+        // the first thing you see: the slice comes up out of the pizza
+        slice.u = LOW;
+        paint();
+      }
+      cv.classList.add("on");
+      last = performance.now();
       kick();
     }
-    // keeps to one side of the middle of the slice: half is 1 or -1
-    function sideOf(c, half) {
-      const f = R * 3,
-        e = 0.7 / dpr,
-        vx = -uy * half,
-        vy = ux * half;
-      c.beginPath();
-      c.moveTo(-ux * f - vx * e, -uy * f - vy * e);
-      c.lineTo(ux * f - vx * e, uy * f - vy * e);
-      c.lineTo(ux * f + vx * f, uy * f + vy * f);
-      c.lineTo(-ux * f + vx * f, -uy * f + vy * f);
-      c.clip();
+    const fresh = () => {
+      const c = cv.cloneNode();
+      cv.removeEventListener("webglcontextlost", lost);
+      cv.replaceWith(c);
+      cv = c;
+      pull = null;
+    };
+    // The phone may take the drawing memory back, for example after a long time in the background. Then everything is set up again.
+    function lost() {
+      fresh();
+      kind = "";
+      if (++tries < 5) setTimeout(dress, 300);
+      else (measure(), flat([getPicture(`hero-${wideShot() ? "wide" : "tall"}.webp`), getPicture("pull.webp")]));
+    }
+    // No 3D drawing on this device: the photograph itself, without anything to pull
+    function flat([shot, atlas]) {
+      const x = cv.getContext("2d");
+      if (!x || !shot || !atlas) return;
+      const [a, b, c, d] = PARTS.area[kind || (wideShot() ? "wide" : "tall")],
+        q = cv.width / W,
+        z = atlas.naturalWidth / PARTS.size[0],
+        put = ([sx, sy, w, h, ax, ay]) =>
+          x.drawImage(atlas, ax * z, ay * z, w * z, h * z, (sx - left) * k, (sy - top) * k, w * k, h * k);
+      x.setTransform(q, 0, 0, q, 0, 0);
+      x.drawImage(shot, (a - left) * k, (b - top) * k, c * k, d * k);
+      PARTS.strands.forEach(s => put(s.box));
+      put(PARTS.slice);
+      cv.classList.add("on");
     }
     function place() {
-      const d = cheese ? R * L : 0,
-        mx = cx + ux * (R * 0.62 + d),
-        my = cy + uy * (R * 0.62 + d) + side * R,
-        z = R * 0.72,
+      const x = (376 - left + slice.side + Math.max(0, slice.u) * 0.1) * k,
+        y = (196 - top - slice.u) * k,
         half = hint.offsetWidth / 2;
-      // nothing to pull until the pictures of the slice and the cheese are here
-      hint.style.visibility = cheese ? "" : "hidden";
-      grab.style.cssText = `left:${mx - z / 2}px;top:${my - z / 2}px;width:${z}px;height:${z}px;visibility:${cheese ? "visible" : "hidden"}`;
-      hint.style.left = Math.max(half + 10, cx + ux * (R * 1.0 + d)) + "px";
-      hint.style.top = Math.min(H - 44, cy + uy * (R * 1.0 + d) + side * R + R * 0.24) + "px";
+      // nothing to pull until the slice and the cheese are here
+      hint.style.visibility = grab.style.visibility = pull ? "visible" : "hidden";
+      grab.style.cssText += `;left:${x}px;top:${y}px;width:${394 * k}px;height:${196 * k}px`;
+      hint.style.left = Math.min(W - half - 12, (724 - left) * k) + "px";
+      hint.style.top = ((hint.dataset.t == "won" ? 376 : 338) - top) * k + "px";
+      // on a phone the slice comes up behind the line about the opening hours, which makes way for it
+      if (words) words.style.opacity = wideShot() ? "" : 1 - hold((slice.u - 14) / 40, 0, 1);
     }
-    // Draws one side of a picture of the cheese so that both its ends stay on the cut edges when the slice is at dx, dy.
-    // Every string runs along the pull, so stretching the picture in that direction is exactly what the cheese does.
-    function stretch(p, { half, nx, ny }, dx, dy, tx, ty, alpha) {
-      if (alpha <= 0) return;
-      const mx = dx / R / p.l - ux,
-        my = dy / R / p.l - uy;
-      x.save();
-      x.globalAlpha = alpha;
-      x.transform(1 + mx * nx, my * nx, mx * ny, 1 + my * ny, tx, ty);
-      sideOf(x, half);
-      x.drawImage(p.c, p.x, p.y, p.n, p.n);
-      x.restore();
-    }
-    const ease = (a, b, v) => {
-      const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
-      return t * t * (3 - 2 * t);
+    const say = word => {
+      if (hint.dataset.t == word) return;
+      hint.dataset.t = word;
+      hint.textContent = t(word);
+      // while the slice hangs free, a swipe that starts on it scrolls the page
+      grab.style.touchAction = word == "won" ? "pan-y pinch-zoom" : "";
+      place();
     };
-    function draw() {
-      if (!pie) return;
-      const ox = ux * R * L,
-        oy = uy * R * L + side * R;
-      x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      x.clearRect(0, 0, W, H);
-      x.save();
-      x.translate(cx, cy);
-      x.drawImage(pie.c, pie.x, pie.y, pie.n, pie.n);
-      if (cheese) {
-        x.drawImage(slice.c, slice.x + ox, slice.y + oy, slice.n, slice.n);
-        const show = ease(0.01, 0.06, L),
-          mid = ease(0.37, 0.42, L),
-          far = ease(0.71, 0.77, L),
-          // the three pictures of the cheese melt into one another
-          seen = [2 * (1 - mid), Math.min(2 * mid, 2 * (1 - far)), 2 * far].map(a => show * Math.min(1, a));
-        for (const q of strings) {
-          if (!q.cut) {
-            cheese.whole.forEach((p, i) => stretch(p, q, ox, oy, 0, 0, seen[i]));
-            continue;
-          }
-          // it snaps: both ends spring back, and what is left hangs from the cut edges
-          const left = 1 - 0.75 * (1 - (1 - q.cut) ** 3),
-            [a, b] = cheese.ends,
-            gone = 1 - ease(0.25, 0.7, q.cut);
-          stretch(a, q, ox * left, oy * left, 0, 0, gone);
-          stretch(b, q, ox * left, oy * left, ox * (1 - left), oy * (1 - left), gone);
-          const [c, d] = cheese.torn,
-            k = c.l * Math.min(1, L / 0.5) * R,
-            hang = show * ease(0.1, 0.55, q.cut);
-          stretch(c, q, ux * k, uy * k, 0, 0, hang);
-          stretch(d, q, ux * k, uy * k, ox - ux * k, oy - uy * k, hang);
-        }
-        // home again: the cuts close
-        if (L < 0.03) {
-          x.globalAlpha = 1 - L / 0.03;
-          x.save();
-          wedge(x);
-          x.clip();
-          wholePizza(x);
-          x.restore();
-          x.globalAlpha = 1;
-        }
-      }
-      x.restore();
-    }
-    const puff = document.createElement("canvas");
-    puff.width = puff.height = 128;
-    {
-      const k = puff.getContext("2d"),
-        g = k.createRadialGradient(64, 64, 0, 64, 64, 64);
-      g.addColorStop(0, "#fff6");
-      g.addColorStop(0.5, "#fff2");
-      g.addColorStop(1, "#fff0");
-      k.fillStyle = g;
-      k.fillRect(0, 0, 128, 128);
-    }
-    const steam = [...Array(9)].map((_, i) => ({
-      t: i / 9,
-      x: rnd() * 1.3 - 0.65,
-      y: rnd() * 0.8 - 0.3,
-      s: 0.5 + rnd() * 0.5,
-      p: rnd() * 6,
-    }));
-    function vapor(dt) {
-      x.save();
-      x.setTransform(dpr, 0, 0, dpr, 0, 0);
-      x.translate(cx, cy);
-      for (const q of steam) {
-        q.t += dt * 0.17;
-        if (q.t > 1) {
-          q.t -= 1;
-          q.x = rnd() * 1.3 - 0.65;
-        }
-        const w = R * q.s * (0.5 + q.t * 0.9),
-          a = Math.sin(Math.PI * q.t);
-        x.globalAlpha = a * 0.34;
-        x.drawImage(
-          puff,
-          (q.x + Math.sin(q.p + q.t * 5) * 0.09) * R - w / 2,
-          (q.y - q.t * 0.95) * R - w * 0.8,
-          w,
-          w * 1.6,
-        );
-      }
-      x.restore();
+    const free = () => pull && pull.strands.every(q => q.snapped);
+    function after() {
+      const any = pull.strands.some(q => q.snapped);
+      if (free()) say("won");
+      else if (!any) say("hint");
+      return any;
     }
     function step(now) {
       raf = 0;
-      if (window.cpi) return;
-      if (!drag && Math.abs(V) < 0.05 && Math.abs(goal - L) < 0.03 && now - last < 30) return kick();
-      const dt = Math.min(0.032, (now - last) / 1000 || 0.016);
+      if (window.cpi || !pull) return;
+      const dt = Math.min(0.032, (now - last) / 1000 || 0.016),
+        before = slice.side;
       last = now;
+      time += dt;
+      seen = Math.min(1, seen + dt * 0.5);
       if (drag) {
-        V = ((drag.l - L) / dt) * 0.35;
-        L += (drag.l - L) * Math.min(1, dt * 22);
-        side += (drag.s - side) * Math.min(1, dt * 18);
+        V = ((drag.u - slice.u) / dt) * 0.3;
+        slice.u += (drag.u - slice.u) * Math.min(1, dt * 24);
+        slice.side += (drag.s - slice.side) * Math.min(1, dt * 16);
       } else {
-        const g = cheese ? goal + Math.sin(now / 1300) * 0.012 : 0;
-        V += ((g - L) * 26 - V * 7.5) * dt;
-        L += V * dt;
-        sideV += (-side * 60 - sideV * 8) * dt;
-        side += sideV * dt;
+        const rest = goal ? 0 : 1,
+          g = goal + rest * (Math.sin(time * 0.9) * 2.6 + Math.sin(time * 1.7) * 1.2),
+          s = Math.sin(time * 0.6) * 1.6;
+        V += ((g - slice.u) * 24 - V * 7.4) * dt;
+        slice.u += V * dt;
+        sideV += ((s - slice.side) * 40 - sideV * 7) * dt;
+        slice.side += sideV * dt;
       }
-      L = Math.max(0, L);
-      for (const q of strings) {
-        const l = Math.hypot(L, side);
-        if (!q.cut && l > q.limit) q.cut = 0.001;
-        if (q.cut) q.cut = l < 0.05 ? 0 : Math.min(1, q.cut + dt * 3.2);
+      slice.tilt = Math.sin(time * 0.75) * 0.004 - slice.side * 0.0007;
+      pull.step(dt, slice, (slice.side - before) / dt);
+      const any = after();
+      // everything has snapped, or some of it: a moment later the slice goes back for more
+      if (any && !drag) {
+        if (!held && !dip) held = free() ? 4.5 : 3;
+        if (held && (held -= dt) <= 0) {
+          held = 0;
+          dip = true;
+          goal = LOW;
+        }
       }
-      if (!won && strings.every(q => q.cut)) {
-        won = true;
-        hint.textContent = t("won");
-        hint.dataset.t = "won";
+      if (dip && !any) {
+        dip = false;
+        goal = 0;
       }
+      const e = Math.min(1, dt * 4);
+      eye = eye.map((v, i) => v + (look[i] + (i ? 0 : Math.sin(time * 0.35) * 5) - v) * e);
       place();
-      draw();
-      vapor(dt);
+      paint();
       kick();
     }
     function kick() {
-      if (!raf && vis && !still.matches && pie && !document.hidden) raf = requestAnimationFrame(step);
+      if (!raf && vis && !still.matches && pull && !document.hidden) raf = requestAnimationFrame(step);
     }
     function settle() {
-      for (const q of strings) q.cut = L > q.limit ? 1 : 0;
+      pull.settle(slice);
+      after();
       place();
-      draw();
+      paint();
     }
     grab.addEventListener("pointerdown", e => {
+      if (!pull || drag || (e.pointerType == "touch" && free())) return;
       grab.setPointerCapture(e.pointerId);
-      drag = { x: e.clientX, y: e.clientY, l0: L, s0: side, l: L, s: side };
+      drag = {
+        x: e.clientX,
+        y: e.clientY,
+        u0: slice.u,
+        s0: slice.side,
+        u: slice.u,
+        s: slice.side,
+        page: scrollY,
+        touch: e.pointerType == "touch",
+      };
+      held = 0;
+      dip = false;
+      goal = 0;
     });
     grab.addEventListener("pointermove", e => {
       if (!drag) return;
-      const dx = (e.clientX - drag.x) / R,
-        dy = (e.clientY - drag.y) / R,
-        p = dx * ux + dy * uy,
-        max = cheese ? farthest() : 0;
-      drag.l = Math.max(0, Math.min(max, drag.l0 + p));
-      drag.s = Math.max(-0.22, Math.min(0.22, drag.s0 + (dy - p * uy)));
+      const u = drag.u0 - (e.clientY - drag.y) / k;
+      drag.u = hold(u, LOW, TOP);
+      drag.s = hold(drag.s0 + ((e.clientX - drag.x) / k) * 0.5, -24, 24);
+      // a finger that goes on past the end of the pull takes the page along, so nobody gets stuck on the slice
+      const past = drag.touch ? (u > TOP + 24 ? u - TOP - 24 : u < LOW - 24 ? u - LOW + 24 : 0) : 0;
+      if (past || drag.moved) {
+        drag.moved = true;
+        scrollTo({ top: drag.page + past * k, behavior: "instant" });
+      }
       if (still.matches) {
-        L = drag.l;
-        side = drag.s;
+        slice.u = drag.u;
+        slice.side = drag.s;
         settle();
       }
     });
-    // The slice sits in the middle of a phone screen, where thumbs scroll. A swipe up scrolls the page; any other pull is for the slice.
-    let t0 = null,
-      mine = 0;
-    grab.addEventListener(
-      "touchstart",
-      e => {
-        const q = e.touches[0];
-        t0 = e.touches.length == 1 ? [q.clientX, q.clientY] : null;
-        mine = 0;
-      },
-      { passive: true },
-    );
     grab.addEventListener(
       "touchmove",
       e => {
-        if (!t0) return;
-        const q = e.touches[0],
-          dx = q.clientX - t0[0],
-          dy = q.clientY - t0[1];
-        if (!mine && Math.hypot(dx, dy) > 3) mine = dy < 0 && -dy > Math.abs(dx) ? -1 : 1;
-        if (mine > 0 && e.cancelable) e.preventDefault();
+        if (drag && e.touches.length == 1 && e.cancelable) e.preventDefault();
       },
       { passive: false },
     );
     const end = () => {
+      if (!drag) return;
       drag = null;
-      sideV = 0;
-      goal = L < 0.12 ? 0 : 0.56;
+      goal = free() ? 74 : 0;
       if (still.matches) {
-        side = 0;
+        slice.side = 0;
+        slice.u = goal;
         settle();
       }
     };
     grab.addEventListener("pointerup", end);
     grab.addEventListener("pointercancel", end);
+    grab.addEventListener("lostpointercapture", end);
     grab.addEventListener("keydown", e => {
-      const k = { ArrowLeft: 0.12, ArrowDown: 0.12, ArrowRight: -0.12, ArrowUp: -0.12 }[e.key];
-      if (k) goal = Math.max(0, Math.min(farthest(), goal + k));
-      else if (e.key == "Enter" || e.key == " ") goal = goal > 0.2 ? 0 : 0.56;
+      if (!pull) return;
+      const by = { ArrowUp: 24, ArrowRight: 24, ArrowDown: -24, ArrowLeft: -24 }[e.key];
+      if (by) goal = hold((goal || slice.u) + by, LOW, TOP);
+      else if (e.key == "Enter" || e.key == " ") goal = slice.u > 60 ? LOW : TOP;
       else return;
       e.preventDefault();
+      held = 0;
+      dip = goal == LOW && pull.strands.some(q => q.snapped);
       if (still.matches) {
-        L = goal;
+        slice.u = goal;
         settle();
       }
     });
-    const io = new IntersectionObserver(e => {
+    // The camera moves a little with the mouse, and with the page as it scrolls
+    if (matchMedia("(hover: hover)").matches)
+      hero.addEventListener("pointermove", e => {
+        look[0] = (0.5 - e.clientX / innerWidth) * 34;
+      });
+    addEventListener("scroll", () => (look[1] = -Math.min(1, scrollY / (H || 1)) * 40), { passive: true });
+    new IntersectionObserver(e => {
       vis = e[0].isIntersecting;
       last = performance.now();
       kick();
-    });
-    io.observe(hero);
+    }).observe(hero);
     document.addEventListener("visibilitychange", () => {
       last = performance.now();
       kick();
     });
-    let rw = 0;
-    const ro = new ResizeObserver(() => {
-      const k = hero.clientWidth + "x" + hero.clientHeight;
-      if (k != rw) {
-        rw = k;
-        prep();
-      }
-    });
-    img.onload = () => {
-      ro.observe(hero);
-      if (still.matches) {
-        L = 0.56;
-        prep();
-        settle();
-      }
-    };
-    img.src = "{{pizza}}";
+    new ResizeObserver(() => {
+      if (hero.clientWidth == W && hero.clientHeight == H) return;
+      measure();
+      place();
+      if (pull) paint();
+      else if (cv.classList.contains("on"))
+        flat([getPicture(`hero-${wideShot() ? "wide" : "tall"}.webp`), getPicture("pull.webp")]);
+      begin(dress);
+    }).observe(hero);
   }
 }

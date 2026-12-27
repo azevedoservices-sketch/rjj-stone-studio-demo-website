@@ -1,0 +1,46 @@
+{
+ "wide": {
+  "w": 1920,
+  "h": 1080,
+  "x": 0.69779,
+  "y": 0.65505,
+  "r": 0.23325,
+  "focus": 0.3,
+  "settle": 5.9,
+  "patience": 4000,
+  "poster": "intro-wide.jpg",
+  "src": [
+   [
+    "intro-wide.mp4",
+    "video/mp4; codecs=\"avc1.640028, mp4a.40.2\""
+   ],
+   [
+    "intro-wide.webm",
+    "video/webm; codecs=\"vp9, opus\""
+   ]
+  ],
+  "same": true
+ },
+ "tall": {
+  "w": 1080,
+  "h": 1920,
+  "x": 0.44678,
+  "y": 0.8002,
+  "r": 0.42698,
+  "focus": 0.32,
+  "settle": 5.9,
+  "patience": 4000,
+  "poster": "intro-tall.jpg",
+  "src": [
+   [
+    "intro-tall.mp4",
+    "video/mp4; codecs=\"avc1.640028, mp4a.40.2\""
+   ],
+   [
+    "intro-tall.webm",
+    "video/webm; codecs=\"vp9, opus\""
+   ]
+  ],
+  "same": true
+ }
+}

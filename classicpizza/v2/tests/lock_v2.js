@@ -36,9 +36,13 @@ srv.listen(0, async () => {
           const m = v.style.transform.match(/-?[\d.]+(e-?\d+)?/g).map(Number),
             g = cpHero.at(),
             r = document.getElementById("hero").getBoundingClientRect(),
-            q = (F.style.maskImage || F.style.webkitMaskImage || "").match(
-              /(?:circle )?([\d.]+)px at (-?[\d.]+)px (-?[\d.]+)px/,
-            );
+            mask = F.style.maskImage || F.style.webkitMaskImage || "",
+            q = mask.match(/(?:circle )?([\d.]+)px at (-?[\d.]+)px (-?[\d.]+)px/),
+            veil = {};
+          // the dark that covers whatever the picture leaves free: from which side, and how far in it is solid
+          const dark = F.querySelector("i").style.background;
+          for (const [, to, d] of dark.matchAll(/gradient\((?:to (\w+), ?)?rgb\(18, 10, 8\) ([\d.]+)px/g))
+            veil[to || "bottom"] = +d;
           R.push({
             x: m[0],
             y: m[1],
@@ -47,6 +51,7 @@ srv.listen(0, async () => {
             fh: v.height,
             g: [r.left + g.cx, r.top + g.cy, g.R],
             q: q && q.slice(1).map(Number),
+            veil,
             o: +F.style.opacity,
             t: v.currentTime,
           });
@@ -67,7 +72,9 @@ srv.listen(0, async () => {
         py = a.y + C.y * a.fh * a.s,
         d = [px - a.x, py - a.y, a.x + a.fw * a.s - px, a.y + a.fh * a.s - py];
       e.forEach((v, i) => {
-        if (v > 0.6 && a.o > 0.02 && !(a.q && a.q[0] <= d[i] + 0.6)) ex++;
+        if (v < 0.6 || a.o < 0.02 || (a.q && a.q[0] <= d[i] + 0.6)) return;
+        if (C.same && a.veil[["right", "bottom", "left", "top"][i]] > v - 0.6) return;
+        ex++;
       });
     }
     const X = l.x + C.x * l.fw * l.s,
@@ -87,7 +94,9 @@ srv.listen(0, async () => {
     );
     await p.close();
   };
-  global.FILMS = JSON.parse(require("fs").readFileSync(ROOT + "/intro/films.json"));
+  global.FILMS = JSON.parse(
+    require("fs").readFileSync(ROOT + (/intro/.test(process.env.DIST || "") ? "/intro/films.json" : "/v2/films.json")),
+  );
   for (let i = 0; i < V.length; i += 1) await Promise.all(V.slice(i, i + 1).map(one));
   console.log(bad ? "FAILED " + bad : "all sizes ok");
   await b.close();

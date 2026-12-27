@@ -7,6 +7,7 @@ const { chromium } = require("playwright"),
 const D = ROOT + "/v2/launch/";
 const TYPE = {
   ".html": "text/html",
+  ".js": "text/javascript",
   ".jpg": "image/jpeg",
   ".mp4": "video/mp4",
   ".webm": "video/webm",

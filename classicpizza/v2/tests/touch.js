@@ -76,7 +76,7 @@ srv.listen(0, async () => {
           ? e.id || e.textContent.trim().slice(0, 20) || e.className
           : "";
       });
-    // 1. a thumb that starts on the slice must still scroll the page, and a pull must still pull
+    // 1. a pull pulls the slice, and a thumb that goes on past the end of the pull scrolls the page
     let g = await at("#grab");
     if (process.env.OLD) await p.addStyleTag({ content: "#grab{touch-action:none!important}" });
     await swipe(g.x, Math.min(g.y, h - 30), 0, -260);
@@ -89,21 +89,35 @@ srv.listen(0, async () => {
       const r = document.querySelector("#grab").getBoundingClientRect();
       scrollBy({ top: r.top + r.height / 2 - innerHeight * 0.45, behavior: "instant" });
     });
-    await p.waitForTimeout(300);
+    // it hangs free for a moment, then goes back to the pizza for more cheese
+    const back = () =>
+      p.evaluate(async () => {
+        const up = () => {
+          const a = cpHero.at();
+          return (a.cy - parseFloat(document.getElementById("grab").style.top)) / (a.R / 345) - 349;
+        };
+        for (
+          let calm = 0, end = performance.now() + 20000;
+          calm < 20 && performance.now() < end;
+          await new Promise(requestAnimationFrame)
+        )
+          calm = Math.abs(up()) < 8 && document.getElementById("hint").dataset.t != "won" ? calm + 1 : 0;
+      });
+    await back();
     const s0 = await top();
     for (const [dx, dy, what] of [
-      [-90, 50, "left and down"],
-      [-20, 90, "straight down"],
-      [-95, 4, "sideways"],
+      [0, -60, "up"],
+      [-40, -60, "up and to the left"],
+      [6, 30, "back down"],
     ]) {
       const a = await at("#grab");
       await drag(a.x, a.y, dx, dy);
       await p.waitForTimeout(120);
       const z = await at("#grab"),
         m = Math.hypot(z.x - a.x, z.y - a.y);
-      say(m > 22 && Math.abs((await top()) - s0) < 4, `pulling the slice ${what} pulls it (moved ${Math.round(m)})`);
+      say(m > 12 && Math.abs((await top()) - s0) < 4, `pulling the slice ${what} pulls it (moved ${Math.round(m)})`);
       await lift();
-      await p.waitForTimeout(900);
+      await back();
     }
     // 2. nothing keeps a focus ring or a hover look after a tap
     for (const s of [

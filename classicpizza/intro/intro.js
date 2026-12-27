@@ -58,13 +58,21 @@
   video.width = info.w;
   video.height = info.h;
   video.poster = info.poster;
-  // film time, in seconds: the surroundings dissolve (M), the pizza glides onto the site's own pizza (G), the film fades (E)
-  const M0 = 5.5,
+  // Two ways to end. If the film's last picture is the homepage's own photograph (same), the film glides until both lie exactly on top of
+  // each other and fades. Otherwise everything but the pizza dissolves first and the pizza glides onto the site's own.
+  // In film time, in seconds: the surroundings dissolve (M), the glide (G), the site's words come in (ARRIVE), the film fades (E)
+  const same = info.same,
+    still = matchMedia("(prefers-reduced-motion:reduce)").matches,
+    WALL = "#120a08", // the wall where it is darkest: what lies around the film while it glides
+    M0 = 5.5,
     M1 = 6.25,
-    G1 = 6.72,
-    ARRIVE = 5.74,
-    E0 = 6.68,
-    END = 7.02;
+    G0 = same ? 5.1 : 5.85,
+    G1 = same ? 6.2 : 6.72,
+    ARRIVE = same ? 6.1 : 5.74,
+    E0 = same ? 6.2 : 6.68,
+    END = same ? 6.95 : 7.02;
+  const veil = film.appendChild(document.createElement("i"));
+  if (same) film.style.background = WALL;
   const clamp = x => Math.min(1, Math.max(0, x)),
     ease = (a, b, t) => {
       t = clamp((t - a) / (b - a));
@@ -150,8 +158,8 @@
         s0,
         px: (W - info.w * s0) / 2 + info.x * info.w * s0,
         py: (H - info.h * s0) * info.focus + info.y * info.h * s0,
-        near: !!g,
-        g0: 5.85,
+        near: !!g && !(same && still), // with Reduce Motion on the film just dissolves into the page
+        g0: G0,
         fm: Math.min(
           1.45,
           Math.min(info.x * info.w, (1 - info.x) * info.w, info.y * info.h, (1 - info.y) * info.h) / (info.r * info.w) -
@@ -165,14 +173,14 @@
           for (let q = 5.4; q < END; q += 0.02) if (!geometry(p, ease(p.g0, G1, q), ease(M0, M1, q)).clean) return 0;
           return 1;
         };
-        while (p.g0 < 6.3 && !ok()) p.g0 += 0.03;
+        while (!same && p.g0 < 6.3 && !ok()) p.g0 += 0.03;
       } else {
         p.s1 = s0;
         p.g = { x: p.px, y: p.py };
       }
     }
     var p = plan;
-    const m = p.near ? ease(M0, M1, t) : 0,
+    const m = p.near && !same ? ease(M0, M1, t) : 0,
       q = geometry(p, p.near ? ease(p.g0, G1, t) : 0, m);
     picture.style.transform = `translate(${q.x}px,${q.y}px) scale(${q.s})`;
     if (m > 0) {
@@ -180,12 +188,24 @@
       film.style.webkitMaskImage = i;
       film.style.maskImage = i;
       film.style.background = "none";
+    } else if (same) {
+      // where the glide uncovers an edge of the picture, it runs out softly into the dark; at the foot only a little, to keep the pan clear
+      const edge = (to, d, soft) =>
+        d > 0.5 && `linear-gradient(to ${to},${WALL} ${d}px,${WALL}00 ${d + Math.min(d * 1.5, soft)}px)`;
+      veil.style.background = [
+        edge("bottom", q.y, 160),
+        edge("right", q.x, 160),
+        edge("left", p.W - q.x - info.w * q.s, 160),
+        edge("top", p.H - q.y - info.h * q.s, 24),
+      ]
+        .filter(Boolean)
+        .join();
     } else {
       film.style.webkitMaskImage = film.style.maskImage = film.style.background = "";
     }
     // only one pizza is ever on screen: the site's own appears once the film's is exactly on top of it
     const cv = document.getElementById("cv");
-    if (cv) cv.style.opacity = p.near ? ease(G1 - 0.14, E0, t) : 1;
+    if (cv && !same) cv.style.opacity = p.near ? ease(G1 - 0.14, E0, t) : 1;
     film.style.opacity = 1 - (p.near ? ease(E0, END - 0.02, t) : ease(5.7, 6.6, t));
   }
   const showPizza = () => {
@@ -299,10 +319,11 @@
       const c = video.currentTime;
       if (c > clock + 0.25 || c < clock - 0.25) clock = c;
       else clock += dt + (c - clock) * 0.12;
-      // a film that has stopped moving is not worth waiting for
-      stall = !video.paused && c == was ? stall + dt : 0;
+      // a film that has stopped moving is not worth waiting for: the page draws the rest of it, or else the visit goes on
+      stall = c == was ? stall + dt : 0;
       was = c;
-      if (stall > (video.readyState < 3 ? 4 : 2)) return leave();
+      if (stall > 0.5 && video.readyState > 2 && player && !ownPlayer && !ownPlayerFailed) carryOn();
+      if (stall > (video.readyState < 3 ? 4 : 2.5)) return leave();
     }
     if (!window.cpiGot && buffered() > 0.98) window.cpiGot = true;
     if (clock >= ARRIVE) arrive();
@@ -511,16 +532,44 @@
     } catch {}
     if (notWaiting()) return player.close();
     if (ok) {
-      playing = player;
-      picture = playerCanvas;
-      film.append(playerCanvas);
-      video.style.opacity = 0;
-      layout(0);
+      showOwnPlayer();
       return begin();
     }
     ownPlayer = false;
     ownPlayerFailed = true;
     if (ready) play();
+  }
+  function showOwnPlayer() {
+    playing = player;
+    picture = playerCanvas;
+    film.append(playerCanvas);
+    video.style.opacity = 0;
+    layout(clock);
+  }
+  // the video froze in the middle of the film, or the phone paused it: the page goes on from the same picture
+  async function carryOn() {
+    const waiting = () => state == "play" && stall && !player.bad;
+    ownPlayer = true;
+    const nap = () => new Promise(k => setTimeout(k, 5));
+    let ok = 0;
+    try {
+      if (!source.r) {
+        source.r = source.get();
+        load(source).catch(() => {});
+      }
+      while (waiting() && !player.enough(0)) await nap();
+      ok = waiting() && (await player.open());
+      while (ok && waiting() && player.draw(clock) < 0) await nap();
+    } catch {}
+    if (finished) return;
+    if (!ok || !waiting()) {
+      ownPlayerFailed = true;
+      return player.close();
+    }
+    video.pause();
+    stall = 0;
+    showOwnPlayer();
+    if (!video.muted) soundOn();
   }
   video.addEventListener("error", () => {
     if (!notWaiting() && ready && !(filmUrl && retriesLeft)) refuse();

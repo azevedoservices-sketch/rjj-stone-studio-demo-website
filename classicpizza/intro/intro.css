@@ -20,6 +20,7 @@ html.cpi #cpi {
 #cpi .film {
   position: absolute;
   inset: 0;
+  isolation: isolate;
   overflow: hidden;
   background: #120d0b;
   -webkit-mask-repeat: no-repeat;
@@ -34,6 +35,12 @@ html.cpi #cpi {
   max-width: none;
   display: block;
   will-change: transform;
+  pointer-events: none;
+}
+#cpi .film i {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   pointer-events: none;
 }
 #cpi .ctl {
@@ -152,7 +159,8 @@ html.cpi-in .hero .copy > :nth-child(4) {
   transition-delay: 0.44s;
 }
 html.cpi-in #hint {
-  transition-delay: 0.55s;
+  transform: translate(-50%, 0);
+  transition: opacity 0.5s 0.55s;
 }
 @media print {
   #cpi {

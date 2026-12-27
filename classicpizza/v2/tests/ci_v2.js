@@ -8,6 +8,7 @@ const { chromium } = require("playwright"),
 const D = process.env.DIST ? require("path").resolve(process.env.DIST) + "/" : ROOT + "/v2/dist/",
   T = {
     ".html": "text/html",
+    ".js": "text/javascript",
     ".jpg": "image/jpeg",
     ".mp4": "video/mp4",
     ".webm": "video/webm",

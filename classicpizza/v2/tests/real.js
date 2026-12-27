@@ -10,6 +10,7 @@ const D = path.resolve(process.argv[2]) + "/",
   IOS = process.argv[4] == "ios";
 const T = {
   ".html": "text/html",
+  ".js": "text/javascript",
   ".jpg": "image/jpeg",
   ".mp4": "video/mp4",
   ".webm": "video/webm",

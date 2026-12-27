@@ -7,6 +7,7 @@ const D = path.resolve(process.argv[2] || path.join(__dirname, "../dist")) + "/"
   only = process.argv[3] || "";
 const T = {
   ".html": "text/html",
+  ".js": "text/javascript",
   ".jpg": "image/jpeg",
   ".mp4": "video/mp4",
   ".webm": "video/webm",
