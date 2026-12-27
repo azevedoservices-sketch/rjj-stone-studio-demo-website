@@ -85,7 +85,7 @@ export function Home({ site, now }: { site: Site; now: Date }) {
             </div>
             <div>
               <p>{t.sunday.noSignup}</p>
-              {gathering?.holiday ? <p className="sunday-holiday">{t.holiday}</p> : null}
+              {both && gathering?.holiday ? <p className="sunday-holiday">{t.holiday}</p> : null}
               <CancelledNotice site={site} gatherings={cancelled} />
               <p className="actions">
                 {venue ? <a className="btn" href={`${href(lang, "visit")}#como-chegar`}>{t.sunday.directions}</a> : null}

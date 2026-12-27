@@ -3,7 +3,7 @@ import { en } from "@/i18n/en";
 import { es } from "@/i18n/es";
 import { pt } from "@/i18n/pt";
 import { fill, formatVenue } from "@/lib/format";
-import { giftDay, money, net, type Gift } from "@/lib/giving";
+import { giftDay, greet, money, net, type Gift } from "@/lib/giving";
 import { href, type Lang } from "@/lib/routes";
 import { allowed } from "./access";
 import { claim, giftKey, giftMark, toGift } from "./gifts";
@@ -30,7 +30,7 @@ export async function sendReceipts(payload: BasePayload, now = new Date(), id?: 
     // Only if nothing changed meanwhile: a refund during the sending must keep its own notice.
     const settle = (data: object) => payload.update({ collection: "contribuicoes", where: { and: [{ id: { equals: gift } }, { situacao: { equals: doc.situacao } }, { reembolsado: { equals: doc.reembolsado ?? 0 } }] }, overrideAccess: true, context: { quiet: true }, data });
     try {
-      await payload.sendEmail({ to: g.email, subject: fill(fixed ? t.mailSubjectFixed : t.mailSubject, values), text: fill(fixed ? t.mailBodyFixed : t.mailBody, values), attachments: [{ filename: `${g.number}.pdf`, content: await receiptPdf(g, from), contentType: "application/pdf" }] });
+      await payload.sendEmail({ to: g.email, subject: fill(fixed ? t.mailSubjectFixed : t.mailSubject, values), text: fill(greet(fixed ? t.mailBodyFixed : t.mailBody, g.name), values), attachments: [{ filename: `${g.number}.pdf`, content: await receiptPdf(g, from), contentType: "application/pdf" }] });
       await settle({ envio: "enviado" });
       sent++;
     } catch {

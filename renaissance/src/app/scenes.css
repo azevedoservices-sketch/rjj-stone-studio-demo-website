@@ -172,8 +172,8 @@
 .journey-track .flag { margin: 0; width: 100%; padding: 14px 22px; border: 0; border-top: 14px solid #f4ede3; }
 .journey-track li::after { content: ""; flex: 1; min-height: 22px; background: #f4ede3; }
 .journey-n { position: absolute !important; top: 30px; font-size: 5.5rem; font-weight: 800; letter-spacing: -0.07em; line-height: 1; color: #f4ede3; }
-.journey-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px var(--gutter) 34px; }
-.journey-controls button { min-height: 56px; padding: 0 clamp(18px, 5vw, 28px); border: 0; border-radius: 0; background: #0a0814; color: #f4ede3; font-weight: 600; cursor: pointer; transition: scale 180ms, opacity 180ms; }
+.journey-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 8px; padding: 14px var(--gutter) 34px; }
+.journey-controls button { min-height: 56px; padding: 0 clamp(12px, 4.4vw, 28px); border: 0; border-radius: 0; background: #0a0814; color: #f4ede3; font-weight: 600; cursor: pointer; transition: scale 180ms, opacity 180ms; }
 .journey-controls button:active { scale: 0.96; } .journey-controls button:disabled { opacity: 0.35; cursor: default; }
 .journey-controls span { color: #0a0814; white-space: nowrap; padding: 8px 14px; background: #f4ede3; border-radius: 0; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
 @media (min-width: 900px) {

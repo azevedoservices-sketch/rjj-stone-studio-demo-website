@@ -10,6 +10,9 @@ export const STOPS = [0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 2
 /** The amount chosen on the home page travels in the address, in whole dollars. Anything else is ignored. */
 export const startAmount = (v: unknown) => (typeof v === "string" && /^[1-9]\d{0,4}$/.test(v) && Number(v) * 100 <= MAX ? v : "");
 
+/** "Obrigado, {name}." without the name when the payment came without one. */
+export const greet = (text: string, name: string) => (name && name !== "-" ? text.replace("{name}", name) : text.replace(", {name}", ""));
+
 /** "oferta" is a gift. "pagamento" buys something, such as a retreat, and never gets a donation receipt. */
 export type Fund = { id: string; name: string; kind: "oferta" | "pagamento"; price?: number };
 export type GiftInput = { fund: string; amount: number; rhythm: Rhythm; fees: boolean; name: string; email: string };

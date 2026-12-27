@@ -14,6 +14,8 @@ export function Countdown({ startsAt, now, units, className = "" }: Props) {
   const [at, setAt] = useState(now);
   useEffect(() => {
     let timer: number;
+    // The server says it has not started. If this clock disagrees from the beginning, it is wrong, and reloading would never end.
+    if (Date.now() >= Date.parse(startsAt)) return;
     const tick = () => {
       setAt(Date.now());
       if (Date.now() >= Date.parse(startsAt)) return void location.reload();

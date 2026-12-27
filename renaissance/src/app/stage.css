@@ -98,7 +98,7 @@
 .sunday-word { height: 62svh; }
 .sunday-script { position: absolute; inset: 34% 0 auto; text-align: center; font-size: clamp(4rem, 16vw, 17rem); color: #ff2f3f; line-height: 0.8; white-space: nowrap; }
 .sunday-hours { position: absolute; inset: auto 0 9%; display: flex; justify-content: center; gap: clamp(8px, 1.4vw, 22px); }
-.sunday-hours a { display: inline-flex; align-items: center; min-height: 48px; padding: 0.08em 0.22em 0.12em; background: #0a0814; color: #f4ede3; font-weight: 800; font-size: clamp(3rem, 8.5vw, 8.5rem); line-height: 1; letter-spacing: -0.06em; white-space: nowrap; text-decoration: none; transition: background-color 180ms; }
+.sunday-hours a { display: inline-flex; align-items: center; min-height: 48px; padding: 0.08em 0.22em 0.12em; background: #0a0814; color: #f4ede3; font-weight: 800; font-size: min(clamp(3rem, 8.5vw, 8.5rem), 17vw); line-height: 1; letter-spacing: -0.06em; white-space: nowrap; text-decoration: none; transition: background-color 180ms; }
 .sunday-hours a:is(:lang(en), :lang(es)) { font-size: clamp(1.75rem, 5vw, 5rem); letter-spacing: -0.04em; }
 .sunday-hours a:hover { background: #5b21c9; }
 .sunday-body { display: grid; gap: 28px 24px; padding-block: clamp(32px, 4vw, 64px) clamp(64px, 8vw, 130px); }

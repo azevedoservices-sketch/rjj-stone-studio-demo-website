@@ -20,7 +20,7 @@ export function Planner({ questions, contact, t, call }: { questions: ShownQuest
               <legend>{t.legend}</legend>
               {topics.map((id) => (
                 <label key={id} className="choice">
-                  <input type="checkbox" checked={chosen.includes(id)} onChange={() => toggle(id)} />
+                  <input type="checkbox" autoComplete="off" checked={chosen.includes(id)} onChange={() => toggle(id)} />
                   <span>{t.topics[id]}</span>
                 </label>
               ))}

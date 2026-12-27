@@ -8,7 +8,7 @@ import { Shell } from "@/components/Shell";
 import { Tick, Wall } from "@/components/Stage";
 import type { Site } from "@/lib/facts";
 import { fill } from "@/lib/format";
-import { giftDate, giftDay, money, net, type Gift } from "@/lib/giving";
+import { giftDate, giftDay, greet, money, net, type Gift } from "@/lib/giving";
 import type { Mine } from "@/lib/gifts";
 import { href } from "@/lib/routes";
 
@@ -58,7 +58,7 @@ export function ReceiptPage({ site, now, result }: { site: Site; now: Date; resu
     <Shell site={site} here={{ key: "receipt" }} over>
       <Stage className="stage-issued"><div className="stage-one wrap">
         <div>
-          <h1>{fill(r.thanks, { name: g.name.split(" ")[0] })}</h1>
+          <h1>{greet(r.thanks, g.name.split(" ")[0])}</h1>
           <p className="give-big">{gift ? r.saved : r.savedPay}</p>
           <p className="actions"><a className="btn btn-give" href={`/recibo/${g.token}`}>{r.pdf}</a></p>
           <p className="stage-note">{giving.email ? fill(r.mail, { email: g.email }) : r.mailSoon}</p>

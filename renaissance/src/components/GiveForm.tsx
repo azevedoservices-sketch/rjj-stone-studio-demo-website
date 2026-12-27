@@ -25,7 +25,12 @@ export function GiveForm({ t, lang, funds, percent, fixed, works, applePay, toda
     addEventListener("pageshow", back);
     return () => removeEventListener("pageshow", back);
   }, []);
-  const set = (x: Partial<typeof v>) => { setV((o) => ({ ...o, ...x })); setStatus((s) => (s === "sending" ? s : "idle")); };
+  const set = (x: Partial<typeof v>) => {
+    setV((o) => ({ ...o, ...x }));
+    // What was corrected stops being an error. Another destination may have its own price.
+    setBad((o) => ({ ...o, ...Object.fromEntries(Object.keys(x).map((k) => [k === "typed" ? "amount" : k, undefined])), ...(x.fund ? { amount: undefined } : {}) }));
+    setStatus((s) => (s === "sending" ? s : "idle"));
+  };
   const fund = funds.find((f) => f.id === v.fund);
   const buys = fund?.kind === "pagamento";
   const amount = fund?.price ?? toCents(v.typed) ?? 0;
@@ -66,7 +71,8 @@ export function GiveForm({ t, lang, funds, percent, fixed, works, applePay, toda
   const note = { idle: "", sending: "", failed: g.failed, tooMany: t.form.tooMany, closed: g.closed, network: g.failed }[status];
   const text = fund?.price ? money(fund.price, lang).replace(/[^\d.,]/g, "") : v.typed || "0";
   return (
-    <form ref={form} className="stage-form wrap" noValidate onSubmit={submit}>
+    // "off": after the back button, browsers bring back old choices without telling the page. It would show "every month" and charge once.
+    <form ref={form} autoComplete="off" className="stage-form wrap" noValidate onSubmit={submit}>
       <div className="stage-pick">
         <h1>{g.title}</h1>
         <fieldset className="seg"><legend className="sr">{g.fund}</legend>

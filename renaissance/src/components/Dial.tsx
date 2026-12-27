@@ -15,7 +15,7 @@ export function Dial({ cents, lang, label, onPick }: { cents: number; lang: Lang
     <>
       <div className="ruler">
         <div aria-hidden="true">{STOPS.map((s, i) => <i key={s} data-on={i <= at && cents > 0 ? "" : undefined} style={{ transform: `scaleY(${(0.34 + 0.66 * Math.exp(-(((i - at) / 2.2) ** 2))).toFixed(3)})` }} />)}</div>
-        <input type="range" min={0} max={STOPS.length - 1} step={1} value={at} aria-label={label} aria-valuetext={money(cents, lang)} onChange={(e) => pick(STOPS[Number(e.target.value)], e.target, Number(e.target.value) / (STOPS.length - 1))} />
+        <input type="range" autoComplete="off" min={0} max={STOPS.length - 1} step={1} value={at} aria-label={label} aria-valuetext={money(cents, lang)} onChange={(e) => pick(STOPS[Number(e.target.value)], e.target, Number(e.target.value) / (STOPS.length - 1))} />
       </div>
       <div className="quick">{QUICK.map((c, i) => <button key={c} type="button" aria-pressed={cents === c} onClick={(e) => pick(c, e.currentTarget.parentElement!, (i + 0.5) / QUICK.length)}>${c / 100}</button>)}</div>
     </>

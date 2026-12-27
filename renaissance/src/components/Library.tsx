@@ -27,7 +27,7 @@ export function Library({ rows, labels }: { rows: Row[]; labels: Labels }) {
   ].filter((f) => f.options.length > 1);
   return (
     <div className="library">
-      <div className="library-tools" role="search">
+      <form className="library-tools" role="search" autoComplete="off" onSubmit={(e) => e.preventDefault()}>
         <label><span>{labels.search}</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         {filters.map((f) => (
           <label key={f.label}><span>{f.label}</span>
@@ -37,9 +37,9 @@ export function Library({ rows, labels }: { rows: Row[]; labels: Labels }) {
             </select>
           </label>
         ))}
-      </div>
+      </form>
       <p role="status" className="library-count">{shown.length === 0 ? labels.none : shown.length === 1 ? labels.one : labels.count.replace("{n}", String(shown.length))}</p>
-      {shown.length === 0 ? <button type="button" className="btn btn-light" onClick={() => { setQ(""); setSeries(""); setSpeaker(""); setTopic(""); }}>{labels.clear}</button> : null}
+      {shown.length === 0 && rows.length ? <button type="button" className="btn btn-light" onClick={() => { setQ(""); setSeries(""); setSpeaker(""); setTopic(""); }}>{labels.clear}</button> : null}
       <ul className="library-list" lang="pt-BR">
         {shown.map((r) => (
           <li key={r.slug}>

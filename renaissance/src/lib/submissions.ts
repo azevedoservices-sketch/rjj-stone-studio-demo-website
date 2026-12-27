@@ -12,14 +12,14 @@ const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const email = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 const phone = (v: string) => /^[+()\d\s.-]+$/.test(v) && v.replace(/\D/g, "").length >= 10 && v.replace(/\D/g, "").length <= 15;
 
-export const cleanConnect = (v: Record<string, unknown>): ConnectInput => ({
+export const cleanConnect = (v: { [K in keyof ConnectInput]?: unknown }): ConnectInput => ({
   adult: v.adult === true, interests: Array.isArray(v.interests) ? v.interests.filter((i): i is string => INTERESTS.includes(i)) : [],
   name: str(v.name), way: str(v.way), contact: str(v.contact), extra: str(v.extra), sms: v.sms === true, whatsapp: v.whatsapp === true, privacy: v.privacy === true,
 });
-export const cleanPrayer = (v: Record<string, unknown>): PrayerInput => {
+export const cleanPrayer = (v: { [K in keyof PrayerInput]?: unknown }): PrayerInput => {
   const reply = v.reply === true;
-  // Contact details are dropped unless the person asked to be contacted.
-  return { adult: v.adult === true, text: str(v.text), reply, name: str(v.name), contact: reply ? str(v.contact) : "" };
+  // The name and contact are only asked, and only kept, when the person wants an answer.
+  return { adult: v.adult === true, text: str(v.text), reply, name: reply ? str(v.name) : "", contact: reply ? str(v.contact) : "" };
 };
 
 export function checkConnect(v: ConnectInput): Problems<ConnectInput> {

@@ -281,6 +281,23 @@ test("the direct payment link gives nothing away while giving is closed", async 
   expect((await request.get("/pagar/50", { maxRedirects: 0 })).headers().location).toBe("/pt");
 });
 
+test("the smallest phone, with large letters: the steps and the hours fit", async ({ page }) => {
+  await openPreview(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const size of ["100%", "200%"]) for (const [path, what] of [["/pt/primeira-visita", ".journey-controls > *"], ["/es/visita", ".journey-controls > *"], ["/pt", ".sunday-hours > *"]]) {
+    await page.goto(path);
+    await page.addStyleTag({ content: `html { font-size: ${size} !important }` });
+    for (const b of await page.locator(what).evaluateAll((all) => all.map((e) => e.getBoundingClientRect().toJSON()))) { expect(b.left, path + size).toBeGreaterThanOrEqual(0); expect(b.right, path + size).toBeLessThanOrEqual(320); }
+  }
+});
+
+test("a page that does not exist answers in the language of its address", async ({ page }) => {
+  await openPreview(page);
+  await page.goto("/en/nothing-here");
+  await expect(page.locator(".header a[href='/en']").first()).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
+});
+
 test("reduced motion: still, short and complete", async ({ browser, baseURL }, info) => {
   const page = await browser.newPage({ viewport: info.project.use.viewport!, reducedMotion: "reduce" });
   await page.goto(`${baseURL}/pt`);

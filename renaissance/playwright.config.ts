@@ -19,6 +19,6 @@ export default defineConfig({
     ...[360, 390, 768, 1024, 1440, 1920].map((w) => ({ name: String(w), testMatch: /layout\.spec/, use: { baseURL: "http://localhost:3100", ...size(w) } })),
     { name: "phone", testMatch: /site\.spec/, use: { baseURL: "http://localhost:3100", ...size(390) } },
     { name: "desktop", testMatch: /site\.spec/, use: { baseURL: "http://localhost:3100", ...size(1440) } },
-    ...(db ? [{ name: "database", testMatch: /(database|giving)\.spec/, use: { baseURL: "http://localhost:3101", ...size(390) } }] : []),
+    ...(db ? [{ name: "database", testMatch: /(database|giving|hunt)\.spec/, use: { baseURL: "http://localhost:3101", ...size(390) } }] : []),
   ],
 });

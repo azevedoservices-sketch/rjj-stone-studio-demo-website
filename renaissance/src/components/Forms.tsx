@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/pt";
-import { checkConnect, checkPrayer, INTERESTS, LIMITS, WAYS, type ConnectInput, type PrayerInput, type Problems } from "@/lib/submissions";
+import { checkConnect, checkPrayer, cleanConnect, cleanPrayer, INTERESTS, LIMITS, WAYS, type ConnectInput, type PrayerInput, type Problems } from "@/lib/submissions";
 
 type T = Dictionary;
 type Status = "idle" | "sending" | "done" | "network" | "server" | "tooMany" | "closed";
@@ -68,6 +68,8 @@ function Done({ title, text }: { title: string; text: string }) {
   useEffect(() => ref.current?.focus(), []);
   return <div className="form-done" ref={ref} tabIndex={-1} role="status"><h2>{title}</h2><p>{text}</p></div>;
 }
+/** What is being corrected stops being shown as wrong. */
+const without = <P extends object>(bad: P, changed: object) => Object.fromEntries(Object.entries(bad).filter(([k]) => !(k in changed))) as P;
 const focusFirstError = (form: HTMLElement | null) => requestAnimationFrame(() => form?.querySelector<HTMLElement>("[aria-invalid]")?.focus());
 
 export function PrayerForm({ t, works, lang }: { t: T; works: boolean; lang: string }) {
@@ -79,14 +81,14 @@ export function PrayerForm({ t, works, lang }: { t: T; works: boolean; lang: str
   const { status, send } = useSend("/enviar/oracao", lang);
   if (status === "done") return <Done title={t.prayer.done} text={t.prayer.doneText} />;
   if (!adult) return <Age t={t} onAdult={() => setAdult(true)} />;
-  const set = (x: Partial<PrayerInput>) => setV((o) => ({ ...o, ...x }));
+  const set = (x: Partial<PrayerInput>) => { setV((o) => ({ ...o, ...x })); setBad((o) => without(o, x)); };
   const err = (k: keyof PrayerInput) => bad[k] && t.form[bad[k]];
   return (
     <form ref={form} className="form" noValidate onSubmit={(e) => {
       e.preventDefault();
-      const p = checkPrayer(v); setBad(p);
+      const clean = cleanPrayer(v), p = checkPrayer(clean); setBad(p);
       if (Object.keys(p).length) return focusFirstError(form.current);
-      void send(v, trap.current);
+      void send(clean, trap.current);
     }}>
       <Field area rows={7} label={t.prayer.text} value={v.text} maxLength={LIMITS.text} error={err("text")} onChange={(e) => set({ text: e.target.value })} />
       <Check label={t.prayer.reply} checked={v.reply} onChange={(e) => set({ reply: e.target.checked })} />
@@ -114,19 +116,19 @@ export function ConnectForm({ t, works, lang, privacyHref }: { t: T; works: bool
   const { status, send } = useSend("/enviar/conexao", lang);
   if (status === "done") return <Done title={t.connect.done} text={t.connect.doneText} />;
   if (!adult) return <Age t={t} onAdult={() => setAdult(true)} />;
-  const set = (x: Partial<ConnectInput>) => setV((o) => ({ ...o, ...x }));
+  const set = (x: Partial<ConnectInput>) => { setV((o) => ({ ...o, ...x })); setBad((o) => without(o, x)); };
   const err = (k: keyof ConnectInput) => bad[k] && t.form[bad[k]];
   const fields: Record<number, (keyof ConnectInput)[]> = { 1: ["interests"], 2: ["name", "way", "contact"], 3: ["extra", "privacy"] };
   const move = (to: number) => { setStep(to); requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("legend")?.focus()); };
   return (
     <form ref={form} className="form" noValidate onSubmit={(e) => {
       e.preventDefault();
-      const all = checkConnect(v);
+      const clean = cleanConnect(v), all = checkConnect(clean);
       const p = Object.fromEntries(Object.entries(all).filter(([k]) => fields[step].includes(k as keyof ConnectInput)));
       setBad(p);
       if (Object.keys(p).length) return focusFirstError(form.current);
       if (step < 3) return move(step + 1);
-      void send(v, trap.current);
+      void send(clean, trap.current);
     }}>
       <p className="form-step">{t.connect.step.replace("{n}", String(step))}</p>
       {step === 1 ? (

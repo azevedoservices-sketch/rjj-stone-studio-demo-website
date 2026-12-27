@@ -37,7 +37,7 @@ export function Hero({ site, gathering, now }: { site: Site; gathering: Gatherin
         <p className="hero-sub">{t.sub}</p>
         <p className="hero-actions">
           <a className="btn btn-light" href={href(lang, "visit")}>{t.plan}</a>
-          <a className="btn-text" href="#assistir">{t.watchOne}</a>
+          {message ? <a className="btn-text" href="#assistir">{t.watchOne}</a> : null}
         </p>
       </div>
       <ul className="desk">

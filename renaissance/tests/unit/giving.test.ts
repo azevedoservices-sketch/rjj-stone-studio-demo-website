@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { checkGift, cleanGift, feeFor, giftDay, money, net, receiptNumber, toCents, type Fund } from "@/lib/giving";
+import { greet, checkGift, cleanGift, feeFor, giftDay, money, net, receiptNumber, toCents, type Fund } from "@/lib/giving";
 
 const funds: Fund[] = [{ id: "dizimo", name: "Dízimo", kind: "oferta" }, { id: "retiro", name: "Retiro", kind: "pagamento", price: 15000 }];
 const gift = (x: object = {}) => cleanGift({ fund: "dizimo", amount: 5000, rhythm: "month", fees: false, name: " Ana  Lima ", email: " Ana@Example.com ", ...x });
@@ -32,4 +32,9 @@ test("the year ends at midnight in Massachusetts, not in London", () => {
 test("money reads as dollars in every language, and what went back does not count", () => {
   expect([money(123456, "pt"), money(123456, "en"), money(123456, "es")]).toEqual(["US$\u00a01.234,56", "$1,234.56", "$1,234.56"]);
   expect([net({ cents: 100, refunded: 40, state: "parcial" }), net({ cents: 100, refunded: 0, state: "contestada" }), net({ cents: 100, refunded: 0, state: "anulada" })]).toEqual([60, 0, 0]);
+});
+
+test("the greeting without a name is still a sentence", () => {
+  expect(greet("Obrigado, {name}.", "Ana")).toBe("Obrigado, Ana.");
+  for (const n of ["", "-"]) expect(greet("Obrigado, {name}.", n)).toBe("Obrigado.");
 });
