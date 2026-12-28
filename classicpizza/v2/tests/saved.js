@@ -21,6 +21,10 @@ const C = {
   "quantity is huge": { ...good, bag: [{ ...it, q: 1e9 }] },
   "builder with an unknown cheese": { ...good, b: { size: 1, sauce: "tomato", cheese: "blue", tops: {} } },
   "builder with an odd size": { ...good, b: { size: 5, sauce: "tomato", cheese: "regular", tops: {} } },
+  "a pizza from the last visit": {
+    ...good,
+    b: { size: 0, sauce: "pesto", cheese: "extra", tops: { pepperoni: "a", olive: "r" } },
+  },
   "mode unknown": { ...good, mode: "drone" },
   "not even data": "{{{",
   "a list instead": [],
@@ -71,13 +75,13 @@ srv.listen(0, async () => {
     const ok =
       !E.length &&
       r.items > 0 &&
-      /^\$\d+\.\d\d$/.test(r.price) &&
+      r.price == "$14.49" &&
       /^\d+$/.test(r.count) &&
       /^\d+$/.test(add) &&
       +r.count <= 50 * 9 &&
       r.pie &&
       r.mode > 0 &&
-      r.pressed >= 3;
+      r.pressed == 3; // every visit starts with a plain large pizza
     if (!ok) bad++;
     console.log(ok ? "ok   " : "BROKEN", n.padEnd(40), JSON.stringify(r), "after adding", add, E.slice(0, 1).join());
     await x.close();

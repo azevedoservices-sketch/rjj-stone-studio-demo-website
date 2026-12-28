@@ -719,7 +719,7 @@ legend {
 }
 .top {
   position: relative;
-  height: 116px;
+  height: 118px;
   border-radius: 12px;
   box-shadow: inset 0 0 0 2px #e2d6c2;
   background: #fffaf1;
@@ -757,47 +757,72 @@ legend {
   }
 }
 .top.on > button:first-child {
-  bottom: 36px;
-  gap: 0;
-  height: auto;
+  inset: 0 0 auto;
+  height: 58px;
+  flex-direction: row;
+  gap: 6px;
+  font-size: 15.5px;
 }
 .top.on .ic {
-  width: 52px;
-  height: 52px;
+  flex: none;
+  width: 44px;
+  height: 44px;
 }
+.how {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+/* where a topping goes: left half, whole pizza or right half */
 .half {
   display: none;
 }
 .on .half {
   position: absolute;
-  inset: auto 0 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  height: 40px;
+  inset: 58px 6px 6px;
+  display: flex;
+  background: #fffaf1;
+  border-radius: 9px;
+  padding: 3px;
 }
 .half button {
-  display: grid;
-  place-items: center;
+  flex: 1 1 auto;
+  min-width: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
 }
 .half i {
-  width: 21px;
-  height: 21px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  border: 2px solid var(--ink);
-  opacity: 0.42;
+  border: 2px solid;
+}
+.half [aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
 }
 .half [aria-pressed="true"] i {
-  opacity: 1;
-  box-shadow: 0 0 0 3px #fff;
+  color: var(--cheese);
+}
+@media (hover: hover) {
+  .half [aria-pressed="false"]:hover {
+    background: #f3e4bd;
+  }
 }
 .half .l i {
-  background: linear-gradient(90deg, var(--ink) 50%, transparent 0);
+  background: linear-gradient(90deg, currentColor 50%, transparent 0);
 }
 .half .a i {
-  background: var(--ink);
+  background: currentColor;
 }
 .half .r i {
-  background: linear-gradient(90deg, transparent 50%, var(--ink) 0);
+  background: linear-gradient(90deg, transparent 50%, currentColor 0);
 }
 .fly {
   position: fixed;
@@ -2188,26 +2213,8 @@ dialog .lead {
     font-size: 15px;
   }
   .tops {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 7px;
-  }
-  .top {
-    height: 104px;
-  }
-  .top > button:first-child {
-    font-size: 14px;
-    gap: 3px;
-  }
-  .top .ic {
-    width: 60px;
-    height: 60px;
-  }
-  .top.on .ic {
-    width: 40px;
-    height: 40px;
-  }
-  .top.on > button:first-child {
-    bottom: 38px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
   #oSize .opt {
     padding: 7px 12px;

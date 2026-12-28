@@ -65,16 +65,23 @@ const T = (n, c, x = "") => {
       const hit = s => (o.viewport ? p.click(s) : p.tap(s));
       await p.see("#pan", -90);
       await p.waitForTimeout(700);
-      T(n + " start price", (await p.txt("#bPrice")) == "$16.99", await p.txt("#bPrice"));
+      T(n + " start price", (await p.txt("#bPrice")) == "$14.49", await p.txt("#bPrice"));
+      T(
+        n + " starts large and plain",
+        (await p.getAttribute("#pan canvas", "aria-label")) == "Large" &&
+          (await p.getAttribute('[data-b="size,1"]', "aria-pressed")) == "true" &&
+          (await p.evaluate(() => document.querySelectorAll(".top.on").length)) == 0,
+        await p.getAttribute("#pan canvas", "aria-label"),
+      );
       await hit('[data-b="size,0"]');
       await p.waitForTimeout(900);
-      T(n + " small price", (await p.txt("#bPrice")) == "$12.99", await p.txt("#bPrice"));
+      T(n + " small price", (await p.txt("#bPrice")) == "$10.99", await p.txt("#bPrice"));
       T(n + " small pressed", (await p.getAttribute('[data-b="size,0"]', "aria-pressed")) == "true");
       T(n + " small described", /^Small/.test(await p.getAttribute("#pan canvas", "aria-label")));
       T(n + " focus stays", await p.evaluate(() => document.activeElement.dataset.b == "size,0"));
       await hit('[data-b="size,1"]');
       await p.waitForTimeout(1900);
-      T(n + " large again", (await p.txt("#bPrice")) == "$16.99");
+      T(n + " large again", (await p.txt("#bPrice")) == "$14.49");
       const k = await p.evaluate(() => [...document.querySelectorAll("[data-top]")].map(e => e.dataset.top));
       T(n + " 18 toppings", k.length == 18);
       await p.see("#oTops", -370);

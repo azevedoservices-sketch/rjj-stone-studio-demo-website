@@ -63,6 +63,7 @@
     if (o && KITCHENS[o.loc] && WORDS[o.lang] && Array.isArray(o.bag))
       state = { ...state, ...o, mode: o.mode == "delivery" ? "delivery" : "pickup" };
   } catch {}
+  delete state.b; // older versions kept the last pizza. Now the builder always starts plain.
   const save = () => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -119,7 +120,6 @@
       ? isPizza(x.b)
       : Array.isArray(x.i) && x.i.length == 3 && x.i.every(w => typeof w == "string") && typeof x.z == "string");
   state.bag = state.bag.filter(isLine).map(x => ({ ...x, q: Math.min(50, Math.max(1, Math.round(x.q) || 1)) }));
-  if (!isPizza(state.b)) delete state.b;
   const still = matchMedia("(prefers-reduced-motion:reduce)"),
     phone = matchMedia("(max-width:860px)");
   const TOPPING_NAMES = Object.keys(TOPPINGS);
@@ -498,13 +498,8 @@
   }
 
   /* ---------- builder ---------- */
-  const yourPizza = {
-    size: 1,
-    sauce: "tomato",
-    cheese: "regular",
-    tops: { pepperoni: "a", mushroom: "l", olive: "r" },
-  };
-  if (state.b) Object.assign(yourPizza, state.b);
+  // every visit starts with a plain large pizza
+  const yourPizza = { size: 1, sauce: "tomato", cheese: "regular", tops: {} };
   const SAUCE_COLORS = { tomato: "#c2391a", alfredo: "#f3e4bd", pesto: "#5f7d22", bbq: "#5e1c0b", garlic: "#e6b04c" };
   const extraCost = (x, y) => {
     const d = pizzaPrice({ ...yourPizza, ...x }) - pizzaPrice({ ...yourPizza, ...y });
@@ -555,13 +550,11 @@
           ]
             .map(
               ([h, w]) =>
-                `<button class="${h}" data-half="${k},${h}" aria-label="${esc(t(w))}" aria-pressed="${yourPizza.tops[k] == h}"><i></i></button>`,
+                `<button class="${h}" data-half="${k},${h}" aria-label="${esc(t(w))}" aria-pressed="${yourPizza.tops[k] == h}"><i></i>${esc(t("h" + h))}</button>`,
             )
             .join("")}</span></div>`,
       )
       .join("");
-    state.b = yourPizza;
-    save();
     if (!tracker.run && !tracker.s) {
       tracker.o = structuredClone(yourPizza);
       if (trackerReady) {
@@ -574,13 +567,12 @@
     if (document.documentElement.classList.contains("rdy"))
       getPicture(baseFile({ ...yourPizza, size: 1 - yourPizza.size }));
     $("#bPrice").textContent = usd(pizzaPrice(yourPizza));
-    const n = Object.keys(yourPizza.tops).length;
+    // on a phone the first topping and how many more there are, so that nothing is cut off
+    const names = Object.keys(yourPizza.tops).map(topName),
+      shown = names.slice(0, phone.matches ? 1 : 2),
+      more = names.length - shown.length;
     $("#bDesc").textContent =
-      t(yourPizza.size ? "large" : "small") +
-      ". " +
-      (n
-        ? Object.keys(yourPizza.tops).slice(0, 2).map(topName).join(", ") + (n > 2 ? " +" + (n - 2) : "")
-        : t("cheeseonly"));
+      `${t(yourPizza.size ? "large" : "small")}. ${shown.join(", ") || t("cheeseonly")}${more ? " +" + more : ""}`;
   }
   // The pan on the counter. from: the size it is changing from, q: 0 to 1 of that change, drop/ms: a topping that is landing
   const panCanvas = $("#pan canvas:last-child");
@@ -599,27 +591,49 @@
     c.beginPath();
     c.arc(0, 0, R, 0, 7);
     c.stroke();
-    c.setLineDash([]);
-    const u = 480 / (panCanvas.clientWidth || 320),
-      f = 14 * u;
+    c.restore();
+    drawTag(
+      c,
+      t(o.size ? "small" : "large"),
+      0,
+      o.size ? -R : R - (14 * 0.35 * 480) / (panCanvas.clientWidth || 320),
+      a * 1.6,
+    );
+  }
+  // a word on a dark label, always the same size on the screen
+  function drawTag(c, word, x, y, a, back = "#15110f", ink = "#fff") {
+    const f = (14 * 480) / (panCanvas.clientWidth || 320);
+    c.save();
     c.font = `700 ${f}px "DM Sans",sans-serif`;
-    const w = t(o.size ? "small" : "large"),
-      W = c.measureText(w).width + f * 1.5,
-      y = o.size ? -R : R - f * 0.35;
-    c.shadowBlur = 0;
-    c.globalAlpha = Math.min(1, a * 1.6);
-    c.fillStyle = "#15110f";
+    const W = c.measureText(word).width + f * 1.5,
+      box = [x - W / 2, y - f * 0.85, W, f * 1.7];
+    c.globalAlpha = Math.min(1, a);
+    c.fillStyle = back;
     c.beginPath();
-    c.roundRect ? c.roundRect(-W / 2, y - f * 0.85, W, f * 1.7, f) : c.rect(-W / 2, y - f * 0.85, W, f * 1.7);
+    c.roundRect ? c.roundRect(...box, f) : c.rect(...box);
     c.fill();
-    c.fillStyle = "#fff";
+    c.fillStyle = ink;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.fillText(w, 0, y + 1);
+    c.fillText(word, x, y + 1);
     c.restore();
   }
+  // which half was just chosen: the other one goes dark for a moment
+  function drawSide(c, o, side, a) {
+    const R = radiusOf(o);
+    c.save();
+    c.globalAlpha = a;
+    c.fillStyle = "#15110f99";
+    c.beginPath();
+    c.arc(0, 0, R * 1.07, -Math.PI / 2, Math.PI / 2, side == "r");
+    c.fill();
+    c.fillStyle = "#fff";
+    c.fillRect(-1.5, -R * 1.07, 3, R * 2.14);
+    c.restore();
+    drawTag(c, t("h" + side), (side == "l" ? -1 : 1) * R * 0.5, R * 0.62, a, "#ffc83d", "#15110f");
+  }
   const again = () => drawPan();
-  function drawPan({ from, q = 1, drop, ms, ghost } = {}) {
+  function drawPan({ from, q = 1, drop, ms, ghost, side, lit } = {}) {
     const css = panCanvas.clientWidth || 320,
       [c, px] = fitCanvas(panCanvas, css);
     let ok;
@@ -669,6 +683,7 @@
         }
     }
     drawSizeRing(c, yourPizza, ghost ?? (yourPizza.size ? 0 : 0.62));
+    if (side) drawSide(c, yourPizza, side, lit);
     panShown = ok;
   }
   const animatePan = (ms, f) => {
@@ -691,6 +706,10 @@
         ghost: yourPizza.size ? Math.min(1, (1700 - m) / 500) * 0.8 : Math.min(0.62, m / 900),
       }),
     );
+  }
+  function animateSide(side) {
+    if (still.matches || !panShown || side == "a") return drawPan();
+    animatePan(1500, m => drawPan({ side, lit: Math.min(1, m / 140, (1500 - m) / 350) }));
   }
   // The pieces you tap leave the tile and land on the pizza.
   function animateTopping(k, box) {
@@ -1073,7 +1092,8 @@
       const [k, h] = d.half.split(",");
       yourPizza.tops[k] = h;
       panRun++;
-      drawBuilder();
+      drawBuilder(true);
+      animateSide(h);
       refocus(`[data-half="${d.half}"]`);
     } else if (d.q) {
       const [i, n] = d.q.split(",").map(Number),
