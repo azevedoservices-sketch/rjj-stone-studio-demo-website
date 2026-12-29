@@ -931,6 +931,7 @@ def house(M):
 # Where each picture is taken from: position, what it looks at, lens in mm
 VIEWS = {
     "palco": ((0.3, 8.4, 1.5), (0.0, 18.5, 2.3), 23),
+    "palcotall": ((0.2, 8.4, 1.5), (0.0, 18.5, 1.45), 42),  # the stage again, upright, for phones
     "bar": ((-2.0, 3.3, 1.45), (-6.3, 9.6, 1.2), 24),
     "lounge": ((0.3, 1.7, 1.5), (5.2, 10.5, 1.0), 24),
     "salao": ((-1.2, 17.3, 2.5), (0.6, 4.0, 0.25), 20),

@@ -19,7 +19,7 @@ sys.path.insert(0, HERE)
 import scene as S  # noqa: E402
 
 # width, height, samples, noise threshold. The site uses "hero" for the stage and "room" for the other pictures.
-QUALITY = {"draft": (720, 480, 40, 0.08), "room": (1200, 800, 80, 0.04), "hero": (1440, 960, 112, 0.03)}
+QUALITY = {"draft": (720, 480, 40, 0.08), "room": (1200, 800, 80, 0.04), "hero": (1440, 960, 112, 0.03), "tall": (960, 1440, 112, 0.03), "talldraft": (480, 720, 40, 0.08)}
 FAR = 26.0  # metres that the depth picture spans
 NEAR = 0.6  # beams are cut where they pass behind the camera
 

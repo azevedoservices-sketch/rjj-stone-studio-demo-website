@@ -89,7 +89,7 @@ def mix(stored, gains, look):
 
 def main():
     quality, wanted, mode = sys.argv[1], sys.argv[2], sys.argv[3]
-    views = ["palco", "bar", "lounge", "salao"] if wanted == "all" else wanted.split(",")
+    views = ["palco", "palcotall", "bar", "lounge", "salao"] if wanted == "all" else wanted.split(",")
     index = {}
     for view in views:
         passes, depth, meta = load(quality, view)
@@ -111,7 +111,7 @@ def main():
         near = np.clip(depth, 0, 1) ** 0.5
         Image.fromarray((near * 255 + 0.5).astype(np.uint8)).save(f"{SITE}{view}-depth.webp", quality=80, method=6)
         # still pictures for browsers that cannot mix the light: every room in the house look, the stage in every look
-        for look in STILLS if view == "palco" else ["casa"]:
+        for look in STILLS if view.startswith("palco") else ["casa"]:
             poster = (mix(stored, gains, look) * 255 + 0.5).astype(np.uint8)
             name = view if look == "casa" else f"{view}-{look}"
             Image.fromarray(poster).save(f"{SITE}{name}.webp", quality=80, method=6)
