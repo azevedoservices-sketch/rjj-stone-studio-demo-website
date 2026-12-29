@@ -132,11 +132,12 @@ python3 -m http.server 8765 -d site      # then open http://localhost:8765
 
 ### Render the house again
 
-Needs Blender's Python module (`pip install bpy`), NumPy and Pillow. About an hour on 4 processor cores.
+Needs Blender's Python module (`pip install bpy`), NumPy and Pillow. About an hour and a quarter on 4 processor cores.
 
 ```
 cd villaprime/render
 OUT=final python3 render.py hero palco               # the stage, 1440 x 960
+OUT=final python3 render.py tall palcotall           # the stage again, upright, for phones, 960 x 1440
 OUT=final python3 render.py room bar,lounge,salao    # the other rooms, 1200 x 800
 python3 post.py final all site                       # pictures to site/media, their data to site/js/data.js
 python3 post.py final palco preview casa,latina      # or just look at a scene: out/preview/
@@ -149,7 +150,7 @@ A scene in `post.py` (`LOOKS`) must match `site/js/looks.js`, so the still pictu
 Needs Node with `playwright` and `axe-core`.
 
 ```
-node villaprime/tests/check.js     # 59 checks: words in three languages, desk, nights, rooms, requests, VIP pass, house panel,
+node villaprime/tests/check.js     # 61 checks: words in three languages, desk, nights, rooms, requests, VIP pass, house panel,
                                    # no WebGL, failed pictures, Reduce Motion, refused or damaged storage, a locked-down frame,
                                    # clock changes, six screen sizes, accessibility
 ```

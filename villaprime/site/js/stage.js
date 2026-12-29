@@ -468,6 +468,11 @@ export function createStage(canvas, { media = "media/", views, still = false, sm
       if (still) return;
       pointer.to = [x, y];
     },
+    /** Draws again, after the framing in looks.js changed. */
+    refresh() {
+      last = 0;
+      wake();
+    },
     /** Stops drawing while the picture is off screen. */
     setActive(value) {
       active = value;

@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Villa Prime ao vivo</title>
+<title>Villa Prime ao vivo · proposta de conceito</title>
 <meta name="claude:search" content="Concept website for a live music bar. The visitor works a lighting desk that re-lights a 3D rendering of the stage, bar and lounge, picks a night, chooses a table on a floor plan and joins a guest list that issues a pass with a QR code. Dark page with gold accents, in Portuguese, Spanish and English. A venue landing page with an interactive light mixer.">
 <meta name="description" content="Villa Prime, bar e casa de shows em Framingham, MA. Acenda a casa, escolha a noite, reserve a sua mesa e entre na lista VIP.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#08080a">
 <script>document.documentElement.classList.add("js")</script>
 <link rel="preload" as="font" type="font/woff2" href="fonts/archivo.woff2" crossorigin>
-<link rel="preload" as="image" href="media/palco.webp">
+<link rel="preload" as="image" href="media/palco.webp" media="(min-aspect-ratio: 2/3)">
+<link rel="preload" as="image" href="media/palcotall.webp" media="(max-aspect-ratio: 2/3)">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -46,7 +47,10 @@
 
 <div class="live" id="live">
   <div class="live__stage">
-    <img class="live__poster" id="poster" src="media/palco.webp" width="1440" height="960" alt="" decoding="async" fetchpriority="high">
+    <picture>
+      <source id="poster-tall" media="(max-aspect-ratio: 2/3)" srcset="media/palcotall.webp" width="960" height="1440">
+      <img class="live__poster" id="poster" src="media/palco.webp" width="1440" height="960" alt="" decoding="async" fetchpriority="high">
+    </picture>
     <canvas class="live__canvas" id="stage" aria-hidden="true"></canvas>
     <div class="live__scrim" aria-hidden="true"></div>
   </div>

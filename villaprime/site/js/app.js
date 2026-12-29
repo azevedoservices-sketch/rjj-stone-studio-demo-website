@@ -14,6 +14,7 @@ import { createPanel } from "./panel.js";
 const $ = (id) => document.getElementById(id);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const small = matchMedia("(max-width: 860px)");
+const upright = matchMedia("(max-aspect-ratio: 2/3)"); // a phone held upright gets the stage rendered upright
 const roomy = matchMedia("(min-width: 1320px)"); // wide enough to keep the desk open beside the list of nights
 
 // ---------- small helpers ----------
@@ -83,6 +84,7 @@ function showOpening() {
   $("countdown").hidden = now.mode !== "date";
   $("foot-hours").textContent = now.hours || t("foot.hours.tba");
   booking.setMode(now.mode, now.mode === "date" ? now.date.slice(0, 10) : houseToday());
+  fitStage();
 }
 
 // ---------- the nights ----------
@@ -175,6 +177,7 @@ function showMenu() {
 
 const live = $("live");
 const poster = $("poster");
+const stageBox = document.querySelector(".live__stage");
 const deskEl = $("desk");
 const pill = $("desk-open");
 let stage = null;
@@ -212,14 +215,23 @@ deskEl.addEventListener("keydown", (event) => {
 });
 roomy.addEventListener("change", () => showDesk());
 
+/** The pictures that show a room: the stage has a set of its own for upright screens. */
+function pictures(room) {
+  return room === "palco" && upright.matches && VIEW_DATA.palcotall ? "palcotall" : room;
+}
+
 /** Without WebGL the house is shown in still pictures: one per room, and the stage in every look. */
 function showStill() {
   const look = view === "palco" && desk.look && desk.look !== "casa" ? "-" + desk.look : "";
-  const src = `media/${view}${look}.webp`;
-  if (poster.getAttribute("src") === src) return;
+  const src = `media/${pictures(view)}${look}.webp`;
+  if (poster.dataset.src === src) return;
+  poster.dataset.src = src;
   poster.classList.add("is-changing");
   const next = new Image();
   next.onload = next.onerror = () => {
+    if (poster.dataset.src !== src) return; // a newer picture was asked for meanwhile
+    const first = $("poster-tall");
+    if (first) first.remove(); // from here on the script chooses the picture
     poster.src = src;
     frameStill();
     poster.classList.remove("is-changing");
@@ -229,16 +241,31 @@ function showStill() {
 
 /** Frames the still picture the way the live one is framed. */
 function frameStill() {
-  const place = VIEWS[view] || VIEWS.palco;
-  const upright = poster.clientWidth < poster.clientHeight;
-  const at = upright ? place.tall : place.at;
+  const place = VIEWS[pictures(view)] || VIEWS.palco;
+  const tall = poster.clientWidth < poster.clientHeight;
+  const at = tall ? place.tall : place.at;
   const spot = `${at[0] * 100}% ${at[1] * 100}%`;
   poster.style.objectPosition = spot;
   poster.style.transformOrigin = spot;
-  poster.style.transform = `scale(${upright ? place.zoom : 1.04})`;
+  poster.style.transform = `scale(${tall ? place.zoom : 1.04})`;
 }
-frameStill();
-addEventListener("resize", frameStill);
+/**
+ * On a phone the upright stage is enlarged from its foot just enough for the house sign to clear the words
+ * of the first screen, whatever their length in each language.
+ */
+function fitStage() {
+  const place = VIEWS.palcotall;
+  if (stageBox && pictures("palco") === "palcotall") {
+    const room = stageBox.clientHeight;
+    const words = $("status").getBoundingClientRect().top - live.getBoundingClientRect().top - 18; // the same at any scroll
+    if (room > 0) place.zoom = Math.min(1.38, Math.max(1.04, (1 - words / room) / (1 - place.sign)));
+  }
+  frameStill();
+  if (stage) stage.refresh();
+}
+fitStage();
+addEventListener("resize", fitStage);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitStage);
 
 function goStill() {
   hasStage = false;
@@ -293,11 +320,11 @@ function startStage() {
       showDesk();
       powerOn();
       // the other rooms are fetched once the stage is up
-      const rest = Object.keys(VIEW_DATA).filter((name) => name !== "palco");
+      const rest = Object.keys(VIEW_DATA).filter((name) => !name.startsWith("palco"));
       rest.forEach((name, i) => setTimeout(() => stage && stage.preload(name), 1500 + i * 900));
     },
     onView(name) {
-      live.dataset.view = name;
+      live.dataset.view = name.replace("tall", "");
     },
     onFail: goStill,
   });
@@ -305,7 +332,7 @@ function startStage() {
     goStill();
     return;
   }
-  stage.setView(view);
+  stage.setView(pictures(view));
   // a slow connection: after a while the still picture stops waiting in the dark
   setTimeout(() => {
     if (!hasStage) live.classList.add("live--slow");
@@ -322,10 +349,18 @@ function setZone(section) {
   }
   if (next === view) return;
   view = next;
-  if (hasStage) stage.setView(view);
-  else if (live.classList.contains("live--still")) showStill();
-  else if (stage) stage.setView(view);
+  showView();
 }
+
+function showView() {
+  if (live.classList.contains("live--still")) showStill();
+  else if (stage) stage.setView(pictures(view));
+}
+// turning the screen swaps the stage's pictures
+upright.addEventListener("change", () => {
+  fitStage();
+  showView();
+});
 
 if ("IntersectionObserver" in self) {
   // the room whose words cross the middle of the screen is the room on show

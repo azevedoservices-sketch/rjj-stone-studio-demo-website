@@ -528,6 +528,24 @@ async function fillVipName(page, name) {
     expect(!still.errors.length, still.errors.join("\n"));
     await still.context.close();
   });
+  await check("without WebGL on a phone the still stage is the upright one, in every scene", async () => {
+    const still = await open(browser, base, {
+      context: { viewport: { width: 390, height: 844 } },
+      init: () => {
+        const real = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+          return /webgl/.test(type) ? null : real.call(this, type, ...rest);
+        };
+      },
+      settle: 600,
+    });
+    const p = still.page;
+    expect((await p.evaluate(() => document.getElementById("poster").currentSrc)).endsWith("media/palcotall.webp"), "first picture: " + (await p.evaluate(() => document.getElementById("poster").currentSrc)));
+    await p.click('.night__btn[data-look="prime"]');
+    await p.waitForFunction(() => document.getElementById("poster").currentSrc.endsWith("media/palcotall-prime.webp"), null, { timeout: 5000 });
+    expect(!still.errors.length, still.errors.join("\n"));
+    await still.context.close();
+  });
   await check("a picture that fails to load falls back to the still picture", async () => {
     const broken = await open(browser, base, { route: (p) => p.route("**/palco-led.webp", (r) => r.abort()), settle: 600 });
     expect((await broken.page.getAttribute("#live", "class")).includes("live--still"), "not in still mode");
@@ -666,6 +684,21 @@ async function fillVipName(page, name) {
       await at.context.close();
     });
   }
+  await check("an upright screen gets the stage rendered upright, a wide one the wide stage, and turning it swaps them", async () => {
+    const asked = [];
+    const turn = await open(browser, base, { context: { viewport: { width: 390, height: 844 } }, route: (p) => p.on("request", (r) => /media\/palco/.test(r.url()) && asked.push(r.url().split("/media/")[1])), settle: 2500 });
+    expect(asked.includes("palcotall-neon.webp") && !asked.includes("palco-neon.webp"), "upright: " + asked.join(" "));
+    expect((await turn.page.getAttribute("#live", "data-view")) === "palco", "the room is still called the stage");
+    await turn.page.setViewportSize({ width: 844, height: 390 });
+    await turn.page.waitForTimeout(2500);
+    expect(asked.includes("palco-neon.webp"), "turned wide: " + asked.join(" "));
+    expect((await turn.page.getAttribute("#live", "class")).includes("live--on") && !turn.errors.length, turn.errors.join("\n"));
+    await turn.context.close();
+    const wide = [];
+    const desk = await open(browser, base, { route: (p) => p.on("request", (r) => /media\/palco/.test(r.url()) && wide.push(r.url().split("/media/")[1])), settle: 2500 });
+    expect(wide.includes("palco-neon.webp") && !wide.some((f) => f.startsWith("palcotall")), "wide: " + wide.join(" "));
+    await desk.context.close();
+  });
   await check("on a phone the desk opens as a sheet and things are large enough to tap", async () => {
     const phone = await open(browser, base, { context: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } });
     const p = phone.page;

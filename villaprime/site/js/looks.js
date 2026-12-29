@@ -58,6 +58,7 @@ export const NIGHTS = [
 // On an upright phone the words fill the lower half, so the picture is enlarged and moved up.
 export const VIEWS = {
   palco: { at: [0.5, 0.42], tall: [0.5, 0.92], zoom: 1.36 },
+  palcotall: { at: [0.5, 0.42], tall: [0.5, 1], zoom: 1.15, sign: 0.43 }, // the stage rendered upright, for phones. sign: how far down its sign ends
   bar: { at: [0.42, 0.5], tall: [0.3, 0.8], zoom: 1.25 },
   lounge: { at: [0.55, 0.55], tall: [0.66, 0.85], zoom: 1.25 },
   salao: { at: [0.5, 0.5], tall: [0.5, 0.75], zoom: 1.2 },

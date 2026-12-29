@@ -2,7 +2,7 @@
 export const WORDS = {
   pt: {
     "html.lang": "pt-BR",
-    "page.title": "Villa Prime ao vivo",
+    "page.title": "Villa Prime ao vivo · proposta de conceito",
     skip: "Pular para o conteúdo",
     proposal: "Proposta de conceito da DigiTech. Ainda não é o site oficial da Villa Prime.",
     "proposal.label": "Aviso",
@@ -209,7 +209,7 @@ export const WORDS = {
 
   es: {
     "html.lang": "es",
-    "page.title": "Villa Prime en vivo",
+    "page.title": "Villa Prime en vivo · propuesta de concepto",
     skip: "Saltar al contenido",
     proposal: "Propuesta de concepto de DigiTech. Todavía no es el sitio oficial de Villa Prime.",
     "proposal.label": "Aviso",
@@ -416,7 +416,7 @@ export const WORDS = {
 
   en: {
     "html.lang": "en",
-    "page.title": "Villa Prime live",
+    "page.title": "Villa Prime live · concept proposal",
     skip: "Skip to content",
     proposal: "Concept proposal by DigiTech. Not yet the official Villa Prime website.",
     "proposal.label": "Notice",
