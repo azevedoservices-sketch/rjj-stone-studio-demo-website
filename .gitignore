@@ -41,3 +41,6 @@ classicpizza/v2/render/out/track/*
 classicpizza/film/windows/
 classicpizza/film/pizza_fine.png
 classicpizza/film/pull_work/
+
+# Villa Prime: raw renders, about 115 MB. render/render.py makes them again
+villaprime/render/out/

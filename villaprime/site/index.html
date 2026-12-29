@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Villa Prime ao vivo</title>
+<meta name="claude:search" content="Concept website for a live music bar. The visitor works a lighting desk that re-lights a 3D rendering of the stage, bar and lounge, picks a night, chooses a table on a floor plan and joins a guest list that issues a pass with a QR code. Dark page with gold accents, in Portuguese, Spanish and English. A venue landing page with an interactive light mixer.">
+<meta name="description" content="Villa Prime, bar e casa de shows em Framingham, MA. Acenda a casa, escolha a noite, reserve a sua mesa e entre na lista VIP.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#08080a">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="preload" as="font" type="font/woff2" href="fonts/archivo.woff2" crossorigin>
+<link rel="preload" as="image" href="media/palco.webp">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#conteudo" data-t="skip">Pular para o conteúdo</a>
+
+<aside class="proposal" data-t-attr="aria-label:proposal.label" aria-label="Aviso"><span data-t="proposal">Proposta de conceito da DigiTech. Ainda não é o site oficial da Villa Prime.</span></aside>
+
+<header class="top" id="top">
+  <a class="brand" href="#inicio" data-t-attr="aria-label:brand.home" aria-label="Villa Prime, início">
+    <svg class="mark" viewBox="0 0 190 70" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="3.2" stroke-miterlimit="8">
+        <path d="M1.8 0 22 42.6 42.2 0M57.6 0v44M72.8 0v42.4h23.4M109.8 0v42.4h23.4M146.8 44 167.2 1.4 187.6 44"/>
+      </g>
+      <g stroke="currentColor" stroke-width="1"><path d="M0 60h46M144 60h46"/></g>
+      <text x="96" y="64.4" text-anchor="middle">PRIME</text>
+    </svg>
+  </a>
+  <nav class="top__nav" data-t-attr="aria-label:nav.label" aria-label="Seções">
+    <a href="#noites" data-t="nav.nights">Noites</a>
+    <a href="#casa" data-t="nav.house">A casa</a>
+    <a href="#carta" data-t="nav.menu">Carta</a>
+    <a href="#reservas" data-t="nav.book">Reservas</a>
+  </nav>
+  <div class="lang" role="group" data-t-attr="aria-label:lang.label" aria-label="Idioma">
+    <button type="button" data-lang="pt" aria-pressed="true" title="Português">PT</button>
+    <button type="button" data-lang="es" aria-pressed="false" title="Español">ES</button>
+    <button type="button" data-lang="en" aria-pressed="false" title="English">EN</button>
+  </div>
+  <a class="btn btn--gold top__vip" href="#vip" data-t="cta.vip.short">Lista VIP</a>
+</header>
+
+<main id="conteudo">
+
+<div class="live" id="live">
+  <div class="live__stage">
+    <img class="live__poster" id="poster" src="media/palco.webp" width="1440" height="960" alt="" decoding="async" fetchpriority="high">
+    <canvas class="live__canvas" id="stage" aria-hidden="true"></canvas>
+    <div class="live__scrim" aria-hidden="true"></div>
+    <p class="live__credit" data-t="live.credit">Estudo em 3D do conceito. As fotos reais entram quando a reforma terminar.</p>
+  </div>
+
+  <div class="live__content">
+    <div class="desk-dock">
+      <button class="desk-open" id="desk-open" type="button" aria-expanded="false" aria-controls="desk" data-t-attr="aria-label:desk.open" aria-label="Abrir a mesa de luz" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3v14M10 3v14M16 3v14" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 7h4M8 13h4M14 6h4" fill="none" stroke="currentColor" stroke-width="3"/></svg>
+        <span data-t="desk.title">Mesa de luz</span>
+      </button>
+    </div>
+
+    <section class="hero" id="inicio" data-view="palco" aria-labelledby="hero-title">
+      <div class="hero__copy">
+        <p class="status" id="status"><span class="status__dot" aria-hidden="true"></span><span id="status-text" data-t="status.tba">Em reforma · data de abertura a anunciar</span></p>
+        <h1 class="hero__title" id="hero-title" data-t="hero.title">As luzes são suas.</h1>
+        <p class="hero__lede" data-t="hero.lede">A Villa Prime ainda está em reforma no 85 Hollis St. Enquanto a data de abertura não sai, a casa já acende aqui: mexa na mesa de luz, escolha a noite e garanta o seu lugar.</p>
+        <div class="countdown" id="countdown" hidden role="timer" aria-live="off">
+          <div><b id="cd-d">00</b><span data-t="cd.days">dias</span></div>
+          <div><b id="cd-h">00</b><span data-t="cd.hours">horas</span></div>
+          <div><b id="cd-m">00</b><span data-t="cd.minutes">min</span></div>
+          <div><b id="cd-s">00</b><span data-t="cd.seconds">seg</span></div>
+        </div>
+        <div class="hero__cta">
+          <a class="btn btn--gold" href="#vip" data-t="cta.vip">Entrar na lista VIP</a>
+          <a class="btn btn--line" href="#reservas" data-t="cta.book">Reservar mesa</a>
+        </div>
+      </div>
+
+      <section class="desk" id="desk" aria-labelledby="desk-title" hidden>
+        <header class="desk__head">
+          <h2 class="desk__title" id="desk-title" data-t="desk.title">Mesa de luz</h2>
+          <div class="desk__tools">
+            <button class="chip chip--sound" id="sound" type="button" aria-pressed="false">
+              <svg viewBox="0 0 20 14" aria-hidden="true"><path d="M1 5v4M5 2v10M9 4v6M13 1v12M17 5v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <span data-t="desk.sound">Passagem de som</span>
+            </button>
+            <button class="desk__close" id="desk-close" type="button" data-t-attr="aria-label:desk.close" aria-label="Fechar a mesa de luz">
+              <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </header>
+        <div class="desk__looks" id="looks" role="group" data-t-attr="aria-label:desk.looks" aria-label="Cenas prontas"></div>
+        <div class="desk__strips" id="strips"></div>
+        <footer class="desk__foot">
+          <button class="chip" id="blackout" type="button" aria-pressed="false" data-t="desk.blackout">Blackout</button>
+          <p class="desk__read" id="desk-read" aria-live="polite"></p>
+        </footer>
+      </section>
+      <p class="hero__nogl" id="nogl" hidden data-t="desk.nogl">Este navegador não deixa mexer nas luzes ao vivo. A casa aparece acesa, do jeito que abre.</p>
+    </section>
+
+    <section class="nights" id="noites" data-view="palco" aria-labelledby="nights-title">
+      <header class="head">
+        <p class="eyebrow" data-t="nights.eyebrow">Noites</p>
+        <h2 class="head__title" id="nights-title" data-t="nights.title">Cada noite acende a casa de um jeito.</h2>
+        <p class="head__lede" data-t="nights.lede">Escolha uma noite e veja o palco mudar atrás de você.</p>
+      </header>
+      <ol class="nights__list" id="nights"></ol>
+      <p class="fine" data-t="nights.fine">Programação de exemplo. As atrações, os dias e os horários são anunciados pela casa.</p>
+    </section>
+
+    <section class="tour" id="casa" aria-labelledby="tour-title">
+      <header class="head tour__head">
+        <p class="eyebrow" data-t="tour.eyebrow">A casa</p>
+        <h2 class="head__title" id="tour-title" data-t="tour.title">Um giro antes de abrir as portas.</h2>
+        <p class="head__lede" data-t="tour.lede">Bar, lounge e salão, como o projeto imagina a casa. As fotos de verdade entram quando a reforma terminar.</p>
+      </header>
+      <article class="room room--right" data-view="bar">
+        <div class="room__card">
+          <p class="eyebrow" data-t="bar.eyebrow">O bar</p>
+          <h3 class="room__title" data-t="bar.title">Mármore negro, luz baixa, copo cheio.</h3>
+          <p data-t="bar.text">O balcão corre pela lateral do salão, com as garrafas acesas por trás. Dá para pedir, virar o banco e não perder nada do palco.</p>
+          <ul class="specs">
+            <li data-t="bar.s1">9 lugares no balcão</li>
+            <li data-t="bar.s2">Drinks da casa e clássicos</li>
+            <li data-t="bar.s3">Petiscos para dividir</li>
+          </ul>
+        </div>
+      </article>
+      <article class="room" data-view="lounge">
+        <div class="room__card">
+          <p class="eyebrow" data-t="lounge.eyebrow">O lounge</p>
+          <h3 class="room__title" data-t="lounge.title">Um degrau acima do salão.</h3>
+          <p data-t="lounge.text">Três sofás em veludo para quem vem em grupo, com a mesa no meio e a vista livre até o palco.</p>
+          <ul class="specs">
+            <li data-t="lounge.s1">3 lounges, até 8 pessoas cada</li>
+            <li data-t="lounge.s2">Aniversários e comemorações</li>
+            <li data-t="lounge.s3">Reserva antecipada</li>
+          </ul>
+        </div>
+      </article>
+      <article class="room" data-view="salao">
+        <div class="room__card">
+          <p class="eyebrow" data-t="hall.eyebrow">O salão, visto do palco</p>
+          <h3 class="room__title" data-t="hall.title">É isto que o artista vê.</h3>
+          <p data-t="hall.text">Doze mesas altas, a pista livre na frente e a casa inteira virada para cá. O melhor lugar é o que você reservar primeiro.</p>
+          <ul class="specs">
+            <li data-t="hall.s1">12 mesas altas</li>
+            <li data-t="hall.s2">Pista em frente ao palco</li>
+            <li data-t="hall.s3">Som e luz de show</li>
+          </ul>
+          <a class="btn btn--line" href="#reservas" data-t="hall.cta">Escolher minha mesa</a>
+        </div>
+      </article>
+    </section>
+
+  </div>
+</div>
+
+<section class="carta" id="carta" aria-labelledby="carta-title">
+  <header class="head">
+    <p class="eyebrow" data-t="menu.eyebrow">Carta</p>
+    <h2 class="head__title" id="carta-title" data-t="menu.title">Para brindar e para beliscar.</h2>
+    <p class="head__lede" data-t="menu.lede">Drinks da casa, os clássicos de sempre e petiscos para a mesa toda.</p>
+  </header>
+  <div class="carta__body">
+    <figure class="carta__shot">
+      <img src="media/bar.webp" width="1200" height="800" alt="O balcão do bar, com as garrafas acesas por trás" loading="lazy" decoding="async" data-t-attr="alt:menu.alt">
+    </figure>
+    <div class="carta__lists" id="carta-lists"></div>
+  </div>
+  <p class="fine" data-t="menu.fine">Carta de exemplo, sem preços. A carta final é definida pela casa. Beba com moderação. Venda de bebidas alcoólicas só para maiores de 21 anos.</p>
+</section>
+
+<section class="book" id="reservas" aria-labelledby="book-title">
+  <header class="head">
+    <p class="eyebrow" data-t="book.eyebrow">Reservas</p>
+    <h2 class="head__title" id="book-title" data-t="book.title">Escolha onde você quer estar.</h2>
+    <p class="head__lede" data-t="book.lede">Toque nas mesas ou nos lounges da planta. Para grupos maiores, junte mais de um lugar.</p>
+  </header>
+  <div class="book__body">
+    <div class="plan">
+      <div class="plan__draw" id="plan"></div>
+      <ul class="plan__key">
+        <li><span class="key key--free"></span><span data-t="plan.free">Livre</span></li>
+        <li><span class="key key--on"></span><span data-t="plan.on">Escolhido</span></li>
+        <li><span class="key key--bar"></span><span data-t="plan.walk">Balcão, por ordem de chegada</span></li>
+      </ul>
+      <p class="fine" data-t="plan.fine">Planta de exemplo, feita do mesmo modelo 3D das imagens.</p>
+    </div>
+
+    <form class="form" id="book-form" novalidate>
+      <fieldset class="seg" id="book-kind">
+        <legend data-t="book.kind">O que você quer marcar?</legend>
+        <label><input type="radio" name="kind" id="kind-table" value="table" checked><span data-t="book.kind.table">Mesa</span></label>
+        <label><input type="radio" name="kind" id="kind-bday" value="birthday"><span data-t="book.kind.birthday">Aniversário</span></label>
+        <label><input type="radio" name="kind" id="kind-private" value="private"><span data-t="book.kind.private">Evento privado</span></label>
+      </fieldset>
+
+      <div class="row">
+        <div class="field field--people">
+          <label for="people" data-t="book.people">Pessoas</label>
+          <div class="stepper">
+            <button type="button" id="people-less" data-t-attr="aria-label:book.less" aria-label="Menos uma pessoa">−</button>
+            <input id="people" name="people" type="number" inputmode="numeric" min="1" max="120" value="4" required>
+            <button type="button" id="people-more" data-t-attr="aria-label:book.more" aria-label="Mais uma pessoa">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="when" id="when-label" data-t="book.when">Data desejada</label>
+          <input id="when" name="when" type="date">
+          <p class="hint" id="when-hint" data-t="book.when.tba">Sem data ainda. Seu pedido entra na fila da inauguração.</p>
+        </div>
+      </div>
+
+      <div class="picked" id="picked" aria-live="polite">
+        <p class="picked__line"><span data-t="book.picked">Lugares escolhidos</span> <b id="picked-list">—</b></p>
+        <p class="picked__line"><span data-t="book.seats">Cabem</span> <b id="picked-seats">0</b></p>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="book-name" data-t="form.name">Seu nome</label>
+          <input id="book-name" name="name" type="text" autocomplete="name" required maxlength="80">
+        </div>
+        <div class="field">
+          <label for="book-phone" data-t="form.phone">WhatsApp ou telefone</label>
+          <input id="book-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="24" placeholder="(508) 555-0100">
+        </div>
+      </div>
+      <div class="field">
+        <label for="book-note"><span data-t="form.note">Algum pedido especial?</span> <span class="opt" data-t="form.optional">opcional</span></label>
+        <textarea id="book-note" name="note" rows="2" maxlength="400"></textarea>
+      </div>
+
+      <p class="form__error" id="book-error" role="alert" hidden></p>
+      <button class="btn btn--gold btn--wide" type="submit" data-t="book.send">Pedir reserva</button>
+      <p class="fine" data-t="book.demo">Demonstração: o pedido fica guardado só neste aparelho. No site no ar, ele chega à equipe da casa.</p>
+    </form>
+
+    <div class="done" id="book-done" hidden tabindex="-1">
+      <p class="eyebrow" data-t="book.done.eyebrow">Pedido anotado</p>
+      <h3 class="done__title" id="book-done-title"></h3>
+      <pre class="done__text" id="book-done-text"></pre>
+      <div class="done__actions">
+        <a class="btn btn--gold" id="book-wa" target="_blank" rel="noopener" hidden data-t="book.wa">Enviar pelo WhatsApp</a>
+        <button class="btn btn--line" id="book-copy" type="button" data-t="book.copy">Copiar pedido</button>
+        <button class="btn btn--ghost" id="book-again" type="button" data-t="book.again">Fazer outro pedido</button>
+      </div>
+      <p class="fine" id="book-wa-off" data-t="book.wa.off">O WhatsApp da casa ainda não foi informado. Quando entrar no painel, este pedido abre direto na conversa.</p>
+    </div>
+  </div>
+</section>
+
+<section class="vip" id="vip" aria-labelledby="vip-title">
+  <div class="vip__copy">
+    <p class="eyebrow" data-t="vip.eyebrow">Lista VIP</p>
+    <h2 class="head__title" id="vip-title" data-t="vip.title">Saiba a data antes de todo mundo.</h2>
+    <p class="head__lede" data-t="vip.lede">Quem está na lista recebe primeiro a data da inauguração, as atrações e os convites. E já sai daqui com o passe na mão.</p>
+    <ul class="ticks">
+      <li data-t="vip.b1">A data de abertura, antes do anúncio público</li>
+      <li data-t="vip.b2">Atrações e noites especiais em primeira mão</li>
+      <li data-t="vip.b3">Seu passe com código para guardar no celular</li>
+    </ul>
+  </div>
+
+  <form class="form" id="vip-form" novalidate>
+    <div class="field">
+      <label for="vip-name" data-t="form.name">Seu nome</label>
+      <input id="vip-name" name="name" type="text" autocomplete="name" required maxlength="80">
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="vip-phone"><span data-t="form.whats">WhatsApp</span></label>
+        <input id="vip-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" placeholder="(508) 555-0100">
+      </div>
+      <div class="field">
+        <label for="vip-email"><span data-t="form.email">E-mail</span></label>
+        <input id="vip-email" name="email" type="email" autocomplete="email" maxlength="120" placeholder="voce@email.com">
+      </div>
+    </div>
+    <p class="hint" data-t="vip.one">Preencha pelo menos um dos dois.</p>
+    <label class="check">
+      <input id="vip-ok" name="ok" type="checkbox" required>
+      <span data-t="vip.consent">Aceito receber novidades da Villa Prime por WhatsApp, SMS ou e-mail. Posso sair quando quiser.</span>
+    </label>
+    <p class="form__error" id="vip-error" role="alert" hidden></p>
+    <button class="btn btn--gold btn--wide" type="submit" data-t="vip.send">Quero meu passe</button>
+    <p class="fine" data-t="vip.demo">Demonstração: seu cadastro fica guardado só neste aparelho. No site no ar, ele vai para a lista da casa.</p>
+  </form>
+
+  <div class="pass" id="pass" hidden tabindex="-1">
+    <p class="eyebrow" data-t="pass.eyebrow">Você está na lista</p>
+    <div class="pass__card" id="pass-card">
+      <img id="pass-img" width="1080" height="1500" alt="">
+      <canvas id="pass-canvas" width="1080" height="1500" hidden></canvas>
+    </div>
+    <div class="done__actions">
+      <button class="btn btn--gold" id="pass-save" type="button" data-t="pass.save">Salvar o passe</button>
+      <button class="btn btn--ghost" id="pass-again" type="button" data-t="pass.again">Cadastrar outra pessoa</button>
+    </div>
+    <p class="fine" id="pass-hint" data-t="pass.hint">No celular, você também pode segurar o dedo sobre o passe para salvar a imagem.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="foot__mark">
+    <svg class="mark" viewBox="0 0 190 70" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="3.2" stroke-miterlimit="8">
+        <path d="M1.8 0 22 42.6 42.2 0M57.6 0v44M72.8 0v42.4h23.4M109.8 0v42.4h23.4M146.8 44 167.2 1.4 187.6 44"/>
+      </g>
+      <g stroke="currentColor" stroke-width="1"><path d="M0 60h46M144 60h46"/></g>
+      <text x="96" y="64.4" text-anchor="middle">PRIME</text>
+    </svg>
+    <p class="foot__tag">Live music · Cocktails · Good vibes</p>
+  </div>
+  <div class="foot__col">
+    <h2 class="eyebrow" data-t="foot.visit">Onde fica</h2>
+    <address>85 Hollis St<br>Framingham, MA 01702</address>
+    <a class="link" href="https://www.google.com/maps/dir/?api=1&amp;destination=85+Hollis+St%2C+Framingham%2C+MA+01702" target="_blank" rel="noopener" data-t="foot.route">Como chegar</a>
+  </div>
+  <div class="foot__col">
+    <h2 class="eyebrow" data-t="foot.hours">Horários</h2>
+    <p id="foot-hours" data-t="foot.hours.tba">A anunciar com a data de abertura.</p>
+    <a class="link" href="https://www.instagram.com/villaprimeframingham/" target="_blank" rel="noopener">Instagram @villaprimeframingham</a>
+  </div>
+  <div class="foot__col">
+    <h2 class="eyebrow" data-t="foot.lang">Idioma</h2>
+    <div class="lang lang--foot" role="group" data-t-attr="aria-label:lang.label" aria-label="Idioma">
+      <button type="button" data-lang="pt" aria-pressed="true">Português</button>
+      <button type="button" data-lang="es" aria-pressed="false">Español</button>
+      <button type="button" data-lang="en" aria-pressed="false">English</button>
+    </div>
+    <button class="link link--button" id="panel-open" type="button" data-t="foot.panel">Painel da casa (demonstração)</button>
+  </div>
+  <p class="foot__legal" data-t="foot.legal">Proposta de conceito criada pela DigiTech Advanced AI Solutions para a Villa Prime. Imagens, planta, carta e programação são exemplos.</p>
+</footer>
+
+<dialog class="panel" id="panel" lang="pt-BR" aria-labelledby="panel-title">
+  <header class="panel__head">
+    <div>
+      <p class="eyebrow">Demonstração</p>
+      <h2 class="panel__title" id="panel-title">Painel da casa</h2>
+    </div>
+    <button class="desk__close" id="panel-close" type="button" aria-label="Fechar o painel">
+      <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+  <p class="fine">É aqui que a equipe da casa controla o site. Nesta demonstração, o que você muda vale só neste aparelho e some se os dados do navegador forem apagados.</p>
+
+  <form class="form panel__form" id="panel-form" novalidate>
+    <fieldset class="seg" id="panel-state">
+      <legend>Como o site se apresenta</legend>
+      <label><input type="radio" name="state" id="state-tba" value="tba" checked><span>Data a anunciar</span></label>
+      <label><input type="radio" name="state" id="state-date" value="date"><span>Inauguração marcada</span></label>
+      <label><input type="radio" name="state" id="state-open" value="open"><span>Casa aberta</span></label>
+    </fieldset>
+    <div class="row">
+      <div class="field" id="panel-date-field">
+        <label for="panel-date">Dia e hora da inauguração</label>
+        <input id="panel-date" name="date" type="datetime-local">
+        <p class="hint">No horário de Framingham, MA. Liga a contagem regressiva.</p>
+      </div>
+      <div class="field">
+        <label for="panel-whatsapp">WhatsApp da casa</label>
+        <input id="panel-whatsapp" name="whatsapp" type="tel" inputmode="tel" maxlength="24" placeholder="+1 508 555 0100">
+        <p class="hint">Com este número, os pedidos de reserva abrem direto na conversa.</p>
+      </div>
+    </div>
+    <div class="field">
+      <label for="panel-hours">Horários <span class="opt">aparecem no rodapé</span></label>
+      <input id="panel-hours" name="hours" type="text" maxlength="120" placeholder="Qui a sáb, 18h à 1h · Dom, 15h às 23h">
+    </div>
+    <p class="form__error" id="panel-error" role="alert" hidden></p>
+    <div class="done__actions">
+      <button class="btn btn--gold" type="submit">Salvar e ver no site</button>
+      <p class="hint" id="panel-saved" role="status"></p>
+    </div>
+  </form>
+
+  <section class="panel__block" aria-labelledby="panel-vip-title">
+    <header class="panel__bar">
+      <h3 class="panel__sub" id="panel-vip-title">Lista VIP <span id="panel-vip-count">0</span></h3>
+      <div class="done__actions">
+        <button class="chip" id="panel-vip-copy" type="button">Copiar lista</button>
+        <button class="chip" id="panel-vip-csv" type="button" hidden>Baixar planilha</button>
+      </div>
+    </header>
+    <div class="panel__table" id="panel-vip" tabindex="0" role="group" aria-labelledby="panel-vip-title"></div>
+  </section>
+
+  <section class="panel__block" aria-labelledby="panel-book-title">
+    <header class="panel__bar">
+      <h3 class="panel__sub" id="panel-book-title">Pedidos de reserva <span id="panel-book-count">0</span></h3>
+      <div class="done__actions">
+        <button class="chip" id="panel-book-copy" type="button">Copiar lista</button>
+        <button class="chip" id="panel-book-csv" type="button" hidden>Baixar planilha</button>
+      </div>
+    </header>
+    <div class="panel__table" id="panel-book" tabindex="0" role="group" aria-labelledby="panel-book-title"></div>
+  </section>
+
+  <footer class="panel__foot">
+    <button class="chip" id="panel-wipe" type="button">Apagar os dados deste aparelho</button>
+    <p class="fine">No site no ar, este painel fica atrás de login, e os cadastros vão para a base da casa, não para o navegador.</p>
+  </footer>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="js/vendor/qrcode.js"></script>
+<script type="module" src="js/app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

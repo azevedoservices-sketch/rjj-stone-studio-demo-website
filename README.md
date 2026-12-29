@@ -1,11 +1,12 @@
 # Demo websites
 
-Two separate websites. Neither takes payment itself. Classic Pizza version 2 sends customers to the restaurant's own online ordering or phone.
+Three separate websites. None takes payment itself. Classic Pizza version 2 sends customers to the restaurant's own online ordering or phone.
 
 | Folder | What it is |
 | --- | --- |
 | `rjj/` | RJJ Marble and Granite: the improved front end. Its backend (`/api/rjj/*`) is not included. See `rjj/CHANGES.md`. |
 | `classicpizza/` | Classic Pizza: the approved page, its opening film, and version 2. |
+| `villaprime/` | Villa Prime (bar and live music, 85 Hollis St, Framingham): a concept proposal where the visitor works the house lights. See the end of this file. |
 
 ## Classic Pizza
 
@@ -102,3 +103,67 @@ inside a locked frame. `v2/pull.js` draws them with depth, stretches the cheese 
 The two pictures and the one at the oven (`film/oven/`) were made with a picture model that ran on our own computer (FLUX.2 klein base 4B, Apache 2.0), with the
 restaurant's own photo of this pizza as the example. What it was asked for is in `v2/render/hero/source/prompts.json`. So this is a realistic picture of
 their pizza, not a photograph of it, and the owner should approve it. A real photo or a ten-second phone video of a slice being lifted would be better still.
+
+## Villa Prime
+
+A concept proposal, not the venue's official site, and the page says so. The venue is still being renovated and has announced no
+opening date (checked December 2026), so the page opens in "date to be announced" and never shows a date nobody set.
+
+The idea: the house is rendered in 3D once per light circuit (sign, two stage washes, LED strips, bar, house lights), and the page
+adds those pictures together live. Six faders, colours for three circuits and five scenes re-light the room as it would really
+look, because light adds up. Scrolling walks through the stage, the bar, the lounge and the hall.
+
+- `site/`: the whole site, plain files, no build step. `index.html`, `css/style.css`, `js/` and `media/`
+  - `js/stage.js` the live picture (WebGL), `js/desk.js` the lighting desk, `js/sound.js` the sound check
+  - `js/looks.js` circuits, colours, scenes and the sample week; `js/words.js` every word in Portuguese, Spanish and English, and the menu
+  - `js/book.js` floor plan and table requests, `js/vip.js` VIP list and pass, `js/panel.js` the house panel, `js/store.js` what is kept on the device
+  - `js/data.js` is written by `render/post.py`. Do not edit it by hand
+  - `js/vendor/qrcode.js` (MIT) draws the pass's code; `fonts/` holds Archivo and DM Mono with their licences
+- `render/`: the 3D house. `scene.py` builds it, `render.py` renders each circuit by itself, `post.py` turns the results into the site's pictures
+- `tests/check.js`: the checks. `tests/shot.js` and `tests/states.js` take pictures of the page for review
+
+### See it
+
+```
+cd villaprime
+python3 -m http.server 8765 -d site      # then open http://localhost:8765
+```
+
+### Render the house again
+
+Needs Blender's Python module (`pip install bpy`), NumPy and Pillow. About an hour on 4 processor cores.
+
+```
+cd villaprime/render
+OUT=final python3 render.py hero palco               # the stage, 1440 x 960
+OUT=final python3 render.py room bar,lounge,salao    # the other rooms, 1200 x 800
+python3 post.py final all site                       # pictures to site/media, their data to site/js/data.js
+python3 post.py final palco preview casa,latina      # or just look at a scene: out/preview/
+```
+
+A scene in `post.py` (`LOOKS`) must match `site/js/looks.js`, so the still pictures show what the live picture shows.
+
+### Test
+
+Needs Node with `playwright` and `axe-core`.
+
+```
+node villaprime/tests/check.js     # 53 checks: words in three languages, desk, nights, rooms, requests, VIP pass, house panel,
+                                   # no WebGL, failed picture, Reduce Motion, refused storage, six screen sizes, accessibility
+```
+
+### What is real and what is an example
+
+- Real: the address, the Instagram account, the lighting maths, every control on the page.
+- Examples, to be replaced by the house: the 3D rooms (the real ones are being built), the floor plan, the menu, the weekly programme.
+- The VIP list and table requests are kept only in the visitor's browser. Nothing is sent anywhere. The house panel (footer) shows
+  what that browser holds, sets the opening date and the house's WhatsApp number, and has no login. It is there to show the idea.
+- A request opens in WhatsApp only after the house's number is entered in the panel. Until then the page says so and offers a copy.
+
+### Before it goes live
+
+1. The owner's approval of name, logo use, wording, menu, programme and floor plan, and photos of the finished house.
+2. A place to keep the VIP list and requests (a small database with a login for the house), consent wording checked for US text
+   message rules, and a privacy page.
+3. The opening date, hours and WhatsApp number as fixed settings instead of the demo panel.
+4. Remove the proposal note, add the real address of the site for search engines and sharing, and choose a host.
