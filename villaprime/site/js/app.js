@@ -14,18 +14,22 @@ import { createPanel } from "./panel.js";
 const $ = (id) => document.getElementById(id);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const small = matchMedia("(max-width: 860px)");
-const roomy = matchMedia("(min-width: 1180px)"); // wide enough to keep the desk open beside the stage
+const roomy = matchMedia("(min-width: 1320px)"); // wide enough to keep the desk open beside the list of nights
 
 // ---------- small helpers ----------
 
 let toastTimer = 0;
 function toast(words) {
   const el = $("toast");
+  // an open panel covers the page, so the note goes inside it
+  const host = document.querySelector("dialog[open]") || document.body;
+  if (el.parentNode !== host) host.append(el);
   el.textContent = words;
-  el.hidden = false;
+  el.classList.add("toast--on");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
-    el.hidden = true;
+    el.classList.remove("toast--on");
+    el.textContent = "";
   }, 3400);
 }
 
@@ -185,10 +189,12 @@ const sound = createSound({ onBeat: (strength) => stage && stage.kick(strength) 
 
 function showDesk(moveFocus = false) {
   const open = hasStage && inLive && (choice == null ? roomy.matches && zone === "front" : choice);
+  const held = deskEl.contains(document.activeElement); // the desk is about to fold away under the keyboard's focus
   deskEl.hidden = !open;
   pill.hidden = !(hasStage && inLive) || open;
   pill.setAttribute("aria-expanded", String(open));
   if (moveFocus) (open ? deskEl.querySelector("button") : pill).focus();
+  else if (held && !open && !pill.hidden) pill.focus({ preventScroll: true });
 }
 
 pill.addEventListener("click", () => {
@@ -400,6 +406,10 @@ createPanel({
   onChange() {
     showOpening();
     showNights();
+  },
+  onWipe() {
+    booking.reset();
+    vip.reset();
   },
 });
 

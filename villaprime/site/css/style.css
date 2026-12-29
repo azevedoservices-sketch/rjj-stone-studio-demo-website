@@ -400,9 +400,10 @@ button {
   left: var(--gutter);
   bottom: 12px;
   max-width: 60ch;
-  font: 400 0.625rem/1.4 var(--mono);
+  font: 400 0.6875rem/1.4 var(--mono);
   letter-spacing: 0.06em;
-  color: rgba(240, 232, 216, 0.55);
+  color: rgba(240, 232, 216, 0.8);
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
 }
 .live__content {
   position: relative;
@@ -1005,6 +1006,14 @@ button {
   stroke-width: 12;
 }
 /* a private event takes the whole house */
+/* an upright plan is drawn smaller, so its words are set larger */
+.plan--upright .plan__tag {
+  font-size: 46px;
+  letter-spacing: 4px;
+}
+.plan--upright .seat__label {
+  font-size: 58px;
+}
 .plan--whole .seat {
   cursor: default;
 }
@@ -1058,7 +1067,8 @@ button {
   min-height: 72px;
 }
 .field input::placeholder {
-  color: rgba(166, 159, 145, 0.6);
+  color: #8f897d; /* 5.6 to 1 on the field */
+  opacity: 1;
 }
 .field input:focus-visible,
 .field textarea:focus-visible {
@@ -1316,17 +1326,26 @@ button {
 
 .toast {
   position: fixed;
-  left: 50%;
+  left: 16px;
+  right: 16px;
   bottom: 24px;
   z-index: 70;
-  transform: translateX(-50%);
-  max-width: calc(100vw - 32px);
+  width: fit-content;
+  max-width: min(520px, calc(100vw - 32px));
+  margin: 0 auto;
   padding: 12px 18px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
   background: var(--bone);
   color: var(--ink);
   font-size: 0.9375rem;
   font-weight: 500;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+.toast--on {
+  opacity: 1;
 }
 
 .link--button {

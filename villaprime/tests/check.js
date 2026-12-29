@@ -26,13 +26,19 @@ function expect(condition, words) {
 
 function serve() {
   const server = http.createServer((request, response) => {
+    if (request.url === "/frame.html") {
+      // the page inside a frame that may run scripts and nothing else, the way a preview host shows it
+      response.writeHead(200, { "content-type": "text/html" });
+      response.end('<!DOCTYPE html><title>frame</title><body style="margin:0"><iframe id="f" sandbox="allow-scripts" src="/index.html" style="border:0;width:100vw;height:100vh"></iframe>');
+      return;
+    }
     const file = path.join(SITE, decodeURIComponent(request.url.split("?")[0]).replace(/\/$/, "/index.html"));
     if (!file.startsWith(SITE) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       response.writeHead(404);
       response.end();
       return;
     }
-    response.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream", "cache-control": "no-store" });
+    response.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream", "cache-control": "no-store", "access-control-allow-origin": "*" });
     fs.createReadStream(file).pipe(response);
   });
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
@@ -86,6 +92,14 @@ async function fillVip(page, name, phone, email, ok) {
   await page.fill("#vip-email", email);
   await page.setChecked("#vip-ok", ok);
   await page.click("#vip-form button[type=submit]");
+}
+
+/** Signs up one more person, by e-mail, and goes back to the form. */
+async function fillVipName(page, name) {
+  await page.click("#pass-again");
+  await fillVip(page, name, "", "formula@exemplo.com", true);
+  await page.waitForSelector("#pass:not([hidden])");
+  await page.click("#pass-again");
 }
 
 (async () => {
@@ -435,13 +449,52 @@ async function fillVip(page, name, phone, email, ok) {
     expect(href.startsWith("https://wa.me/15085550100?text=") && decodeURIComponent(href).includes("Caio Prado"), href);
     expect(!(await page.isVisible("#book-wa-off")), "note should be gone");
   });
+  await check("two people on one phone get two passes; the same number written differently is the same person", async () => {
+    await fillVip(page, "Ana Lima", "(508) 555-0177", "", true);
+    await page.waitForSelector("#pass:not([hidden])");
+    const ana = (await page.getAttribute("#pass-img", "alt")).match(/VP-[A-Z2-9]{6}/)[0];
+    await page.click("#pass-again");
+    await fillVip(page, "Bruno Lima", "(508) 555-0177", "", true);
+    await page.waitForSelector("#pass:not([hidden])");
+    const bruno = await page.getAttribute("#pass-img", "alt");
+    expect(bruno.includes("Bruno Lima") && !bruno.includes(ana), "Bruno got Ana's pass: " + bruno);
+    await page.click("#pass-again");
+    await fillVip(page, "ana", "+1 508 555 0177", "", true);
+    await page.waitForSelector("#pass:not([hidden])");
+    expect((await page.getAttribute("#pass-img", "alt")).includes(ana), "Ana got a second pass");
+    await fillVipName(page, '=HYPERLINK("http://x","a")');
+  });
+  await check("in the panel: notes show, a click between its parts keeps it open, a copied list cannot run as a formula", async () => {
+    await page.click("#panel-open");
+    await page.click("#panel-vip-copy");
+    await page.waitForFunction(() => document.getElementById("toast").classList.contains("toast--on"));
+    const seen = await page.evaluate(() => {
+      const toast = document.getElementById("toast");
+      const box = toast.getBoundingClientRect();
+      return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === toast || toast.closest("dialog[open]") !== null;
+    });
+    expect(seen, "the note is hidden behind the panel");
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied.includes("'=HYPERLINK") && !/(^|\t|\n)=HYPERLINK/.test(copied), "formula copied as it is: " + copied.slice(0, 200));
+    const gap = await page.evaluate(() => {
+      const box = document.getElementById("panel").getBoundingClientRect();
+      return { x: box.left + 6, y: box.top + box.height / 2 };
+    });
+    await page.mouse.click(gap.x, gap.y);
+    expect(await page.isVisible("#panel"), "a click inside the panel closed it");
+    await page.mouse.click(8, 8);
+    expect(!(await page.isVisible("#panel")), "a click outside did not close it");
+  });
   await check("erasing asks twice, then clears everything", async () => {
+    await fillVip(page, "Ana Lima", "(508) 555-0177", "", true); // leaves a pass on show
+    await page.waitForSelector("#pass:not([hidden])");
     await page.click("#panel-open");
     await page.click("#panel-wipe");
-    expect((await page.textContent("#panel-vip-count")) === "1", "erased on the first press");
+    expect((await page.textContent("#panel-vip-count")) === "4", "erased on the first press");
     await page.click("#panel-wipe");
     expect((await page.textContent("#panel-vip-count")) === "0" && (await page.textContent("#panel-book-count")) === "0", "not erased");
     await page.click("#panel-close");
+    expect(!(await page.isVisible("#pass")) && !(await page.isVisible("#book-done")), "a name or request is still on show after erasing");
     expect(!(await page.isVisible("#countdown")), "countdown should be gone");
     expect((await page.textContent("#status-text")) === WORDS.pt["status.tba"], "status");
   });
@@ -481,7 +534,7 @@ async function fillVip(page, name, phone, email, ok) {
     await broken.context.close();
   });
   await check("with motion reduced the house is lit at once and nothing moves", async () => {
-    const calm = await open(browser, base, { context: { reducedMotion: "reduce" }, settle: 900 });
+    const calm = await open(browser, base, { context: { reducedMotion: "reduce" }, settle: 2000 });
     const lit = await colour(calm.page);
     expect(lit[0] + lit[1] + lit[2] > 40, "dark: " + lit.map(Math.round));
     const again = await colour(calm.page);
@@ -503,6 +556,90 @@ async function fillVip(page, name, phone, email, ok) {
     expect((await p.textContent("#panel-vip-count")) === "1", "sign-up lost");
     expect(!sealed.errors.length, sealed.errors.join("\n"));
     await sealed.context.close();
+  });
+
+  await check("inside a locked-down frame: live picture, sign-up with pass, request and panel all work", async () => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const outer = await context.newPage();
+    const errors = [];
+    // the browser itself logs that the frame may not use the clipboard; the page copes with that, which is checked below
+    outer.on("console", (m) => m.type() === "error" && !/Clipboard API has been blocked/.test(m.text()) && errors.push(m.text()));
+    outer.on("pageerror", (e) => errors.push("page error: " + e.message));
+    await outer.goto(base + "/frame.html");
+    const p = outer.frames().find((f) => f.url().endsWith("/index.html"));
+    await p.waitForFunction(() => /live--(on|still)/.test(document.getElementById("live").className), null, { timeout: 20000 });
+    expect((await p.getAttribute("#live", "class")).includes("live--on"), "live picture is not on: " + (await p.getAttribute("#live", "class")));
+    await outer.waitForTimeout(3000);
+    const lit = await colour(outer);
+    expect(lit[0] + lit[1] + lit[2] > 40, "dark: " + lit.map(Math.round));
+    await fillVip(p, "Lia Melo", "508 555 0199", "", true);
+    await p.waitForSelector("#pass:not([hidden])", { timeout: 8000 });
+    expect((await p.getAttribute("#pass-img", "src")).startsWith("data:image/png;base64,"), "the pass has no picture");
+    await p.click('#plan .seat[data-id="M1"]');
+    await p.fill("#book-name", "Lia Melo");
+    await p.fill("#book-phone", "5085550199");
+    await p.click("#book-form button[type=submit]");
+    expect(await p.isVisible("#book-done"), "request not noted");
+    await p.click("#book-copy");
+    // such a frame may refuse every way of copying; then the page must say so and select the text instead
+    await p.waitForFunction((words) => words.includes(document.getElementById("toast").textContent), [WORDS.en["toast.copied"], WORDS.en["toast.copyfail"]], { timeout: 3000 }); // no ?lang= in a frame: the browser's English
+    await p.click("#panel-open");
+    expect((await p.textContent("#panel-vip-count")) === "1" && (await p.textContent("#panel-book-count")) === "1", "panel counts");
+    await p.click("#panel-vip-copy");
+    await p.click("#panel-wipe");
+    await p.click("#panel-wipe");
+    await p.click("#panel-close");
+    await p.click('.top .lang [data-lang="es"]');
+    expect((await p.textContent("#hero-title")) === "Las luces son tuyas.", "language");
+    expect(!errors.length, errors.join("\n"));
+    await context.close();
+  });
+
+  await check("saved data of the wrong kind never breaks the page", async () => {
+    const bad = await open(browser, base, {
+      init: () => {
+        localStorage.setItem("villaprime.config", '{"state":"date","date":"2027-02-06T21:00Z","whatsapp":5,"hours":["x"]}');
+        localStorage.setItem("villaprime.vip", '[null, 7, {"name": {"a": 1}, "code": "VP-AAAAAA", "phone": 5085550100}]');
+        localStorage.setItem("villaprime.book", '[{"seats": "M1", "when": 20270206, "people": "many", "kind": "x"}, "text"]');
+      },
+      settle: 400,
+    });
+    const p = bad.page;
+    expect((await p.textContent("#status-text")) === WORDS.pt["status.tba"], "a broken date should fall back to no date");
+    expect((await p.locator(".night").count()) === 4 && (await p.locator(".menu__item").count()) > 8, "nights or menu missing");
+    await p.click("#panel-open");
+    expect((await p.textContent("#panel-vip-count")) === "1" && (await p.textContent("#panel-book-count")) === "1", "rows that are not records should be dropped");
+    await p.click("#panel-close");
+    await fillVip(p, "Lia Melo", "508 555 0199", "", true);
+    await p.waitForSelector("#pass:not([hidden])", { timeout: 8000 });
+    expect(!bad.errors.length, bad.errors.join("\n"));
+    await bad.context.close();
+  });
+  await check("house time is right on the days the clocks change", async () => {
+    const at = await browser.newPage();
+    await at.goto(base + "/index.html");
+    const got = await at.evaluate(async () => {
+      const { houseTime } = await import("./js/i18n.js");
+      return ["2027-03-14T03:30", "2027-03-14T01:30", "2027-11-07T03:00", "2027-11-07T00:30", "2027-07-04T21:00", "2027-02-06T21:00"].map((wall) => houseTime(wall).toISOString());
+    });
+    const want = ["2027-03-14T07:30:00.000Z", "2027-03-14T06:30:00.000Z", "2027-11-07T08:00:00.000Z", "2027-11-07T04:30:00.000Z", "2027-07-05T01:00:00.000Z", "2027-02-07T02:00:00.000Z"];
+    expect(got.join() === want.join(), got.join(" "));
+    await at.close();
+  });
+  await check("a room whose pictures fail keeps the live picture, and loads on the next try", async () => {
+    let block = true;
+    const flaky = await open(browser, base, { route: (p) => p.route("**/lounge-led.webp", (r) => (block ? r.abort() : r.continue())), settle: 2800 });
+    const p = flaky.page;
+    const to = (room) => p.evaluate((r) => document.querySelector(r).scrollIntoView({ behavior: "instant", block: "center" }), room);
+    await to('.room[data-view="lounge"]');
+    await p.waitForTimeout(1500);
+    expect((await p.getAttribute("#live", "class")).includes("live--on"), "the live picture was given up");
+    block = false;
+    await to('.room[data-view="bar"]');
+    await p.waitForFunction(() => document.getElementById("live").dataset.view === "bar", null, { timeout: 8000 });
+    await to('.room[data-view="lounge"]');
+    await p.waitForFunction(() => document.getElementById("live").dataset.view === "lounge", null, { timeout: 8000 });
+    await flaky.context.close();
   });
 
   // ---------- phones, tablets, wide screens ----------

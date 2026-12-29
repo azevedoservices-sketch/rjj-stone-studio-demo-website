@@ -1,7 +1,9 @@
 // Reservations: a floor plan drawn from the same 3D model as the pictures, and the request form.
 import { PLAN } from "./data.js";
 import { t, sayDate, houseToday, currentLang } from "./i18n.js";
-import { add, code, config } from "./store.js";
+import { add, list, code, config } from "./store.js";
+import { onSend } from "./form.js";
+import { copyText } from "./save.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const CM = 100; // the plan is drawn in centimetres so its type sizes stay whole numbers
@@ -103,6 +105,7 @@ export function createBooking({ toast }) {
       root.append(group);
     }
     draw.replaceChildren(root);
+    draw.classList.toggle("plan--upright", !flat);
     draw.classList.toggle("plan--whole", kind() === "private");
   }
 
@@ -168,7 +171,7 @@ export function createBooking({ toast }) {
     error.textContent = words;
     error.hidden = false;
     if (field) {
-      field.setAttribute("aria-invalid", "true");
+      if (form.contains(field)) field.setAttribute("aria-invalid", "true"); // a seat on the plan is a button, not a field
       field.focus();
     }
     return false;
@@ -210,11 +213,10 @@ export function createBooking({ toast }) {
     return lines.join("\n");
   }
 
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
+  onSend(form, () => {
     if (!check()) return;
     const row = {
-      code: code("VP-R-", 4),
+      code: code("VP-R-", 4, list("book").map((r) => r.code)),
       kind: kind(),
       people: count(),
       when: mode === "tba" ? "" : when.value,
@@ -246,10 +248,8 @@ export function createBooking({ toast }) {
   });
 
   $("book-copy").addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(message);
-      toast(t("toast.copied"));
-    } catch {
+    if (await copyText(message)) toast(t("toast.copied"));
+    else {
       const range = document.createRange();
       range.selectNodeContents($("book-done-text"));
       const selection = getSelection();
@@ -286,6 +286,19 @@ export function createBooking({ toast }) {
         done.hidden = true;
         form.hidden = false;
       }
+    },
+    /** Back to an empty form, with nobody's request left on show. */
+    reset() {
+      form.reset();
+      picked.clear();
+      message = "";
+      $("book-done-text").textContent = "";
+      $("book-done-title").textContent = "";
+      error.hidden = true;
+      done.hidden = true;
+      form.hidden = false;
+      drawPlan();
+      showPicked();
     },
     relabel() {
       drawPlan();

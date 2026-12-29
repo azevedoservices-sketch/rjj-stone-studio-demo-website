@@ -80,12 +80,18 @@ export function houseTime(wall) {
   const [date, time = "00:00"] = wall.split("T");
   const [y, m, d] = date.split("-").map(Number);
   const [hh, mm] = time.split(":").map(Number);
-  const guess = Date.UTC(y, m - 1, d, hh, mm);
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: HOUSE_ZONE, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(new Date(guess));
-  const at = {};
-  for (const part of parts) at[part.type] = Number(part.value);
-  const shown = Date.UTC(at.year, at.month - 1, at.day, at.hour, at.minute);
-  return new Date(guess - (shown - guess));
+  const wanted = Date.UTC(y, m - 1, d, hh, mm);
+  const clock = new Intl.DateTimeFormat("en-US", { timeZone: HOUSE_ZONE, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
+  // what the house clock shows at an instant, written as if it were UTC
+  const shownAt = (instant) => {
+    const at = {};
+    for (const part of clock.formatToParts(new Date(instant))) at[part.type] = Number(part.value);
+    return Date.UTC(at.year, at.month - 1, at.day, at.hour, at.minute);
+  };
+  // twice, because the first guess can fall on the other side of a clock change
+  let instant = wanted;
+  for (let pass = 0; pass < 2; pass++) instant -= shownAt(instant) - wanted;
+  return new Date(instant);
 }
 
 /** Today's date in Framingham, "2026-12-29". */

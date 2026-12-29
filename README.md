@@ -116,7 +116,8 @@ look, because light adds up. Scrolling walks through the stage, the bar, the lou
 - `site/`: the whole site, plain files, no build step. `index.html`, `css/style.css`, `js/` and `media/`
   - `js/stage.js` the live picture (WebGL), `js/desk.js` the lighting desk, `js/sound.js` the sound check
   - `js/looks.js` circuits, colours, scenes and the sample week; `js/words.js` every word in Portuguese, Spanish and English, and the menu
-  - `js/book.js` floor plan and table requests, `js/vip.js` VIP list and pass, `js/panel.js` the house panel, `js/store.js` what is kept on the device
+  - `js/book.js` floor plan and table requests, `js/vip.js` VIP list and pass, `js/panel.js` the house panel, `js/store.js` what is kept on the device,
+    `js/form.js` sending a form, `js/save.js` saving a file and copying text
   - `js/data.js` is written by `render/post.py`. Do not edit it by hand
   - `js/vendor/qrcode.js` (MIT) draws the pass's code; `fonts/` holds Archivo and DM Mono with their licences
 - `render/`: the 3D house. `scene.py` builds it, `render.py` renders each circuit by itself, `post.py` turns the results into the site's pictures
@@ -148,8 +149,9 @@ A scene in `post.py` (`LOOKS`) must match `site/js/looks.js`, so the still pictu
 Needs Node with `playwright` and `axe-core`.
 
 ```
-node villaprime/tests/check.js     # 53 checks: words in three languages, desk, nights, rooms, requests, VIP pass, house panel,
-                                   # no WebGL, failed picture, Reduce Motion, refused storage, six screen sizes, accessibility
+node villaprime/tests/check.js     # 59 checks: words in three languages, desk, nights, rooms, requests, VIP pass, house panel,
+                                   # no WebGL, failed pictures, Reduce Motion, refused or damaged storage, a locked-down frame,
+                                   # clock changes, six screen sizes, accessibility
 ```
 
 ### What is real and what is an example

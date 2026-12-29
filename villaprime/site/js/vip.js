@@ -2,6 +2,7 @@
 import { t, locale, currentLang, HOUSE_ZONE } from "./i18n.js";
 import { add, list, code } from "./store.js";
 import { saveFile, watchSave } from "./save.js";
+import { onSend } from "./form.js";
 
 const W = 1080;
 const H = 1500;
@@ -14,11 +15,23 @@ const MARK = "M1.8 0 22 42.6 42.2 0M57.6 0v44M72.8 0v42.4h23.4M109.8 0v42.4h23.4
 function loadPicture(src) {
   return new Promise((resolve) => {
     const img = new Image();
+    img.crossOrigin = "anonymous"; // so the pass can still be turned into a picture inside a locked-down frame
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
     img.src = src;
   });
 }
+
+/** The last ten digits of a phone number, so "+1 508 555 0100" and "(508) 555-0100" are the same number. */
+const tail = (phone) => String(phone || "").replace(/\D/g, "").slice(-10);
+/** A first name without capitals or accents, to tell two people on one phone apart. */
+const first = (name) =>
+  String(name || "")
+    .trim()
+    .split(/\s+/)[0]
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
 function spaced(pen, words, x, y, gap) {
   // letter-spacing by hand, so every browser draws it the same
@@ -36,12 +49,14 @@ function spacedWidth(pen, words, gap) {
   return width - gap;
 }
 
-async function drawPass(canvas, row) {
+async function drawPass(canvas, row, withPhoto = true) {
+  canvas.width = W; // also clears it, and forgets a picture the browser would not let back out
+  canvas.height = H;
   const pen = canvas.getContext("2d");
   if (document.fonts && document.fonts.load) {
     await Promise.all([document.fonts.load('800 100px "Archivo"'), document.fonts.load('500 30px "DM Mono"'), document.fonts.load('400 30px "DM Mono"')]).catch(() => {});
   }
-  const photo = await loadPicture("media/palco.webp");
+  const photo = withPhoto ? await loadPicture("media/palco.webp") : null;
 
   pen.fillStyle = INK;
   pen.fillRect(0, 0, W, H);
@@ -218,7 +233,9 @@ export function createVip({ toast }) {
     try {
       picture.src = canvas.toDataURL("image/png");
     } catch {
-      picture.removeAttribute("src");
+      // the browser will not let this picture out of the canvas: draw the pass without the photo
+      await drawPass(canvas, row, false);
+      picture.src = canvas.toDataURL("image/png");
     }
     picture.alt = t("pass.alt", { name: row.name, code: row.code });
     form.hidden = true;
@@ -226,16 +243,21 @@ export function createVip({ toast }) {
     if (moveFocus) pass.focus();
   }
 
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
+  onSend(form, () => {
     if (!check()) return;
     const phone = $("vip-phone").value.trim();
     const email = $("vip-email").value.trim().toLowerCase();
     const digits = phone.replace(/\D/g, "");
-    // someone already on the list on this device gets the same pass again
-    let row = list("vip").find((r) => (email && r.email === email) || (digits && String(r.phone || "").replace(/\D/g, "") === digits));
+    // the same person signing up again on this device gets the same pass: same contact and same first name
+    const same = (r) => {
+      const theirs = tail(r.phone);
+      const contact = (email && r.email === email) || (digits.length >= 10 && theirs === tail(digits));
+      return contact && first(r.name) === first($("vip-name").value);
+    };
+    const rows = list("vip");
+    let row = rows.find(same);
     if (!row) {
-      row = { code: code("VP-", 6), name: $("vip-name").value.trim(), phone, email, consent: true, lang: currentLang(), at: new Date().toISOString() };
+      row = { code: code("VP-", 6, rows.map((r) => r.code)), name: $("vip-name").value.trim(), phone, email, consent: true, lang: currentLang(), at: new Date().toISOString() };
       add("vip", row);
       document.dispatchEvent(new CustomEvent("villaprime:saved"));
     }
@@ -276,6 +298,16 @@ export function createVip({ toast }) {
 
   return {
     /** Draws the pass again in the new language. */
+    /** Back to the empty form, with nobody's pass left on show. */
+    reset() {
+      shown = null;
+      picture.removeAttribute("src");
+      picture.alt = "";
+      form.reset();
+      error.hidden = true;
+      pass.hidden = true;
+      form.hidden = false;
+    },
     relabel() {
       error.hidden = true;
       if (shown && !pass.hidden) show(shown, false);

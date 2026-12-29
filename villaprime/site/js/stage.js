@@ -90,6 +90,7 @@ function compile(gl, type, source) {
 function picture(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
+    img.crossOrigin = "anonymous"; // so the graphics card may read it inside a locked-down frame too
     img.decoding = "async";
     img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => resolve(img));
     img.onerror = () => reject(new Error("picture " + src));
@@ -179,12 +180,18 @@ export function createStage(canvas, { media = "media/", views, still = false, sm
     if (!cache[name]) {
       const entry = (cache[name] = { ready: false, images: null, promise: null });
       const files = [...CHANNELS.map((ch) => `${media}${name}-${ch}.webp`), `${media}${name}-depth.webp`];
-      entry.promise = Promise.all(files.map(picture)).then((images) => {
-        entry.images = images;
-        entry.ready = true;
-        wake();
-        return entry;
-      });
+      entry.promise = Promise.all(files.map(picture)).then(
+        (images) => {
+          entry.images = images;
+          entry.ready = true;
+          wake();
+          return entry;
+        },
+        (error) => {
+          delete cache[name]; // so the next visit to this room tries again
+          throw error;
+        },
+      );
     }
     return cache[name].promise;
   }
@@ -378,13 +385,18 @@ export function createStage(canvas, { media = "media/", views, still = false, sm
     if (onFail) onFail(error);
   }
 
+  let giveUp = 0;
   canvas.addEventListener("webglcontextlost", (event) => {
     event.preventDefault();
     lost = true;
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
+    // a browser that does not hand the graphics back gets the still picture
+    clearTimeout(giveUp);
+    giveUp = setTimeout(() => lost && fail(new Error("graphics lost")), 5000);
   });
   canvas.addEventListener("webglcontextrestored", () => {
+    clearTimeout(giveUp);
     try {
       build();
       if (current) upload(current);
@@ -413,7 +425,11 @@ export function createStage(canvas, { media = "media/", views, still = false, sm
     setView(name) {
       if (!views[name] || failed) return;
       want = name;
-      load(name).catch(fail);
+      load(name).catch((error) => {
+        // a room that will not load leaves the one on show; with nothing on show yet, the still picture takes over
+        if (!current) fail(error);
+        else if (want === name) want = current;
+      });
       wake();
     },
     /** Fetches a room's pictures ahead of time. */

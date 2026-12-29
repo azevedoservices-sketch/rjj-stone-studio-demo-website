@@ -2,7 +2,8 @@
 // and the sign-ups made on this device. It is in Portuguese, the language of the team.
 import { config, list, write, wipe } from "./store.js";
 import { houseTime, HOUSE_ZONE } from "./i18n.js";
-import { saveFile, watchSave } from "./save.js";
+import { saveFile, watchSave, copyText } from "./save.js";
+import { onSend } from "./form.js";
 
 const KINDS = { table: "Mesa", birthday: "Aniversário", private: "Evento privado" };
 
@@ -55,16 +56,14 @@ function cells(key) {
   return [columns.map(([title]) => title), ...list(key).map((row) => columns.map(([, value]) => String(value(row) ?? "")))];
 }
 
+// a cell that starts like a formula is written as text, so a spreadsheet does not run it
+const plain = (cell) => (/^[=+\-@\t\r]/.test(cell) ? "'" + cell : cell);
+
 function csv(rows) {
-  // a cell that starts like a formula is written as text, so a spreadsheet does not run it
-  const safe = (cell) => {
-    const text = /^[=+\-@\t\r]/.test(cell) ? "'" + cell : cell;
-    return `"${text.replace(/"/g, '""')}"`;
-  };
-  return "\ufeff" + rows.map((row) => row.map(safe).join(",")).join("\r\n") + "\r\n";
+  return "\ufeff" + rows.map((row) => row.map((cell) => `"${plain(cell).replace(/"/g, '""')}"`).join(",")).join("\r\n") + "\r\n";
 }
 
-export function createPanel({ toast, onChange }) {
+export function createPanel({ toast, onChange, onWipe }) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("panel");
   const form = $("panel-form");
@@ -106,6 +105,8 @@ export function createPanel({ toast, onChange }) {
 
   function fill() {
     const now = config();
+    // a set date that has passed shows as "open", the way the site itself treats it
+    if (now.state === "date" && houseTime(now.date) <= new Date()) now.state = "open";
     form.elements.state.value = now.state;
     $("panel-date").value = now.date;
     $("panel-whatsapp").value = now.whatsapp;
@@ -129,12 +130,14 @@ export function createPanel({ toast, onChange }) {
   });
   $("panel-close").addEventListener("click", close);
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) close(); // a click on the dimmed page around the panel
+    // a click on the dimmed page around the panel, not on the space between its parts
+    const box = dialog.getBoundingClientRect();
+    const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+    if (event.target === dialog && outside) close();
   });
   form.addEventListener("change", showDate);
 
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
+  onSend(form, () => {
     form.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
     error.hidden = true;
     saved.textContent = "";
@@ -160,14 +163,9 @@ export function createPanel({ toast, onChange }) {
   for (const key of ["vip", "book"]) {
     $(`panel-${key}-copy`).addEventListener("click", async () => {
       const text = cells(key)
-        .map((row) => row.map((cell) => cell.replace(/[\t\n\r]+/g, " ")).join("\t"))
+        .map((row) => row.map((cell) => plain(cell.replace(/[\t\n\r]+/g, " "))).join("\t"))
         .join("\n");
-      try {
-        await navigator.clipboard.writeText(text);
-        toast("Lista copiada. Cole em uma planilha.");
-      } catch {
-        toast("Não deu para copiar neste navegador.");
-      }
+      toast((await copyText(text)) ? "Lista copiada. Cole em uma planilha." : "Não deu para copiar neste navegador.");
     });
     const download = $(`panel-${key}-csv`);
     watchSave((possible) => {
@@ -187,6 +185,7 @@ export function createPanel({ toast, onChange }) {
       wipeButton.textContent = "Apagar os dados deste aparelho";
       fill();
       onChange();
+      if (onWipe) onWipe();
       toast("Dados deste aparelho apagados.");
       return;
     }
